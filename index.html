@@ -3,19 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sidekick — Help desk side panel for Freshservice | Dumb Donkey</title>
-  <meta name="description" content="Sidekick: a help desk side panel for Freshservice. Live ticket countdowns, reminders, notes and a reply helper in Chrome and Edge. Free. Read-only. Private.">
-  <meta property="og:title" content="Sidekick — the help desk sidekick for Freshservice">
-  <meta property="og:description" content="Live ticket countdowns, reminders, notes and a reply helper in your browser's side panel. Free for Chrome and Edge.">
-  <meta property="og:image" content="https://dumbdonkey.fyi/sidekick-og.jpg">
+  <title>Dumb Donkey — Apps that should've existed already.</title>
+  <meta name="description" content="We build apps that should've existed already. Dumb Donkey studio. Now: Sidekick, a help desk side panel for Freshservice, free for Chrome and Edge.">
+  <meta property="og:image" content="https://dumbdonkey.fyi/hero.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://dumbdonkey.fyi/sidekick-og.jpg">
+  <meta name="twitter:image" content="https://dumbdonkey.fyi/hero.png">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="shortcut icon" href="favicon.ico">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
-  <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Sidekick","applicationCategory":"BusinessApplication","operatingSystem":"Chrome, Microsoft Edge","description":"Help desk side panel for Freshservice: live ticket countdowns, reminders, notes and a reply helper.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"url":"https://dumbdonkey.fyi/","publisher":{"@type":"Organization","name":"Dumb Donkey","url":"https://dumbdonkey.fyi/"}}
-  </script>
   <style>
     *{margin:0;padding:0;box-sizing:border-box;}
     :root{--bg:#0b0b0d;--panel:#111114;--ink:#f2f0eb;--dim:rgba(242,240,235,.6);--faint:rgba(242,240,235,.4);--red:#c1121f;--line:rgba(242,240,235,.16);}
@@ -43,11 +38,11 @@
 
     /* HERO */
     .hero{padding:150px 0 70px;position:relative;}
-    .hero-grid{display:grid;grid-template-columns:1.1fr .8fr;gap:60px;align-items:center;}
+    .hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:60px;align-items:center;}
     .kicker{font-family:'Special Elite',monospace;font-size:12px;color:var(--red);letter-spacing:2px;margin-bottom:20px;min-height:16px;}
     .kicker .cursor{display:inline-block;width:8px;height:13px;background:var(--red);margin-left:4px;vertical-align:middle;animation:blink 1s steps(1) infinite;}
     @keyframes blink{50%{opacity:0}}
-    h1{font-family:'Bebas Neue';font-size:clamp(44px,7vw,92px);line-height:.94;letter-spacing:1px;font-weight:400;}
+    h1{font-family:'Bebas Neue';font-size:clamp(52px,7.5vw,100px);line-height:.94;letter-spacing:1px;font-weight:400;}
     h1 .line{display:block;opacity:0;transform:translateY(26px);animation:titleIn .7s cubic-bezier(.2,.7,.3,1) forwards;}
     h1 .line:nth-child(1){animation-delay:.15s}
     h1 .line:nth-child(2){animation-delay:.3s}
@@ -56,26 +51,19 @@
     @keyframes titleIn{to{opacity:1;transform:none}}
     h1 em{font-style:normal;color:var(--red);animation:neon 4s ease-in-out infinite;}
     @keyframes neon{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.35}94%{opacity:1}96%{opacity:.5}97%{opacity:1}}
-    .sub{margin-top:22px;font-size:14px;line-height:1.8;color:var(--dim);max-width:46ch;opacity:0;animation:titleIn .7s .8s forwards;}
-    .cta-row{display:flex;flex-wrap:wrap;gap:26px;margin-top:34px;}
-    .cta{display:inline-block;font-family:'Bebas Neue';font-size:16px;letter-spacing:4px;color:var(--ink);text-decoration:none;border:1px solid var(--ink);padding:13px 30px;position:relative;transition:color .3s,background .3s;opacity:0;animation:titleIn .7s .95s forwards;}
-    .cta:nth-child(2){animation-delay:1.05s}
+    .sub{margin-top:22px;font-size:14px;line-height:1.8;color:var(--dim);max-width:36ch;opacity:0;animation:titleIn .7s .8s forwards;}
+    .cta{display:inline-block;margin-top:32px;font-family:'Bebas Neue';font-size:16px;letter-spacing:4px;color:var(--ink);text-decoration:none;border:1px solid var(--ink);padding:13px 32px;position:relative;transition:color .3s,background .3s;opacity:0;animation:titleIn .7s .95s forwards;}
     .cta::after{content:'';position:absolute;inset:-1px;border:1px solid var(--red);transform:translate(6px,6px);z-index:-1;transition:transform .25s;}
     .cta:hover{background:var(--red);border-color:var(--red);}
     .cta:hover::after{transform:translate(0,0);}
-    .free{margin-top:22px;font-family:'Special Elite',monospace;font-size:10px;letter-spacing:3px;color:var(--faint);opacity:0;animation:titleIn .7s 1.2s forwards;}
-    .free b{color:var(--red);font-weight:400;}
 
-    /* COVER FRAME */
+    /* COVER FRAME — used for hero art, video, about art */
     .cover{position:relative;opacity:0;animation:titleIn .9s .5s forwards;}
-    .cover .art{overflow:hidden;border:1px solid var(--line);position:relative;background:#0a1214;}
-    .cover .art img{width:100%;display:block;}
-    .cap{position:absolute;left:-1px;bottom:20px;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--red);padding:9px 16px;font-family:'Special Elite',monospace;font-size:10px;letter-spacing:2px;z-index:2;}
-    .cover.about-cover .art img{filter:saturate(.78) contrast(1.08);animation:kenburns 22s ease-in-out infinite alternate;}
-    .cover.about-cover .art::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 90px 28px rgba(11,11,13,.85);pointer-events:none;}
-    /* hero label hangs below the phone so it never covers the panel */
-    .hero-cover .cap{bottom:-16px;}
+    .cover .art{overflow:hidden;border:1px solid var(--line);position:relative;}
+    .cover .art img{width:100%;display:block;filter:saturate(.78) contrast(1.08);animation:kenburns 22s ease-in-out infinite alternate;}
     @keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.07)}}
+    .cover .art::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 90px 28px rgba(11,11,13,.85);pointer-events:none;}
+    .cap{position:absolute;left:-1px;bottom:20px;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--red);padding:9px 16px;font-family:'Special Elite',monospace;font-size:10px;letter-spacing:2px;z-index:2;}
 
     /* TICKER */
     .ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:13px 0;overflow:hidden;position:relative;}
@@ -93,51 +81,60 @@
     .scanline{height:1px;background:var(--line);margin-top:22px;position:relative;overflow:hidden;}
     .scanline::after{content:'';position:absolute;top:0;left:-15%;width:15%;height:100%;background:linear-gradient(90deg,transparent,var(--red),transparent);animation:scan 3.4s ease-in-out infinite;}
     @keyframes scan{0%{left:-15%}55%{left:100%}100%{left:100%}}
-    .lede{font-size:14px;line-height:1.85;color:var(--dim);max-width:62ch;margin-bottom:46px;}
-    .lede strong{color:var(--ink);font-weight:600;}
 
-    /* FEATURE GRID */
-    .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);}
-    .feat{background:var(--panel);padding:30px 28px 34px;transition:background .4s;}
-    .feat:hover{background:#16161a;}
-    .feat .art{border:1px solid var(--line);background:#0a1214;overflow:hidden;margin-bottom:24px;}
-    .feat .art img{width:100%;display:block;transition:transform .8s cubic-bezier(.2,.7,.3,1);}
-    .feat:hover .art img{transform:scale(1.04);}
-    .feat-no{font-family:'Special Elite',monospace;font-size:9px;letter-spacing:3px;color:var(--red);margin-bottom:10px;}
-    .feat-title{font-family:'Bebas Neue';font-size:26px;letter-spacing:3px;margin-bottom:10px;line-height:1.05;}
-    .feat-body{font-size:13px;line-height:1.8;color:var(--dim);}
-
-    /* TAGS */
-    .tags-label{font-family:'Special Elite',monospace;font-size:10px;color:var(--faint);letter-spacing:3px;margin:46px 0 14px;}
-    .tags{display:flex;flex-wrap:wrap;gap:9px;}
+    /* APP SECTIONS */
+    .app-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center;}
+    .app-grid.flip{grid-template-columns:1.1fr 1fr;}
+    .app-desc{font-size:14px;line-height:1.85;color:var(--dim);margin-bottom:28px;}
+    .app-desc strong{color:var(--ink);font-weight:600;}
+    .tags-label{font-family:'Special Elite',monospace;font-size:10px;color:var(--faint);letter-spacing:3px;margin-bottom:14px;}
+    .tags{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:30px;}
     .tag{font-size:10px;letter-spacing:2px;color:var(--dim);border:1px solid var(--line);padding:7px 13px;transition:border-color .3s,color .3s,transform .3s;}
     .tag:hover{border-color:var(--red);color:var(--ink);transform:translateY(-2px);}
+    .play-btn{display:inline-block;font-family:'Bebas Neue';font-size:14px;letter-spacing:3px;color:var(--bg);background:var(--ink);text-decoration:none;padding:13px 26px;transition:background .3s,color .3s;position:relative;}
+    .play-btn:hover{background:var(--red);color:var(--ink);}
+    .badges{display:flex;gap:14px;margin-top:22px;flex-wrap:wrap;align-items:center;}
+    .badges img{filter:grayscale(1) opacity(.55);transition:filter .4s;height:44px;width:auto;}
+    .badges a:hover img{filter:none;}
+
+    /* VIDEO PANEL */
+    .video-frame{position:relative;border:1px solid var(--line);background:#000;}
+    .video-frame video{width:100%;display:block;filter:saturate(.85) contrast(1.05);}
+    .video-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-family:'Special Elite',monospace;font-size:10px;letter-spacing:2px;color:var(--faint);}
+    .rec{width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink 1.4s steps(1) infinite;}
 
     /* PULL QUOTE */
-    .pull{margin-top:80px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0;text-align:center;position:relative;overflow:hidden;}
+    .pull{margin-top:70px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0;text-align:center;position:relative;overflow:hidden;}
     .pull-text{font-family:'Bebas Neue';font-size:clamp(26px,3.6vw,44px);letter-spacing:3px;color:var(--ink);}
     .pull-text em{font-style:normal;color:var(--red);}
     .pull-sub{font-family:'Special Elite',monospace;font-size:10px;letter-spacing:3px;color:var(--faint);margin-top:10px;}
 
-    /* MINI PANELS */
-    .minis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);}
-    .mini{background:var(--panel);padding:36px 30px;position:relative;transition:background .4s;}
-    .mini:hover{background:#16161a;}
-    .mini-eyebrow{font-family:'Special Elite',monospace;font-size:9px;letter-spacing:3px;color:var(--red);margin-bottom:12px;}
-    .mini-title{font-family:'Bebas Neue';font-size:24px;letter-spacing:3px;margin-bottom:12px;}
-    .mini-body{font-size:12px;line-height:1.8;color:var(--dim);}
-    .mini-hype{font-family:'Special Elite',monospace;font-size:10px;letter-spacing:2px;color:var(--faint);margin-top:16px;}
-    .mini-hype b{color:var(--red);font-weight:400;animation:neon 5s ease-in-out infinite;}
+    /* THUMBTYPE MONO PANEL */
+    .mono-panel{border:1px solid var(--line);background:var(--panel);padding:60px 40px;text-align:center;position:relative;overflow:hidden;}
+    .mono-panel::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 120%,rgba(193,18,31,.12),transparent 60%);}
+    .mono-thumb{font-size:54px;filter:grayscale(1);transition:filter .5s;display:inline-block;animation:floaty 5s ease-in-out infinite;}
+    .mono-panel:hover .mono-thumb{filter:none;}
+    @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    .mono-line{font-family:'Bebas Neue';font-size:26px;letter-spacing:5px;margin-top:20px;}
+    .mono-cap{font-family:'Special Elite',monospace;font-size:10px;letter-spacing:3px;color:var(--faint);margin-top:8px;}
 
-    /* GET IT BAND */
-    .getit{border:1px solid var(--line);background:var(--panel);padding:60px 40px;text-align:center;position:relative;overflow:hidden;}
-    .getit::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 120%,rgba(193,18,31,.12),transparent 60%);}
-    .getit > *{position:relative;}
-    .getit-icon{width:72px;height:72px;border-radius:16px;display:block;margin:0 auto 22px;}
-    .getit-line{font-family:'Bebas Neue';font-size:clamp(28px,4vw,44px);letter-spacing:5px;}
-    .getit-cap{font-family:'Special Elite',monospace;font-size:10px;letter-spacing:3px;color:var(--faint);margin:10px 0 6px;}
-    .getit .cta-row{justify-content:center;}
-    .getit .cta{opacity:1;animation:none;}
+
+    /* SIDEKICK */
+    .sk-note{font-family:'Special Elite',monospace;font-size:10px;letter-spacing:3px;color:var(--faint);margin-top:20px;}
+    .sk-note b{color:var(--red);font-weight:400;}
+    .sk-btns{display:flex;flex-wrap:wrap;gap:14px;}
+    .sk-btns .play-btn{padding:13px 26px;}
+    .sk-btns .play-btn.alt{background:none;color:var(--ink);border:1px solid var(--ink);}
+    .sk-btns .play-btn.alt:hover{background:var(--red);border-color:var(--red);}
+    .phone-art{max-width:340px;margin:0 auto;}
+    .phone-art .art{background:#0a1214;}
+    .phone-art .art img{filter:none;animation:none;}
+    .phone-art .art::after{display:none;}
+    .phone-art .cap{bottom:-16px;}
+    .sk-gap{margin-top:110px;}
+    .sk-link{display:inline-block;margin-top:6px;font-family:'Special Elite',monospace;font-size:11px;letter-spacing:2px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--red);padding-bottom:4px;}
+    .sk-link:hover{color:var(--red);}
+    .legal{max-width:1150px;margin:0 auto;padding:0 26px 40px;font-size:10px;line-height:1.7;color:var(--faint);}
 
     /* ABOUT */
     .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;}
@@ -145,8 +142,21 @@
     .about-h em{font-style:normal;color:var(--red);}
     .about-p{font-size:14px;line-height:1.9;color:var(--dim);}
     .about-p strong{color:var(--ink);}
-    .say{display:inline-block;margin:28px 26px 0 0;font-family:'Special Elite',monospace;font-size:12px;letter-spacing:2px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--red);padding-bottom:4px;transition:color .3s;}
+    .say{display:inline-block;margin-top:28px;font-family:'Special Elite',monospace;font-size:12px;letter-spacing:2px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--red);padding-bottom:4px;transition:color .3s;}
     .say:hover{color:var(--red);}
+
+    /* MINI PANELS */
+    .minis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:90px;}
+    .mini{background:var(--panel);padding:36px 30px;position:relative;transition:background .4s;}
+    .mini:hover{background:#16161a;}
+    .mini-eyebrow{font-family:'Special Elite',monospace;font-size:9px;letter-spacing:3px;color:var(--red);margin-bottom:12px;}
+    .mini-title{font-family:'Bebas Neue';font-size:24px;letter-spacing:3px;margin-bottom:12px;}
+    .mini-body{font-size:12px;line-height:1.8;color:var(--dim);}
+    .mini-hype{font-family:'Special Elite',monospace;font-size:10px;letter-spacing:2px;color:var(--faint);margin-top:16px;}
+    .mini-hype b{color:var(--red);font-weight:400;animation:neon 5s ease-in-out infinite;}
+    .soc{display:flex;gap:10px;margin-top:18px;}
+    .soc a{font-size:10px;letter-spacing:2px;color:var(--dim);text-decoration:none;border:1px solid var(--line);padding:9px 16px;transition:border-color .3s,color .3s;}
+    .soc a:hover{border-color:var(--red);color:var(--ink);}
 
     /* FOOTER */
     footer{margin-top:90px;border-top:1px solid var(--line);padding:40px 26px 46px;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:24px;max-width:1150px;margin-left:auto;margin-right:auto;}
@@ -155,10 +165,27 @@
     .f-links{display:flex;gap:20px;flex-wrap:wrap;}
     .f-links a{color:var(--faint);text-decoration:none;font-size:10px;letter-spacing:2px;transition:color .3s;}
     .f-links a:hover{color:var(--red);}
-    .legal{max-width:1150px;margin:0 auto;padding:0 26px 40px;font-size:10px;line-height:1.7;color:var(--faint);}
 
     /* SCROLL PROGRESS */
     .progress{position:fixed;top:0;left:0;height:2px;background:var(--red);z-index:1001;width:0;box-shadow:0 0 8px rgba(193,18,31,.7);}
+
+    /* COMIC READER */
+    .reader{max-width:540px;margin:0 auto;}
+    .reader-frame{border:1px solid var(--line);background:#000;position:relative;overflow:hidden;perspective:900px;}
+    .reader-frame img{width:100%;display:block;filter:saturate(.85) contrast(1.05);transition:opacity .3s ease,transform .45s cubic-bezier(.2,.7,.3,1);transform-origin:left center;backface-visibility:hidden;}
+    .reader-frame img.turning{opacity:0;transform:rotateY(-16deg) scale(.97);}
+    .reader-frame .page-tag{position:absolute;top:12px;right:12px;background:var(--bg);border:1px solid var(--line);font-family:'Special Elite',monospace;font-size:9px;letter-spacing:2px;color:var(--dim);padding:5px 10px;z-index:2;}
+    .reader-bar{display:flex;justify-content:space-between;align-items:center;margin-top:14px;}
+    .rbtn{font-family:'Bebas Neue';font-size:22px;line-height:1;color:var(--ink);background:none;border:1px solid var(--line);width:46px;height:46px;cursor:pointer;transition:border-color .3s,color .3s,background .3s;}
+    .rbtn:hover{border-color:var(--red);color:var(--red);}
+    .rbtn:active{background:var(--red);color:var(--ink);}
+    .rcount{font-family:'Special Elite',monospace;font-size:11px;letter-spacing:3px;color:var(--faint);}
+    .rcount b{color:var(--red);font-weight:400;}
+    .rdots{display:flex;gap:7px;justify-content:center;margin-top:14px;}
+    .rdots span{width:5px;height:5px;border-radius:50%;background:var(--line);cursor:pointer;transition:background .3s,transform .3s;}
+    .rdots span.on{background:var(--red);transform:scale(1.5);}
+    .reader-note{text-align:center;font-family:'Special Elite',monospace;font-size:10px;letter-spacing:2px;color:var(--faint);margin-top:20px;}
+    .reader-note b{color:var(--red);font-weight:400;}
 
     /* SCROLL REVEAL */
     .reveal{opacity:0;transform:translateY(30px);transition:opacity .9s cubic-bezier(.2,.7,.3,1),transform .9s cubic-bezier(.2,.7,.3,1);}
@@ -168,23 +195,13 @@
     .ember{position:fixed;width:3px;height:3px;border-radius:50%;background:var(--red);pointer-events:none;z-index:997;animation:emberFade 1s forwards;}
     @keyframes emberFade{to{opacity:0;transform:translateY(-14px) scale(.3)}}
 
-    @media(max-width:980px){
-      .feat-grid{grid-template-columns:repeat(2,1fr);}
-    }
     @media(max-width:860px){
       .hero{padding:120px 26px 50px;}
-      .hero-grid,.about-grid{grid-template-columns:minmax(0,1fr);gap:38px;}
-      .cover.hero-cover{max-width:340px;}
+      .hero-grid,.app-grid,.app-grid.flip,.about-grid{grid-template-columns:1fr;gap:38px;}
       .minis{grid-template-columns:1fr;}
       .nav-links{gap:16px;}
       .ghost{display:none;}
       .sect{padding:70px 26px 0;}
-      .getit{padding:44px 22px;}
-    }
-    @media(max-width:620px){
-      .feat-grid{grid-template-columns:1fr;}
-      .nav-links a:nth-child(2),.nav-links a:nth-child(3){display:none;}
-      .brand span{white-space:nowrap;letter-spacing:3px;font-size:17px;}
     }
   </style>
 </head>
@@ -195,8 +212,7 @@
   <nav>
     <a class="brand" href="#"><img src="logo.png" alt="Dumb Donkey"><span>DUMB DONKEY</span></a>
     <div class="nav-links">
-      <a href="#sidekick">SIDEKICK</a>
-      <a href="#private">PRIVACY</a>
+      <a href="#apps">SIDEKICK</a>
       <a href="#about">ABOUT</a>
       <a href="mailto:hello@dumbdonkey.fyi">CONTACT</a>
     </div>
@@ -208,21 +224,17 @@
       <div>
         <div class="kicker"><span id="typed"></span><span class="cursor"></span></div>
         <h1>
-          <span class="line">THE HELP DESK</span>
-          <span class="line"><em>SIDEKICK</em></span>
-          <span class="line">YOU WISH</span>
-          <span class="line">YOU HAD.</span>
+          <span class="line">APPS THAT</span>
+          <span class="line">SHOULD'VE</span>
+          <span class="line"><em>EXISTED</em></span>
+          <span class="line">ALREADY.</span>
         </h1>
-        <p class="sub">Sidekick sits in your browser's side panel next to Freshservice and keeps the tickets that need you right in front of you. Live countdowns. Reminders. Notes. A reply helper.</p>
-        <div class="cta-row">
-          <a class="cta" href="https://chromewebstore.google.com/detail/sidekick/mlkimapgopnffdgildhpbaibaafciiia" target="_blank" rel="noopener">ADD TO CHROME</a>
-          <a class="cta" href="https://microsoftedge.microsoft.com/addons/detail/sidekick/hmnfgdaahhkhdphcmfdnjpjdanafedmc" target="_blank" rel="noopener">ADD TO EDGE</a>
-        </div>
-        <div class="free"><b>●</b> FREE · READ-ONLY · NOTHING LEAVES YOUR BROWSER</div>
+        <p class="sub">Big ideas. Built by one donkey. You're not getting it... But that's ok!</p>
+        <a class="cta" href="#apps">SEE SIDEKICK</a>
       </div>
-      <div class="cover hero-cover">
-        <div class="art"><img src="sidekick-img/tickets.webp" alt="Sidekick side panel showing live ticket countdown rings" width="360" height="642"></div>
-        <div class="cap">LIVE VIEW — DEMO DATA</div>
+      <div class="cover">
+        <div class="art"><img src="hero.png" alt="Dumb breaks through a wall"></div>
+        <div class="cap">ISSUE #01 — THE BREAKTHROUGH</div>
       </div>
     </div>
   </header>
@@ -230,69 +242,58 @@
   <!-- TICKER -->
   <div class="ticker">
     <div class="ticker-inner">
-      <span>SIDEKICK <b>/</b> FOR FRESHSERVICE <b>/</b> LIVE COUNTDOWNS <b>/</b> READ-ONLY <b>/</b> STAYS IN YOUR BROWSER <b>/</b> ONE DONKEY STUDIO <b>/</b></span>
-      <span>SIDEKICK <b>/</b> FOR FRESHSERVICE <b>/</b> LIVE COUNTDOWNS <b>/</b> READ-ONLY <b>/</b> STAYS IN YOUR BROWSER <b>/</b> ONE DONKEY STUDIO <b>/</b></span>
+      <span>SIDEKICK <b>/</b> FOR FRESHSERVICE <b>/</b> FREE FOR CHROME + EDGE <b>/</b> BUILT DIFFERENT <b>/</b> ONE DONKEY STUDIO <b>/</b> MORE DROPPING SOON <b>/</b></span>
+      <span>SIDEKICK <b>/</b> FOR FRESHSERVICE <b>/</b> FREE FOR CHROME + EDGE <b>/</b> BUILT DIFFERENT <b>/</b> ONE DONKEY STUDIO <b>/</b> MORE DROPPING SOON <b>/</b></span>
     </div>
   </div>
 
-  <!-- CHAPTER 01 — WHAT IT DOES -->
-  <section class="sect wrap" id="sidekick">
+  <!-- SIDEKICK -->
+  <section class="sect wrap" id="apps">
     <div class="sect-head reveal">
       <div class="ghost">01</div>
-      <div class="chapter">CHAPTER 01 — THE SIDEKICK</div>
-      <div class="sect-title">WHAT IT DOES</div>
+      <div class="chapter">CHAPTER 01 — NEW FOR CHROME + EDGE</div>
+      <div class="sect-title">SIDEKICK</div>
       <div class="scanline"></div>
     </div>
-    <p class="lede reveal">Help desk work is a pile of clocks. <strong>Sidekick watches them for you.</strong> It lives in the side panel of Chrome or Edge, right beside Freshservice, so you never lose track of the ticket that is about to go late.</p>
-
-    <div class="feat-grid">
-      <div class="feat reveal">
-        <div class="art"><img src="sidekick-img/tickets.webp" alt="Ticket cards with countdown rings" loading="lazy" width="360" height="642"></div>
-        <div class="feat-no">FEATURE 01</div>
-        <div class="feat-title">EVERY TICKET THAT NEEDS YOU</div>
-        <div class="feat-body">Live ticket cards with a countdown ring that goes from green to yellow to red before a ticket is late.</div>
+    <div class="app-grid">
+      <div class="reveal">
+        <p class="app-desc">The help desk sidekick for Freshservice. It sits in your browser's side panel and keeps <strong>the tickets that need you right in front of you</strong>. Live countdown rings go from green to yellow to red before a ticket is late. Reminders, private notes and a reply helper are built in. Sidekick only reads. It never changes a thing in Freshservice, and nothing leaves your browser.</p>
+        <div class="tags-label">WHAT'S INSIDE</div>
+        <div class="tags">
+          <span class="tag">LIVE COUNTDOWNS</span>
+          <span class="tag">RADAR</span>
+          <span class="tag">NEXT STEP HELPER</span>
+          <span class="tag">REMINDERS</span>
+          <span class="tag">NOTES + LIBRARY</span>
+          <span class="tag">PULSE</span>
+          <span class="tag">MANAGER MODE</span>
+        </div>
+        <div class="sk-btns">
+          <a href="https://chromewebstore.google.com/detail/sidekick/mlkimapgopnffdgildhpbaibaafciiia" target="_blank" rel="noopener" class="play-btn">ADD TO CHROME</a>
+          <a href="https://microsoftedge.microsoft.com/addons/detail/sidekick/hmnfgdaahhkhdphcmfdnjpjdanafedmc" target="_blank" rel="noopener" class="play-btn alt">ADD TO EDGE</a>
+        </div>
+        <div class="sk-note"><b>●</b> FREE · NO ACCOUNT · TRY IT FIRST WITH DEMO MODE</div>
       </div>
-      <div class="feat reveal" style="transition-delay:.1s;">
-        <div class="art"><img src="sidekick-img/radar.webp" alt="Radar screen sorting the queue by what is due soonest" loading="lazy" width="360" height="642"></div>
-        <div class="feat-no">FEATURE 02</div>
-        <div class="feat-title">RADAR PICKS WHAT'S NEXT</div>
-        <div class="feat-body">Your whole queue on one screen, sorted by what is due soonest. The next ticket to work on is picked for you.</div>
-      </div>
-      <div class="feat reveal" style="transition-delay:.2s;">
-        <div class="art"><img src="sidekick-img/next-step.webp" alt="Next step helper turning a short note into a ticket note, Teams message and email" loading="lazy" width="360" height="642"></div>
-        <div class="feat-no">FEATURE 03</div>
-        <div class="feat-title">SAY WHAT YOU DID</div>
-        <div class="feat-body">Type it in your own words, like "called user, no answer." Sidekick writes the ticket note, a Teams message and an email. One tap copies each. No AI, nothing leaves your PC.</div>
-      </div>
-      <div class="feat reveal">
-        <div class="art"><img src="sidekick-img/ticket-view.webp" alt="A ticket opened inside the side panel with its conversation and reminder" loading="lazy" width="360" height="642"></div>
-        <div class="feat-no">FEATURE 04</div>
-        <div class="feat-title">READ A TICKET WITHOUT LEAVING YOUR WORK</div>
-        <div class="feat-body">The conversation, your private notes and a reminder with a real date and time, right in the side panel.</div>
-      </div>
-      <div class="feat reveal" style="transition-delay:.1s;">
-        <div class="art"><img src="sidekick-img/pulse.webp" alt="Pulse calendar of finished tickets" loading="lazy" width="360" height="642"></div>
-        <div class="feat-no">FEATURE 05</div>
-        <div class="feat-title">SEE HOW YOUR WEEK WENT</div>
-        <div class="feat-body">Pulse is a calendar of the tickets you finished, day by day, so you can see how your week really went.</div>
-      </div>
-      <div class="feat reveal" style="transition-delay:.2s;">
-        <div class="art"><img src="sidekick-img/manager.webp" alt="Manager mode showing a team overview" loading="lazy" width="360" height="642"></div>
-        <div class="feat-no">FEATURE 06</div>
-        <div class="feat-title">MANAGER MODE</div>
-        <div class="feat-body">Pick your techs inside Sidekick and see what each one closed and what is still open. Every number opens the tickets behind it. Read-only.</div>
+      <div class="reveal">
+        <div class="cover phone-art" style="animation:none;opacity:1;">
+          <div class="art"><img src="sidekick-img/tickets.webp" alt="Sidekick side panel showing live ticket countdown rings" width="360" height="642"></div>
+          <div class="cap">LIVE VIEW — DEMO DATA</div>
+        </div>
       </div>
     </div>
 
-    <div class="tags-label reveal">ALSO INSIDE</div>
-    <div class="tags reveal">
-      <span class="tag">REMINDERS</span>
-      <span class="tag">PRIVATE NOTES</span>
-      <span class="tag">LIBRARY OF YOUR OWN REPLIES</span>
-      <span class="tag">TEAMS + EMAIL IN ONE TAP</span>
-      <span class="tag">OPTIONAL LOCK SCREEN</span>
-      <span class="tag">OPTIONAL WEATHER + NEWS</span>
-      <span class="tag">DEMO MODE</span>
+    <div class="app-grid flip sk-gap">
+      <div class="reveal">
+        <div class="cover phone-art" style="animation:none;opacity:1;">
+          <div class="art"><img src="sidekick-img/next-step.webp" alt="Next step helper writing a ticket note, Teams message and email" loading="lazy" width="360" height="642"></div>
+          <div class="cap">NEXT STEP — DEMO DATA</div>
+        </div>
+      </div>
+      <div class="reveal">
+        <p class="app-desc"><strong>Say what you did. Get the note, the Teams message and the email.</strong> Type it in your own words, like "called user, no answer." Sidekick writes all three. One tap copies each one. No AI, and nothing leaves your PC.</p>
+        <p class="app-desc">Radar picks what to work on next. Pulse shows how your week went. Open any ticket inside the panel to read the conversation and set a reminder.</p>
+        <a href="/sidekick-privacy/" class="sk-link">READ THE PRIVACY POLICY →</a>
+      </div>
     </div>
 
     <div class="pull reveal">
@@ -301,73 +302,71 @@
     </div>
   </section>
 
-  <!-- CHAPTER 02 — PRIVATE BY DESIGN -->
-  <section class="sect wrap" id="private">
+  <!-- THE FUNNY PAGES -->
+  <section class="sect wrap" id="comics">
     <div class="sect-head reveal">
       <div class="ghost">02</div>
-      <div class="chapter">CHAPTER 02 — THE FINE PRINT, IN PLAIN ENGLISH</div>
-      <div class="sect-title">PRIVATE BY DESIGN</div>
+      <div class="chapter">CHAPTER 02 — FRESH OFF THE PRESS</div>
+      <div class="sect-title">THE FUNNY PAGES</div>
       <div class="scanline"></div>
     </div>
-    <div class="minis">
-      <div class="mini reveal">
-        <div class="mini-eyebrow">HANDS OFF</div>
-        <div class="mini-title">READ-ONLY</div>
-        <div class="mini-body">Sidekick only reads. It never changes, closes or replies to anything in Freshservice. It works only on the Freshservice address you allow, once, in your browser's own permission prompt.</div>
-        <div class="mini-hype"><b>●</b> LOOK, DON'T TOUCH</div>
+    <div class="reader reveal">
+      <div class="reader-frame">
+        <div class="page-tag" id="pageTag">PLATE Nº 1</div>
+        <img id="comicPage" src="comics/page1.jpg" alt="Dumb Donkey comic page">
       </div>
-      <div class="mini reveal" style="transition-delay:.12s;">
-        <div class="mini-eyebrow">YOUR MACHINE</div>
-        <div class="mini-title">NO SERVER</div>
-        <div class="mini-body">Your tickets, notes and reminders stay in your browser on your computer. Sidekick has no server and sends nothing about you or your tickets anywhere.</div>
-        <div class="mini-hype"><b>●</b> <a href="/sidekick-privacy/" style="color:inherit;text-decoration:underline;">READ THE PRIVACY POLICY</a></div>
+      <div class="reader-bar">
+        <button class="rbtn" id="prevPage" aria-label="Previous page">‹</button>
+        <div class="rcount">PAGE <b id="pageNow">1</b> / <span id="pageTotal">8</span></div>
+        <button class="rbtn" id="nextPage" aria-label="Next page">›</button>
       </div>
-      <div class="mini reveal" style="transition-delay:.24s;">
-        <div class="mini-eyebrow">TRY BEFORE YOU TRUST</div>
-        <div class="mini-title">DEMO MODE</div>
-        <div class="mini-body">The setup screen has a gold "Demo Mode" button. No Freshservice login needed. Play with every feature on made-up tickets first.</div>
-        <div class="mini-hype"><b>●</b> ZERO COMMITMENT</div>
-      </div>
+      <div class="rdots" id="pageDots"></div>
+      <div class="reader-note">FROM THE DONKEY'S COMIC STRIPS — FOLLOW ON <b>X</b> · <b>TIKTOK</b> · <b>INSTAGRAM</b></div>
     </div>
   </section>
 
-  <!-- CHAPTER 03 — GET IT -->
-  <section class="sect wrap" id="get">
-    <div class="sect-head reveal">
-      <div class="ghost">03</div>
-      <div class="chapter">CHAPTER 03 — INSTALL</div>
-      <div class="sect-title">GET SIDEKICK</div>
-      <div class="scanline"></div>
-    </div>
-    <div class="getit reveal">
-      <img class="getit-icon" src="sidekick-icon.png" alt="Sidekick icon" width="72" height="72">
-      <div class="getit-line">FREE FOR CHROME AND EDGE</div>
-      <div class="getit-cap">TWO CLICKS. NO ACCOUNT. NO CREDIT CARD.</div>
-      <div class="cta-row">
-        <a class="cta" href="https://chromewebstore.google.com/detail/sidekick/mlkimapgopnffdgildhpbaibaafciiia" target="_blank" rel="noopener">ADD TO CHROME</a>
-        <a class="cta" href="https://microsoftedge.microsoft.com/addons/detail/sidekick/hmnfgdaahhkhdphcmfdnjpjdanafedmc" target="_blank" rel="noopener">ADD TO EDGE</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- CHAPTER 04 — ABOUT -->
+  <!-- ABOUT -->
   <section class="sect wrap" id="about">
     <div class="sect-head reveal">
-      <div class="ghost">04</div>
-      <div class="chapter">CHAPTER 04 — THE STUDIO</div>
+      <div class="ghost">03</div>
+      <div class="chapter">CHAPTER 03 — THE STUDIO</div>
       <div class="sect-title">THE DONKEY BUILDS</div>
       <div class="scanline"></div>
     </div>
     <div class="about-grid">
-      <div class="cover about-cover reveal" style="animation:none;opacity:1;">
+      <div class="cover reveal" style="animation:none;opacity:1;">
         <div class="art"><img src="about-scene.png" alt="Dumb codes late into the night"></div>
         <div class="cap">LATE SHIFT — EVERY NIGHT</div>
       </div>
       <div class="reveal">
         <div class="about-h">ONE DONKEY.<br>BIG IDEAS.<br><em>NO RULES.</em></div>
-        <p class="about-p">Sidekick is made by <strong>one person, for people who work help desks.</strong> It started with a problem that annoyed us: too many clocks, too many tabs, too little time. No roadmaps, no committees, no compromises. Just one stubborn donkey building things that should've existed already.<br><br>Got an idea, a bug, or a kind word? Say hello. Every message is read by a human.</p>
+        <p class="about-p">Every app we build starts with a <strong>problem that annoyed us</strong>. No roadmaps, no committees, no compromises. Just one stubborn donkey building things that should've existed already.<br><br>We don't chase trends. We make apps we'd actually want to use.</p>
         <a href="mailto:hello@dumbdonkey.fyi" class="say">✉ SAY HELLO</a>
-        <a href="https://ko-fi.com/dumb_donkey" target="_blank" rel="noopener" class="say">☕ BUY THE DONKEY A COFFEE</a>
+      </div>
+    </div>
+
+    <!-- MINI PANELS -->
+    <div class="minis">
+      <div class="mini reveal">
+        <div class="mini-eyebrow">FIND US</div>
+        <div class="mini-title">FOLLOW US</div>
+        <div class="mini-body">New apps, updates, and donkey nonsense dropping regularly. We're on X and TikTok.</div>
+        <div class="soc">
+          <a href="https://x.com/dumbdonkeystudi" target="_blank" rel="noopener">𝕏 TWITTER</a>
+          <a href="https://www.tiktok.com/@dumbdonkeystudio" target="_blank" rel="noopener">TIKTOK</a>
+        </div>
+      </div>
+      <div class="mini reveal" style="transition-delay:.12s;">
+        <div class="mini-eyebrow">IN THE LAB</div>
+        <div class="mini-title">APP #3</div>
+        <div class="mini-body">Three ideas on the board. One is already half built. Stay close.</div>
+        <div class="mini-hype" id="labCount"><b>●</b> THE DONKEY IS COOKING</div>
+      </div>
+      <div class="mini reveal" style="transition-delay:.24s;">
+        <div class="mini-eyebrow">ALWAYS</div>
+        <div class="mini-title">NO BS</div>
+        <div class="mini-body">We don't do dark patterns. We don't do fake urgency. We build things that earn their place on your phone.</div>
+        <div class="mini-hype"><b>●</b> THAT'S THE DEAL</div>
       </div>
     </div>
   </section>
@@ -376,18 +375,19 @@
   <footer>
     <div class="f-brand">DUMB DONKEY<small>© 2026 — BUILT DIFFERENT.</small></div>
     <div class="f-links">
-      <a href="#sidekick">SIDEKICK</a>
-      <a href="/sidekick-privacy/">PRIVACY POLICY</a>
       <a href="#about">ABOUT</a>
       <a href="mailto:hello@dumbdonkey.fyi">CONTACT</a>
-      <a href="https://ko-fi.com/dumb_donkey" target="_blank" rel="noopener">SUPPORT</a>
+      <a href="https://twitter.com/dumbdonkeyfyi" target="_blank" rel="noopener">X / TWITTER</a>
+      <a href="https://www.tiktok.com/@dumbthedonkey" target="_blank" rel="noopener">TIKTOK</a>
+      <a href="https://www.instagram.com/dumbdonkeyfyi" target="_blank" rel="noopener">INSTAGRAM</a>
+      <a href="/sidekick-privacy/">SIDEKICK PRIVACY</a>
     </div>
   </footer>
-  <p class="legal">Sidekick is made by one person and is not affiliated with or endorsed by Freshworks. Freshservice is a trademark of Freshworks Inc. Screenshots show made-up demo data.</p>
+  <p class="legal">Sidekick is not affiliated with or endorsed by Freshworks. Freshservice is a trademark of Freshworks Inc. Screenshots show made-up demo data.</p>
 
 <script>
   // typewriter kicker
-  const msg = "DUMB DONKEY STUDIO · SIDEKICK FOR CHROME + EDGE";
+  const msg = "DUMB DONKEY STUDIO · EST. 2026";
   const typed = document.getElementById('typed');
   let ti = 0;
   (function typeIt(){
@@ -400,6 +400,10 @@
   }), {threshold:.15});
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
+  // lab counter — days since 2026-07-01
+  const days = Math.floor((Date.now() - new Date('2026-07-01').getTime()) / 86400000);
+  if (days > 0) document.getElementById('labCount').innerHTML = '<b>●</b> ' + days + ' DAYS IN THE LAB';
+
   // scroll progress + ghost numeral parallax
   const bar = document.getElementById('progress');
   const ghosts = document.querySelectorAll('.ghost');
@@ -409,6 +413,51 @@
       const r = g.getBoundingClientRect();
       g.style.transform = 'translateY(' + ((r.top - innerHeight/2) * 0.12) + 'px)';
     });
+  }, {passive:true});
+
+  // comic reader
+  const PAGES = 8;
+  const img = document.getElementById('comicPage');
+  const dots = document.getElementById('pageDots');
+  let pg = 0, autoTimer;
+  for (let i = 0; i < PAGES; i++) {
+    const d = document.createElement('span');
+    if (i === 0) d.className = 'on';
+    d.addEventListener('click', () => go(i, true));
+    dots.appendChild(d);
+  }
+  function go(n, manual) {
+    pg = (n + PAGES) % PAGES;
+    img.classList.add('turning');
+    setTimeout(() => {
+      img.src = 'comics/page' + (pg + 1) + '.jpg';
+      img.onload = () => img.classList.remove('turning');
+      document.getElementById('pageNow').textContent = pg + 1;
+      document.getElementById('pageTag').textContent = 'PLATE Nº ' + (pg + 1);
+      [...dots.children].forEach((d, i) => d.className = i === pg ? 'on' : '');
+      const pre = new Image(); pre.src = 'comics/page' + ((pg + 1) % PAGES + 1) + '.jpg';
+    }, 300);
+    if (manual) restartAuto();
+  }
+  document.getElementById('prevPage').addEventListener('click', () => go(pg - 1, true));
+  document.getElementById('nextPage').addEventListener('click', () => go(pg + 1, true));
+  // auto-advance only while the reader is on screen
+  let readerVisible = false;
+  new IntersectionObserver(es => { readerVisible = es[0].isIntersecting; }, {threshold:.3})
+    .observe(document.querySelector('.reader'));
+  function restartAuto() {
+    clearInterval(autoTimer);
+    autoTimer = setInterval(() => { if (readerVisible && !document.hidden) go(pg + 1); }, 5000);
+  }
+  restartAuto();
+  // swipe
+  let sx = null;
+  img.addEventListener('touchstart', e => sx = e.touches[0].clientX, {passive:true});
+  img.addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) > 40) go(pg + (dx < 0 ? 1 : -1), true);
+    sx = null;
   }, {passive:true});
 
   // cursor embers (desktop only, throttled)
