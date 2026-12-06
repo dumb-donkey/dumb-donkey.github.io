@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.1';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.2';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -33,7 +33,8 @@
   const saveT = (t) => { t.updatedAt = Date.now(); return DB.put('tickets', t); };
   const saveMeta = () => Promise.all([DB.put('meta', { k: 'sync', v: sync }), DB.put('meta', { k: 'prefs', v: prefs })]);
   async function load() {
-    tickets = await DB.all('tickets'); const m = await DB.get('meta', 'sync'); sync = m ? m.v : null; const p = await DB.get('meta', 'prefs'); if (p) prefs = Object.assign(prefs, p.v);
+    tickets = await DB.all('tickets'); tickets.forEach((t) => { t.entries = (t.entries || []).filter((e) => !(e.pending && !e.ph)); });
+    const m = await DB.get('meta', 'sync'); sync = m ? m.v : null; const p = await DB.get('meta', 'prefs'); if (p) prefs = Object.assign(prefs, p.v);
   }
 
   // ---------- small helpers ----------
@@ -102,6 +103,7 @@
     const open = openEv === e.id, time = L.clock(e.t);
     const menu = `<div class="act"><button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
+    if (e.k === 'photo' && e.pending) return `<div class="hud ev" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="saving"><i></i>Saving photo…</div></div>`;
     if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80">${open ? '<div class="act"><button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
     const label = e.k === 'voice' ? 'VOICE' : 'TYPED';
     return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu : ''}`}</div>`;
@@ -139,14 +141,31 @@
   }
   async function stopVoice() { listening = false; try { rec && rec.stop(); } catch (e) { /* stopped */ } const txt = (liveText || recFinal).trim(); liveText = ''; recFinal = ''; if (txt) await addEntry('voice', txt); else render(); }
   // photos: shrunk to a sensible size so the end-of-day email stays small
+  // the picture size is read from the file's first bytes, so a big camera photo can be decoded straight down to a small one (much faster than opening all of it)
+  async function imgSize(file) {
+    try { const b = new DataView(await file.slice(0, 262144).arrayBuffer()); if (b.getUint16(0) !== 0xFFD8) return null; let o = 2;
+      while (o < b.byteLength - 9) { if (b.getUint8(o) !== 0xFF) { o++; continue; } const m = b.getUint8(o + 1); if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { h: b.getUint16(o + 5), w: b.getUint16(o + 7) }; o += 2 + b.getUint16(o + 2); } } catch (e) { /* not a plain JPEG */ }
+    return null;
+  }
+  let lastPhoto = null;
   async function shrink(file) {
-    let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
-    const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight, s = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82));
+    const t0 = performance.now(), sz = await imgSize(file); let bmp;
+    try {
+      const opt = { imageOrientation: 'from-image' }; if (sz && Math.min(sz.w, sz.h) >= 1700) { opt.resizeWidth = 1600; opt.resizeQuality = 'medium'; }
+      bmp = await createImageBitmap(file, opt);
+    } catch (e) { bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+    const t1 = performance.now(), w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); if (bmp.close) bmp.close();
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82)); const t2 = performance.now();
+    lastPhoto = { from: file.size, to: blob.size, w: c.width, h: c.height, decode: Math.round(t1 - t0), encode: Math.round(t2 - t1) }; return blob;
   }
   async function takePhoto(file) {
-    if (!file) return; const blob = await shrink(file), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob));
-    const e = await addEntry('photo', '', { ph: id, cap: '' }); setTimeout(() => { const i = $('[data-cap="' + e.id + '"]'); if (i) i.focus(); }, 80);
+    if (!file) return; const t = byN(cur); if (!t) return;
+    const e = { id: rid(), t: Date.now(), k: 'photo', x: '', ph: null, cap: '', pending: true }; t.entries = t.entries || []; t.entries.push(e); render(); scrollEnd(); // the card shows at once, "Saving photo..."
+    try {
+      const blob = await shrink(file), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob)); e.ph = id; delete e.pending; await saveT(t);
+    } catch (err) { t.entries = t.entries.filter((x) => x !== e); toast('That photo could not be saved. Try again.'); render(); return; }
+    render(); scrollEnd(); setTimeout(() => { const i = $('[data-cap="' + e.id + '"]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }, 80);
   }
   async function loadUrls(t) { for (const e of t.entries || []) if (e.k === 'photo' && e.ph && !urls.has(e.ph)) { const p = await DB.get('photos', e.ph); if (p) urls.set(e.ph, URL.createObjectURL(p.blob)); } }
 
@@ -206,6 +225,7 @@
   function settings() {
     const s = sheet(`<h3>Scout</h3><div class="sub">Version ${VERSION}. Everything is stored on this phone only.</div>
       <label class="lab" for="myem">MY EMAIL (only used if your phone cannot open the share menu)</label><input id="myem" class="txt" type="email" inputmode="email" autocomplete="email" placeholder="you@company.com" value="${esc(prefs.email)}">
+      ${lastPhoto ? `<div class="sub" style="margin:4px 0 0">Last photo: ${Math.round(lastPhoto.from / 1024)} KB, shrunk to ${lastPhoto.w}×${lastPhoto.h} in ${(lastPhoto.decode / 1000).toFixed(1)}s + ${(lastPhoto.encode / 1000).toFixed(1)}s.</div>` : ''}
       <label class="sw"><span>Include contact numbers in the end-of-day email</span><input type="checkbox" id="mynum" ${prefs.withNumbers ? 'checked' : ''}></label>
       ${deferredInstall ? '<div style="height:10px"></div><button class="btn g" data-act="install">INSTALL SCOUT</button>' : ''}
       <div style="height:10px"></div><button class="btn g" data-act="tour">SHOW THE TOUR AGAIN</button><div style="height:8px"></div><button class="btn dg" data-act="wipe">ERASE EVERYTHING ON THIS PHONE</button><div style="height:8px"></div><button class="btn fill" data-act="savesettings">DONE</button>`);
@@ -248,6 +268,7 @@
       case 'send': send(); break;
     }
   });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('change', async (e) => { const c = e.target.closest && e.target.closest('[data-cap]'); if (!c) return; const t = byN(cur), en = t && t.entries.find((x) => x.id === c.dataset.cap); if (en) { en.cap = c.value.trim(); await saveT(t); } });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
   async function fromAddress() { // a code scanned with the phone's camera app opens this page with the list after the #
@@ -256,7 +277,9 @@
     if (r && r.ok && !r.done) { toast('This list has ' + r.need + ' codes. Tap SCAN SIDEKICK and keep scanning.'); return; }
     if (r && !r.ok) toast(r.why);
   }
-  window.SCOUTAPP = { applyList, state: () => ({ tickets, sync, prefs }), send, VERSION };
+  const fit = () => { const v = window.visualViewport; document.documentElement.style.setProperty('--vh', v ? Math.round(v.height) + 'px' : '100%'); if (v && document.activeElement && document.activeElement.scrollIntoView && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) setTimeout(() => document.activeElement.scrollIntoView({ block: 'center' }), 60); };
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', fit); window.visualViewport.addEventListener('scroll', fit); } fit();
+  window.SCOUTAPP = { fit, lastPhoto: () => lastPhoto, applyList, state: () => ({ tickets, sync, prefs }), send, VERSION };
   (async () => {
     await load(); render(); await fromAddress();
     if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
