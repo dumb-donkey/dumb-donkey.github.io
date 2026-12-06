@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /scout/
 
 Sitemap: https://dumbdonkey.fyi/sitemap.xml
-
-User-agent: *
-Disallow: /scout/
