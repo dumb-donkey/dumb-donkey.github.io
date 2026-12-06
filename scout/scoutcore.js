@@ -10,6 +10,7 @@
   const deflate = (u8) => pipe(u8, g.CompressionStream), inflate = (u8) => pipe(u8, g.DecompressionStream);
   const clean = (t, n) => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
   const first = (name) => { const p = clean(name, 60).split(/[\s,]+/).filter(Boolean); let f = p[0] || ''; if (/,/.test(String(name || '')) && p.length > 1) f = p[1]; return f ? f.charAt(0).toUpperCase() + f.slice(1) : ''; }; // "Maria Lopez" or "Lopez, Maria" -> Maria
+  const last = (name) => { const t = String(name == null ? '' : name).trim(); if (!t) return ''; const p = clean(t, 60).split(/[\s,]+/).filter(Boolean); if (/,/.test(t) && p.length > 1) return p[0]; return p.length > 1 ? p[p.length - 1] : ''; }; // "Maria Lopez" or "Lopez, Maria" -> Lopez
   const issue = (s) => { s = clean(s, 200); if (s.length <= 60) return s; const cut = s.slice(0, 60), sp = cut.lastIndexOf(' '); return (sp > 35 ? cut.slice(0, sp) : cut).replace(/[ ,;:.-]+$/, '') + '…'; };
   const phone = (t) => { const m = String(t || '').match(/(?:\+?1[\s.\-]?)?\(?\b\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}\b/); return m ? m[0].replace(/\D/g, '').replace(/^1(\d{10})$/, '$1') : ''; };
   const tidy = (x) => ({ n: clean(x.n, 20), f: first(x.f), i: issue(x.i), w: clean(x.w, 50), c: String(x.c || '').replace(/[^\d+]/g, '').slice(0, 16), p: Math.min(4, Math.max(1, +x.p || 2)), d: x.d ? Math.round(+x.d / 60000) : 0 });
@@ -17,6 +18,14 @@
   // tickets: [{n:'INC-48201', f:'Maria Lopez' (full or first), i:'subject', w:'where', c:'phone', p:1-4, d:dueTimestampMs}] -> { parts:[web addresses], chars, set }
   async function encode(tickets, o) {
     o = o || {}; const list = (tickets || []).map(tidy).filter((x) => x.n);
+    // two people with the same first name get the start of their last name (Sara K., Sara M.), only when the list needs it
+    const src = (tickets || []).filter((x) => x && tidy(x).n), groups = {};
+    src.forEach((x, i) => { const k = first(x.f).toLowerCase(); if (k) (groups[k] = groups[k] || []).push({ i, ln: last(x.f) }); });
+    Object.keys(groups).forEach((k) => {
+      const g = groups[k], people = new Set(g.map((m) => m.ln.toLowerCase())); if (people.size < 2) return;
+      let len = 1; while (len < 6 && new Set(g.map((m) => m.ln.slice(0, len).toLowerCase())).size < people.size) len++;
+      g.forEach((m) => { if (m.ln) { const p = m.ln.slice(0, len); list[m.i].f = list[m.i].f + ' ' + p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() + '.'; } });
+    });
     const env = { v: VER, t: Math.round((o.now || Date.now()) / 60000), k: list.map((x) => [x.n, x.f, x.i, x.w, x.c, x.p, x.d]) };
     const raw = new TextEncoder().encode(JSON.stringify(env)), z = await deflate(raw), data = b64(z), set = o.set || rid();
     const n = Math.max(1, Math.ceil(data.length / MAXPART)), size = Math.ceil(data.length / n), parts = [];
@@ -41,5 +50,5 @@
       reset() { st = null; }
     };
   }
-  g.SKSCOUT = { VER, BASE, MAXPART, encode, collector, parsePart, tidy, first, issue, phone, clean };
+  g.SKSCOUT = { VER, BASE, MAXPART, encode, collector, parsePart, tidy, first, last, issue, phone, clean };
 })(typeof self !== 'undefined' ? self : globalThis);
