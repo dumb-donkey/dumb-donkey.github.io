@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.3';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.4';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -104,7 +104,7 @@
     const menu = `<div class="act"><button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
     if (e.k === 'photo' && e.pending) return `<div class="hud ev" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="saving"><i></i>Saving photo…</div></div>`;
-    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${open ? '<div class="act"><button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
+    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act"><button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
     const label = e.k === 'voice' ? 'VOICE' : 'TYPED';
     return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu : ''}`}</div>`;
   }
@@ -163,7 +163,7 @@
     if (!file) return; const t = byN(cur); if (!t) return; const tIn = performance.now();
     const e = { id: rid(), t: Date.now(), k: 'photo', x: '', ph: null, cap: '', pending: true }; t.entries = t.entries || []; t.entries.push(e); render(); scrollEnd(); // the card shows at once, "Saving photo..."
     try {
-      const blob = await shrink(file), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob)); e.ph = id; delete e.pending; await saveT(t); lastPhoto.save = Math.round(performance.now() - tIn - lastPhoto.read - lastPhoto.decode - lastPhoto.encode); lastPhoto.total = Math.round(performance.now() - tIn);
+      const blob = await shrink(file), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob)); e.ph = id; delete e.pending; await saveT(t); lastPhoto.save = Math.round(performance.now() - tIn - lastPhoto.read - lastPhoto.decode - lastPhoto.encode); lastPhoto.total = Math.round(performance.now() - tIn); e.dbg = 'Saved in ' + (lastPhoto.total / 1000).toFixed(1) + 's: read ' + (lastPhoto.read / 1000).toFixed(1) + ', open ' + (lastPhoto.decode / 1000).toFixed(1) + ', shrink ' + (lastPhoto.encode / 1000).toFixed(1) + ', save ' + (lastPhoto.save / 1000).toFixed(1) + ' · was ' + Math.round(lastPhoto.from / 1024) + ' KB, now ' + Math.round(lastPhoto.to / 1024) + ' KB'; await saveT(t);
     } catch (err) { t.entries = t.entries.filter((x) => x !== e); toast('That photo could not be saved. Try again.'); render(); return; }
     render(); scrollEnd(); setTimeout(() => { const i = $('[data-cap="' + e.id + '"]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }, 80);
   }

@@ -77,3 +77,4 @@ input,textarea{font:inherit;color:inherit}
 body.typing .dock{display:none}
 .ver{text-align:center;font:700 9px 'CP';letter-spacing:.2em;color:#4b5864;margin-top:2px}
 .top .chip.dn{display:none;margin-left:auto;border-color:#14d3c0;background:#14d3c0;color:#04201d;padding:8px 14px;font-size:11px}body.typing .top .chip:not(.dn){display:none}body.typing .top .chip.dn{display:block}
+.dbg{margin-top:5px;font:500 10px system-ui;color:#6b7783}
