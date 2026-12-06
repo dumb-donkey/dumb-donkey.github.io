@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.4';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.5';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -228,7 +228,7 @@
       ${lastPhoto ? `<div class="sub" style="margin:4px 0 0">Last photo: ${Math.round(lastPhoto.from / 1024)} KB, shrunk to ${lastPhoto.w}×${lastPhoto.h}. Read ${(lastPhoto.read / 1000).toFixed(1)}s, open ${(lastPhoto.decode / 1000).toFixed(1)}s, shrink ${(lastPhoto.encode / 1000).toFixed(1)}s, save ${((lastPhoto.save || 0) / 1000).toFixed(1)}s. Total ${((lastPhoto.total || 0) / 1000).toFixed(1)}s (not counting the camera).</div>` : ''}
       <label class="sw"><span>Include contact numbers in the end-of-day email</span><input type="checkbox" id="mynum" ${prefs.withNumbers ? 'checked' : ''}></label>
       ${deferredInstall ? '<div style="height:10px"></div><button class="btn g" data-act="install">INSTALL SCOUT</button>' : ''}
-      <div style="height:10px"></div><button class="btn g" data-act="tour">SHOW THE TOUR AGAIN</button><div style="height:8px"></div><button class="btn dg" data-act="wipe">ERASE EVERYTHING ON THIS PHONE</button><div style="height:8px"></div><button class="btn fill" data-act="savesettings">DONE</button>`);
+      <div style="height:10px"></div><button class="btn g" data-act="upd">UPDATE SCOUT NOW</button><div style="height:8px"></div><button class="btn g" data-act="tour">SHOW THE TOUR AGAIN</button><div style="height:8px"></div><button class="btn dg" data-act="wipe">ERASE EVERYTHING ON THIS PHONE</button><div style="height:8px"></div><button class="btn fill" data-act="savesettings">DONE</button>`);
     return s;
   }
 
@@ -247,6 +247,7 @@
       case 'scanx': stopScan(); break;
       case 'gear': settings(); break;
       case 'savesettings': prefs.email = ($('#myem') || {}).value || ''; prefs.withNumbers = !!($('#mynum') || {}).checked; await saveMeta(); closeSheet(); break;
+      case 'upd': { toast('Updating Scout…'); try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (err) { /* reload anyway */ } location.reload(); break; }
       case 'tour': closeSheet(); prefs.onboarded = false; obI = 0; render(); break;
       case 'wipe': if (confirm('Erase all tickets, notes and photos on this phone?')) { await Promise.all([DB.clear('tickets'), DB.clear('photos'), DB.clear('meta')]); tickets = []; sync = null; prefs = { email: '', withNumbers: false, onboarded: false }; urls.clear(); closeSheet(); screen = 'list'; obI = 0; render(); } break;
       case 'closesheet': closeSheet(); break;
