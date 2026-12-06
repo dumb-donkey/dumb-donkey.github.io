@@ -1,0 +1,264 @@
+// Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
+(() => {
+  'use strict';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.0';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const app = $('#app');
+  const IC = {
+    scan: '<svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/></svg>',
+    gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
+    back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    type: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg>',
+    voice: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>',
+    photo: '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    step: '<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
+    mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  };
+  const PRI = { 4: '#ff6b78', 3: '#ffa24a', 2: '#ffcf6a', 1: '#14d3c0' };
+  const STEPS = ['Arrived', 'Found it', 'Fixed it', 'Tested', 'Left'];
+
+  // ---------- storage ----------
+  const DB = (() => {
+    let db = null;
+    const open = () => (db ? Promise.resolve(db) : new Promise((res, rej) => { const r = indexedDB.open('scout', 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('tickets', { keyPath: 'n' }); d.createObjectStore('photos', { keyPath: 'id' }); d.createObjectStore('meta', { keyPath: 'k' }); }; r.onsuccess = () => { db = r.result; res(db); }; r.onerror = () => rej(r.error); }));
+    const run = (store, mode, fn) => open().then((d) => new Promise((res, rej) => { const t = d.transaction(store, mode), rq = fn(t.objectStore(store)); t.oncomplete = () => res(rq ? rq.result : undefined); t.onerror = () => rej(t.error); }));
+    return { get: (s, k) => run(s, 'readonly', (o) => o.get(k)), put: (s, v) => run(s, 'readwrite', (o) => o.put(v)), del: (s, k) => run(s, 'readwrite', (o) => o.delete(k)), all: (s) => run(s, 'readonly', (o) => o.getAll()), clear: (s) => run(s, 'readwrite', (o) => o.clear()) };
+  })();
+  let tickets = [], sync = null, prefs = { email: '', withNumbers: false, onboarded: false };
+  let screen = 'list', cur = null, openEv = null, composing = false, listening = false, liveText = '', toastT = 0, deferredInstall = null;
+  const urls = new Map(); // photo id -> picture address on this phone
+  const byN = (n) => tickets.find((t) => t.n === n);
+  const saveT = (t) => { t.updatedAt = Date.now(); return DB.put('tickets', t); };
+  const saveMeta = () => Promise.all([DB.put('meta', { k: 'sync', v: sync }), DB.put('meta', { k: 'prefs', v: prefs })]);
+  async function load() {
+    tickets = await DB.all('tickets'); const m = await DB.get('meta', 'sync'); sync = m ? m.v : null; const p = await DB.get('meta', 'prefs'); if (p) prefs = Object.assign(prefs, p.v);
+  }
+
+  // ---------- small helpers ----------
+  const toast = (msg, btn, fn) => { let n = $('#toast'); if (!n) { n = document.createElement('div'); n.id = 'toast'; document.body.appendChild(n); } n.innerHTML = '<span>' + esc(msg) + '</span>' + (btn ? '<button type="button">' + esc(btn) + '</button>' : ''); n.hidden = false; if (btn) n.querySelector('button').onclick = () => { n.hidden = true; fn && fn(); }; clearTimeout(toastT); toastT = setTimeout(() => { n.hidden = true; }, 5000); };
+  const sheet = (html) => { closeSheet(); const s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = '<div>' + html + '</div>'; s.addEventListener('click', (e) => { if (e.target === s) closeSheet(); }); document.body.appendChild(s); return s; };
+  const closeSheet = () => { const s = $('.sheet'); if (s) s.remove(); };
+  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+  function dueText(d, now) {
+    if (!d) return ''; const m = Math.round((d - (now || Date.now())) / 60000), a = Math.abs(m);
+    const f = a < 60 ? a + 'M' : a < 1440 ? Math.floor(a / 60) + 'H' + (a % 60 ? ' ' + (a % 60) + 'M' : '') : a < 2880 ? 'TOMORROW' : Math.floor(a / 1440) + 'D';
+    return m < 0 ? 'OVERDUE ' + f : f === 'TOMORROW' ? 'DUE TOMORROW' : 'DUE ' + f;
+  }
+  const counts = (t) => { const e = t.entries || []; return { notes: e.filter((x) => x.k === 'type' || x.k === 'voice').length, photos: e.filter((x) => x.k === 'photo').length, steps: e.filter((x) => x.k === 'step').length }; };
+
+  // ---------- screens ----------
+  function head(chip, am, left, right) {
+    return '<div class="top">' + (left || '<div class="logo">S</div><div class="wm">SCOUT<small>SIDEKICK FIELD KIT</small></div>') + (chip ? '<div class="chip' + (am ? ' am' : '') + '">' + chip + '</div>' : '') + (right || '') + '</div>';
+  }
+  function card(t) {
+    const c = counts(t), prog = [c.notes ? '<span>' + c.notes + (c.notes === 1 ? ' NOTE' : ' NOTES') + '</span>' : '', c.photos ? '<span>' + c.photos + (c.photos === 1 ? ' PHOTO' : ' PHOTOS') + '</span>' : '', c.steps ? '<span>' + c.steps + (c.steps === 1 ? ' STEP' : ' STEPS') + '</span>' : ''].join('') || '<span>NOT STARTED</span>';
+    const due = dueText(t.d);
+    return `<button type="button" class="hud card${t.closed ? ' closed' : ''}" style="--c:${PRI[t.p] || PRI[2]}" data-open="${esc(t.n)}"><i class="pri"></i>
+      <div class="nm">${esc((t.f || '').toUpperCase() || t.n)}${t.closed ? '<span class="tag">CLOSED IN SIDEKICK</span>' : ''}${t.done ? '<span class="tag dn">DONE</span>' : ''}</div><div class="iss">${esc(t.i)}</div>
+      <div class="meta"><b>${esc(t.n)}</b>${t.w ? '<span>·</span><span>' + esc(t.w) + '</span>' : ''}${due ? '<span class="due">' + due + '</span>' : ''}</div>
+      ${t.c ? `<div class="row2"><span>${esc(fmtPhone(t.c))}</span><div class="call"><a href="tel:${esc(t.c)}" data-stop aria-label="Call">✆</a><a href="sms:${esc(t.c)}" data-stop aria-label="Text">✉</a></div></div>` : ''}
+      <div class="prog">${prog}</div></button>`;
+  }
+  const fmtPhone = (c) => { const d = String(c || '').replace(/\D/g, ''); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : c; };
+  function listView() {
+    const act = tickets.filter((t) => !t.done && !t.closed), cl = tickets.filter((t) => !t.done && t.closed), dn = tickets.filter((t) => t.done);
+    const chip = sync ? 'SYNCED ' + L.clock(sync.at) + ' · ' + tickets.filter((t) => !t.practice).length : 'NOT SYNCED';
+    const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done)).length;
+    return head(chip, !sync || L.stale(sync.at), null, '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>') +
+      '<div class="scroll">' + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
+      `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SEND TODAY'S NOTES</button>` : ''}</div>`;
+  }
+  function render() {
+    if (!prefs.onboarded) { app.innerHTML = onboard(); return; }
+    if (screen === 'list') { app.innerHTML = listView(); return; }
+    if (screen === 'bench') app.innerHTML = benchView();
+  }
+  // ---------- onboarding ----------
+  const OB = [
+    ['Meet Scout', 'The field kit for Sidekick. When a ticket needs a visit, Scout is where you capture what you do on site: notes, voice, photos.', '<img class="icon-hero" src="icons/icon-512.png" alt="">'],
+    ['Send a ticket from Sidekick', 'On your PC, tap the scout icon next to the eye on a ticket. Add where it is, then tap SHOW QR.', '<svg viewBox="0 0 120 120"><rect x="14" y="20" width="92" height="64" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><circle cx="60" cy="52" r="6" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M45 37a21 21 0 000 30M75 37a21 21 0 010 30" fill="none" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/><path d="M40 100h40" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/></svg>'],
+    ['Scan it here', 'Open Scout on your phone and tap SCAN SIDEKICK. Point it at the code. Your tickets are on your phone. Scan again any time to bring them up to date.', '<svg viewBox="0 0 120 120"><path d="M20 44V26a6 6 0 016-6h18M76 20h18a6 6 0 016 6v18M100 76v18a6 6 0 01-6 6H76M44 100H26a6 6 0 01-6-6V76" fill="none" stroke="#14d3c0" stroke-width="4" stroke-linecap="round"/><rect x="40" y="40" width="16" height="16" fill="#14d3c0"/><rect x="64" y="40" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="40" y="64" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="64" y="64" width="16" height="16" fill="#14d3c0"/></svg>'],
+    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
+  ];
+  let obI = 0;
+  function onboard() {
+    const [h, p, art] = OB[obI], last = obI === OB.length - 1;
+    return `<div class="ob"><div class="bar">${OB.map((_, i) => `<i class="${i <= obI ? 'on' : ''}"></i>`).join('')}</div><h1>${esc(h)}</h1><p>${esc(p)}</p><div class="art">${art}</div>
+      ${last && !standalone() ? `<p style="font-size:13px;margin-bottom:12px">${ios() ? 'To keep Scout on your home screen: tap Share, then Add to Home Screen.' : deferredInstall ? '' : 'Tip: use your browser menu, Install app, to keep Scout on your home screen.'}</p>${deferredInstall ? '<button class="btn g" data-act="install" style="margin-bottom:10px">INSTALL SCOUT</button>' : ''}` : ''}
+      <button class="btn fill" data-act="${last ? 'obdone' : 'obnext'}">${last ? 'TRY THE PRACTICE TICKET' : 'NEXT'}</button>${obI > 0 ? '<button class="btn g" data-act="obback" style="margin-top:8px">BACK</button>' : '<button class="btn g" data-act="obdone" style="margin-top:8px;border-color:transparent;background:none;color:#7d8b99">Skip</button>'}</div>`;
+  }
+  async function practice() {
+    if (byN('PRACTICE')) return;
+    const t = { n: 'PRACTICE', f: 'Practice', i: 'Try me: add a note, a photo and a step', w: 'Right here', c: '', p: 2, d: 0, entries: [], closed: false, done: false, practice: true, addedAt: Date.now() };
+    tickets.push(t); await saveT(t);
+  }
+
+  // ---------- workbench ----------
+  const KC = { type: '#14d3c0', voice: '#b9a8ff', photo: '#14d3c0', step: '#ffcf6a' };
+  function evHtml(e) {
+    const open = openEv === e.id, time = L.clock(e.t);
+    const menu = `<div class="act"><button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
+    if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
+    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80">${open ? '<div class="act"><button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
+    const label = e.k === 'voice' ? 'VOICE' : 'TYPED';
+    return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu : ''}`}</div>`;
+  }
+  function benchView() {
+    const t = byN(cur); if (!t) return listView();
+    const ev = (t.entries || []).slice().sort((a, b) => a.t - b.t).map(evHtml).join('');
+    const c = t.c ? `<div class="call"><a href="tel:${esc(t.c)}">✆ CALL</a><a href="sms:${esc(t.c)}">✉ TEXT</a></div>` : '';
+    return head(sync ? 'SYNCED ' + L.clock(sync.at) : '', sync && L.stale(sync.at), '<button class="ib" data-act="home" aria-label="Back">' + IC.back + '</button><div class="wm" style="font-size:15px;letter-spacing:.16em">SCOUT</div>') +
+      `<div class="hud strip"><div>${esc((t.f || '').toUpperCase())} <small>· ${esc(t.n)}${t.w ? ' · ' + esc(t.w) : ''}</small></div><button class="go" data-act="det">TICKET ${showDet ? '▴' : '▾'}</button></div>` +
+      (showDet ? `<div class="hud det"><b>${esc(t.i)}</b>${t.w ? '<br>Where: ' + esc(t.w) : ''}${t.c ? '<br>' + esc(fmtPhone(t.c)) : ''}${c}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="height:40px;font-size:11px" data-act="done">${t.done ? 'REOPEN' : 'MARK DONE'}</button>${t.practice ? '<button class="btn dg" style="height:40px;font-size:11px" data-act="rmpractice">REMOVE PRACTICE</button>' : ''}</div></div>` : '') +
+      `<div class="tl" id="tl">${ev || '<div class="empty"><b>Nothing captured yet</b>Use the buttons below: type, talk, take a photo, or stamp a step.</div>'}</div>` +
+      (listening ? `<div class="hud live"><div class="t">● LISTENING…  <button data-act="stopv" style="float:right;color:#e0d6ff;font:700 11px 'CP';letter-spacing:.1em">STOP</button></div><p id="livep">${esc(liveText)}</p></div>` : '') +
+      (composing ? `<div class="comp"><textarea id="compx" placeholder="What did you do or see?" rows="2"></textarea><button data-act="addtext">ADD</button></div>` : '') +
+      `<div class="hud dock"><button data-act="type" class="${composing ? 'on' : ''}">${IC.type}TYPE</button><button data-act="voice" class="${listening ? 'on' : ''}">${IC.voice}VOICE</button><button data-act="photo">${IC.photo}PHOTO</button><button data-act="step">${IC.step}STEP</button></div>`;
+  }
+  let showDet = false;
+  const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  async function addEntry(k, x, extra) { const t = byN(cur); if (!t) return null; const e = Object.assign({ id: rid(), t: Date.now(), k, x: x || '' }, extra || {}); t.entries = t.entries || []; t.entries.push(e); await saveT(t); render(); scrollEnd(); return e; }
+  const scrollEnd = () => { const tl = $('#tl'); if (tl) tl.scrollTop = tl.scrollHeight; };
+  // voice: the phone's own speech engine (the keyboard microphone always works as a fallback)
+  let rec = null, recFinal = '';
+  function startVoice() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('Voice typing is not available in this browser. Tap TYPE and use your keyboard microphone.'); composing = true; render(); return; }
+    recFinal = ''; liveText = ''; listening = true;
+    try {
+      rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
+      rec.onresult = (ev) => { let interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) recFinal += r[0].transcript + ' '; else interim += r[0].transcript; } liveText = (recFinal + interim).trim(); const p = $('#livep'); if (p) p.textContent = liveText; };
+      rec.onerror = (ev) => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { listening = false; toast('Scout needs the microphone. Allow it in your browser settings, or use the keyboard microphone under TYPE.'); render(); } };
+      rec.onend = () => { if (listening) { try { rec.start(); } catch (e) { /* already running */ } } };
+      rec.start();
+    } catch (e) { listening = false; toast('Voice typing could not start. Use TYPE and your keyboard microphone.'); }
+    render();
+  }
+  async function stopVoice() { listening = false; try { rec && rec.stop(); } catch (e) { /* stopped */ } const txt = (liveText || recFinal).trim(); liveText = ''; recFinal = ''; if (txt) await addEntry('voice', txt); else render(); }
+  // photos: shrunk to a sensible size so the end-of-day email stays small
+  async function shrink(file) {
+    let bmp; try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+    const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight, s = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82));
+  }
+  async function takePhoto(file) {
+    if (!file) return; const blob = await shrink(file), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob));
+    const e = await addEntry('photo', '', { ph: id, cap: '' }); setTimeout(() => { const i = $('[data-cap="' + e.id + '"]'); if (i) i.focus(); }, 80);
+  }
+  async function loadUrls(t) { for (const e of t.entries || []) if (e.k === 'photo' && e.ph && !urls.has(e.ph)) { const p = await DB.get('photos', e.ph); if (p) urls.set(e.ph, URL.createObjectURL(p.blob)); } }
+
+  // ---------- scan ----------
+  let stream = null, scanOn = false, col = null;
+  async function startScan() {
+    col = C.collector(); const wrap = document.createElement('div'); wrap.className = 'scan'; wrap.innerHTML = '<video playsinline muted></video><div class="frame"></div><div class="msg" id="scmsg">Point at the code on your PC screen</div><button class="ib x" data-act="scanx" aria-label="Close">' + IC.x + '</button>'; document.body.appendChild(wrap);
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }); } catch (e) { stopScan(); toast('Scout needs the camera to scan. Allow it in your browser settings.'); return; }
+    const v = $('.scan video'); v.srcObject = stream; await v.play().catch(() => {}); scanOn = true; const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }); let last = '';
+    const tick = async () => {
+      if (!scanOn) return;
+      if (v.videoWidth) {
+        const s = Math.min(1, 720 / v.videoWidth); cv.width = Math.round(v.videoWidth * s); cv.height = Math.round(v.videoHeight * s); cx.drawImage(v, 0, 0, cv.width, cv.height);
+        const q = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+        if (q && q.data !== last) { last = q.data; await gotCode(q.data); }
+      }
+      if (scanOn) setTimeout(tick, 110);
+    };
+    tick();
+  }
+  function stopScan() { scanOn = false; if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } const w = $('.scan'); if (w) w.remove(); }
+  async function gotCode(text) {
+    const r = await col.add(text), m = $('#scmsg');
+    if (!r.ok) { if (m) m.textContent = r.why; return; }
+    if (!r.done) { if (m) m.textContent = 'Code ' + r.have + ' of ' + r.need + '. Keep scanning as it changes.'; if (navigator.vibrate) navigator.vibrate(30); return; }
+    if (navigator.vibrate) navigator.vibrate([40, 40, 40]); stopScan(); await applyList(r);
+  }
+  async function applyList(r) {
+    const res = L.merge(tickets, r.tickets, Date.now()); tickets = res.tickets;
+    await DB.clear('tickets'); for (const t of tickets) await DB.put('tickets', t);
+    sync = { at: Date.now(), sent: r.sentAt, count: r.tickets.length }; await saveMeta(); screen = 'list'; render();
+    const bits = [res.added.length ? res.added.length + ' new' : '', res.closed.length ? res.closed.length + ' closed in Sidekick' : '', res.removed.length ? res.removed.length + ' removed' : ''].filter(Boolean).join(', ');
+    toast('Synced ' + r.tickets.length + (r.tickets.length === 1 ? ' ticket' : ' tickets') + (bits ? ' (' + bits + ')' : '') + '.');
+  }
+
+  // ---------- send the day ----------
+  async function send() {
+    const em = L.email(tickets, { withNumbers: prefs.withNumbers });
+    if (!em.count) { toast('Nothing to send yet. Add a note, a photo or a step to a ticket first.'); return; }
+    const files = [];
+    for (const f of em.files) { const p = await DB.get('photos', f.photoId); if (p) files.push(new File([p.blob], f.name, { type: 'image/jpeg' })); }
+    try {
+      if (navigator.canShare && navigator.canShare({ files: files.length ? files : undefined, text: em.body })) { await navigator.share({ title: em.subject, text: em.body, files: files.length ? files : undefined }); afterSend(); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    // no share sheet here: open the mail app with the text, and keep the pictures for saving
+    const to = prefs.email ? encodeURIComponent(prefs.email) : '';
+    location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(em.subject) + '&body=' + encodeURIComponent(em.body.slice(0, 1800));
+    if (files.length) toast('Attach your photos from the gallery: ' + files.length + ' picture' + (files.length === 1 ? '' : 's') + ' (names are in the email).');
+    afterSend();
+  }
+  function afterSend() {
+    const dn = tickets.filter((t) => t.done && !t.practice).length; if (!dn) return;
+    sheet(`<h3>Sent</h3><div class="sub">Remove the ${dn} ticket${dn === 1 ? '' : 's'} you marked Done from this phone?</div><button class="btn fill" data-act="clrdone">REMOVE DONE TICKETS</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">KEEP THEM</button>`);
+  }
+
+  // ---------- settings ----------
+  function settings() {
+    const s = sheet(`<h3>Scout</h3><div class="sub">Version ${VERSION}. Everything is stored on this phone only.</div>
+      <label class="lab" for="myem">MY EMAIL (only used if your phone cannot open the share menu)</label><input id="myem" class="txt" type="email" inputmode="email" autocomplete="email" placeholder="you@company.com" value="${esc(prefs.email)}">
+      <label class="sw"><span>Include contact numbers in the end-of-day email</span><input type="checkbox" id="mynum" ${prefs.withNumbers ? 'checked' : ''}></label>
+      ${deferredInstall ? '<div style="height:10px"></div><button class="btn g" data-act="install">INSTALL SCOUT</button>' : ''}
+      <div style="height:10px"></div><button class="btn g" data-act="tour">SHOW THE TOUR AGAIN</button><div style="height:8px"></div><button class="btn dg" data-act="wipe">ERASE EVERYTHING ON THIS PHONE</button><div style="height:8px"></div><button class="btn fill" data-act="savesettings">DONE</button>`);
+    return s;
+  }
+
+  // ---------- events ----------
+  document.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-stop]')) { e.stopPropagation(); return; }
+    const o = e.target.closest('[data-open]'); if (o) { cur = o.dataset.open; screen = 'bench'; showDet = false; const t = byN(cur); if (t) await loadUrls(t); render(); setTimeout(scrollEnd, 30); return; }
+    const evc = e.target.closest('[data-ev]'); if (evc && !e.target.closest('[data-act],textarea,input')) { openEv = openEv === evc.dataset.ev ? null : evc.dataset.ev; render(); return; }
+    const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, t = byN(cur);
+    switch (a) {
+      case 'obnext': obI++; render(); break;
+      case 'obback': obI = Math.max(0, obI - 1); render(); break;
+      case 'obdone': prefs.onboarded = true; await practice(); await saveMeta(); render(); break;
+      case 'install': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } break;
+      case 'scan': startScan(); break;
+      case 'scanx': stopScan(); break;
+      case 'gear': settings(); break;
+      case 'savesettings': prefs.email = ($('#myem') || {}).value || ''; prefs.withNumbers = !!($('#mynum') || {}).checked; await saveMeta(); closeSheet(); break;
+      case 'tour': closeSheet(); prefs.onboarded = false; obI = 0; render(); break;
+      case 'wipe': if (confirm('Erase all tickets, notes and photos on this phone?')) { await Promise.all([DB.clear('tickets'), DB.clear('photos'), DB.clear('meta')]); tickets = []; sync = null; prefs = { email: '', withNumbers: false, onboarded: false }; urls.clear(); closeSheet(); screen = 'list'; obI = 0; render(); } break;
+      case 'closesheet': closeSheet(); break;
+      case 'clrdone': for (const x of tickets.filter((y) => y.done)) { for (const en of x.entries || []) if (en.ph) await DB.del('photos', en.ph); await DB.del('tickets', x.n); } tickets = tickets.filter((y) => !y.done); closeSheet(); render(); break;
+      case 'home': if (listening) await stopVoice(); composing = false; screen = 'list'; cur = null; render(); break;
+      case 'det': showDet = !showDet; render(); break;
+      case 'done': if (t) { t.done = !t.done; await saveT(t); render(); } break;
+      case 'rmpractice': tickets = tickets.filter((x) => x.n !== 'PRACTICE'); await DB.del('tickets', 'PRACTICE'); screen = 'list'; cur = null; render(); break;
+      case 'type': composing = !composing; if (composing && listening) await stopVoice(); render(); if (composing) setTimeout(() => { const x = $('#compx'); if (x) x.focus(); }, 60); break;
+      case 'addtext': { const x = $('#compx'); const v = x ? x.value.trim() : ''; composing = false; if (v) await addEntry('type', v); else render(); break; }
+      case 'voice': if (listening) await stopVoice(); else { composing = false; startVoice(); } break;
+      case 'stopv': await stopVoice(); break;
+      case 'photo': { let i = $('#cam'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'cam'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; await takePhoto(f); }); document.body.appendChild(i); } i.click(); break; }
+      case 'step': sheet(`<h3>Stamp a step</h3><div class="sub">It adds the time to your timeline.</div><div class="chips">${STEPS.map((s) => `<button data-act="addstep" data-s="${s}">${s}</button>`).join('')}</div><button class="btn g" data-act="closesheet">CANCEL</button>`); break;
+      case 'addstep': closeSheet(); await addEntry('step', b.dataset.s); break;
+      case 'edit': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en) { en.editing = true; render(); } break; }
+      case 'saveed': { const en = t && t.entries.find((x) => x.id === b.dataset.id), ta = $('[data-ed="' + b.dataset.id + '"]'); if (en && ta) { en.x = ta.value.trim(); delete en.editing; openEv = null; await saveT(t); render(); } break; }
+      case 'del': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en && confirm('Delete this?')) { if (en.ph) await DB.del('photos', en.ph); t.entries = t.entries.filter((x) => x !== en); openEv = null; await saveT(t); render(); } break; }
+      case 'send': send(); break;
+    }
+  });
+  document.addEventListener('change', async (e) => { const c = e.target.closest && e.target.closest('[data-cap]'); if (!c) return; const t = byN(cur), en = t && t.entries.find((x) => x.id === c.dataset.cap); if (en) { en.cap = c.value.trim(); await saveT(t); } });
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
+  async function fromAddress() { // a code scanned with the phone's camera app opens this page with the list after the #
+    if (!/#s\d+\./.test(location.hash)) return; const c = C.collector(), r = await c.add(location.href); history.replaceState(null, '', location.pathname + location.search);
+    if (r && r.ok && r.done) { await applyList(r); return; }
+    if (r && r.ok && !r.done) { toast('This list has ' + r.need + ' codes. Tap SCAN SIDEKICK and keep scanning.'); return; }
+    if (r && !r.ok) toast(r.why);
+  }
+  window.SCOUTAPP = { applyList, state: () => ({ tickets, sync, prefs }), send, VERSION };
+  (async () => {
+    await load(); render(); await fromAddress();
+    if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  })();
+})();
