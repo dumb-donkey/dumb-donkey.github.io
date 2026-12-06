@@ -73,3 +73,7 @@ input,textarea{font:inherit;color:inherit}
 .icon-hero{width:132px;height:132px;border-radius:30px;box-shadow:0 14px 40px rgba(20,211,192,.18)}
 
 .saving{display:flex;align-items:center;gap:10px;margin-top:8px;padding:30px 12px;justify-content:center;border-radius:6px;border:1px dashed rgba(20,211,192,.35);color:#9fe9df;font:700 12px 'CP';letter-spacing:.1em}.saving i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(20,211,192,.3);border-top-color:#14d3c0;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+
+body.typing .dock{display:none}
+.ver{text-align:center;font:700 9px 'CP';letter-spacing:.2em;color:#4b5864;margin-top:2px}
+.top .chip.dn{display:none;margin-left:auto;border-color:#14d3c0;background:#14d3c0;color:#04201d;padding:8px 14px;font-size:11px}body.typing .top .chip:not(.dn){display:none}body.typing .top .chip.dn{display:block}

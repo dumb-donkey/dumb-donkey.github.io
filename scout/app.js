@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.2';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.3';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -70,7 +70,7 @@
     const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done)).length;
     return head(chip, !sync || L.stale(sync.at), null, '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>') +
       '<div class="scroll">' + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
-      `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SEND TODAY'S NOTES</button>` : ''}</div>`;
+      `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SEND TODAY'S NOTES</button>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
   }
   function render() {
     if (!prefs.onboarded) { app.innerHTML = onboard(); return; }
@@ -104,7 +104,7 @@
     const menu = `<div class="act"><button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
     if (e.k === 'photo' && e.pending) return `<div class="hud ev" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="saving"><i></i>Saving photo…</div></div>`;
-    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80">${open ? '<div class="act"><button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
+    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${open ? '<div class="act"><button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
     const label = e.k === 'voice' ? 'VOICE' : 'TYPED';
     return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu : ''}`}</div>`;
   }
@@ -112,7 +112,7 @@
     const t = byN(cur); if (!t) return listView();
     const ev = (t.entries || []).slice().sort((a, b) => a.t - b.t).map(evHtml).join('');
     const c = t.c ? `<div class="call"><a href="tel:${esc(t.c)}">✆ CALL</a><a href="sms:${esc(t.c)}">✉ TEXT</a></div>` : '';
-    return head(sync ? 'SYNCED ' + L.clock(sync.at) : '', sync && L.stale(sync.at), '<button class="ib" data-act="home" aria-label="Back">' + IC.back + '</button><div class="wm" style="font-size:15px;letter-spacing:.16em">SCOUT</div>') +
+    return head(sync ? 'SYNCED ' + L.clock(sync.at) : '', sync && L.stale(sync.at), '<button class="ib" data-act="home" aria-label="Back">' + IC.back + '</button><div class="wm" style="font-size:15px;letter-spacing:.16em">SCOUT</div>', '<button type="button" class="chip dn" data-act="kbdone">DONE ✓</button>') +
       `<div class="hud strip"><div>${esc((t.f || '').toUpperCase())} <small>· ${esc(t.n)}${t.w ? ' · ' + esc(t.w) : ''}</small></div><button class="go" data-act="det">TICKET ${showDet ? '▴' : '▾'}</button></div>` +
       (showDet ? `<div class="hud det"><b>${esc(t.i)}</b>${t.w ? '<br>Where: ' + esc(t.w) : ''}${t.c ? '<br>' + esc(fmtPhone(t.c)) : ''}${c}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="height:40px;font-size:11px" data-act="done">${t.done ? 'REOPEN' : 'MARK DONE'}</button>${t.practice ? '<button class="btn dg" style="height:40px;font-size:11px" data-act="rmpractice">REMOVE PRACTICE</button>' : ''}</div></div>` : '') +
       `<div class="tl" id="tl">${ev || '<div class="empty"><b>Nothing captured yet</b>Use the buttons below: type, talk, take a photo, or stamp a step.</div>'}</div>` +
@@ -149,7 +149,7 @@
   }
   let lastPhoto = null;
   async function shrink(file) {
-    const t0 = performance.now(), sz = await imgSize(file); let bmp;
+    const t00 = performance.now(), sz = await imgSize(file), t0 = performance.now(); let bmp;
     try {
       const opt = { imageOrientation: 'from-image' }; if (sz && Math.min(sz.w, sz.h) >= 1700) { opt.resizeWidth = 1600; opt.resizeQuality = 'medium'; }
       bmp = await createImageBitmap(file, opt);
@@ -157,13 +157,13 @@
     const t1 = performance.now(), w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); if (bmp.close) bmp.close();
     const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82)); const t2 = performance.now();
-    lastPhoto = { from: file.size, to: blob.size, w: c.width, h: c.height, decode: Math.round(t1 - t0), encode: Math.round(t2 - t1) }; return blob;
+    lastPhoto = { from: file.size, to: blob.size, w: c.width, h: c.height, read: Math.round(t0 - t00), decode: Math.round(t1 - t0), encode: Math.round(t2 - t1) }; return blob;
   }
   async function takePhoto(file) {
-    if (!file) return; const t = byN(cur); if (!t) return;
+    if (!file) return; const t = byN(cur); if (!t) return; const tIn = performance.now();
     const e = { id: rid(), t: Date.now(), k: 'photo', x: '', ph: null, cap: '', pending: true }; t.entries = t.entries || []; t.entries.push(e); render(); scrollEnd(); // the card shows at once, "Saving photo..."
     try {
-      const blob = await shrink(file), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob)); e.ph = id; delete e.pending; await saveT(t);
+      const blob = await shrink(file), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob)); e.ph = id; delete e.pending; await saveT(t); lastPhoto.save = Math.round(performance.now() - tIn - lastPhoto.read - lastPhoto.decode - lastPhoto.encode); lastPhoto.total = Math.round(performance.now() - tIn);
     } catch (err) { t.entries = t.entries.filter((x) => x !== e); toast('That photo could not be saved. Try again.'); render(); return; }
     render(); scrollEnd(); setTimeout(() => { const i = $('[data-cap="' + e.id + '"]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }, 80);
   }
@@ -225,7 +225,7 @@
   function settings() {
     const s = sheet(`<h3>Scout</h3><div class="sub">Version ${VERSION}. Everything is stored on this phone only.</div>
       <label class="lab" for="myem">MY EMAIL (only used if your phone cannot open the share menu)</label><input id="myem" class="txt" type="email" inputmode="email" autocomplete="email" placeholder="you@company.com" value="${esc(prefs.email)}">
-      ${lastPhoto ? `<div class="sub" style="margin:4px 0 0">Last photo: ${Math.round(lastPhoto.from / 1024)} KB, shrunk to ${lastPhoto.w}×${lastPhoto.h} in ${(lastPhoto.decode / 1000).toFixed(1)}s + ${(lastPhoto.encode / 1000).toFixed(1)}s.</div>` : ''}
+      ${lastPhoto ? `<div class="sub" style="margin:4px 0 0">Last photo: ${Math.round(lastPhoto.from / 1024)} KB, shrunk to ${lastPhoto.w}×${lastPhoto.h}. Read ${(lastPhoto.read / 1000).toFixed(1)}s, open ${(lastPhoto.decode / 1000).toFixed(1)}s, shrink ${(lastPhoto.encode / 1000).toFixed(1)}s, save ${((lastPhoto.save || 0) / 1000).toFixed(1)}s. Total ${((lastPhoto.total || 0) / 1000).toFixed(1)}s (not counting the camera).</div>` : ''}
       <label class="sw"><span>Include contact numbers in the end-of-day email</span><input type="checkbox" id="mynum" ${prefs.withNumbers ? 'checked' : ''}></label>
       ${deferredInstall ? '<div style="height:10px"></div><button class="btn g" data-act="install">INSTALL SCOUT</button>' : ''}
       <div style="height:10px"></div><button class="btn g" data-act="tour">SHOW THE TOUR AGAIN</button><div style="height:8px"></div><button class="btn dg" data-act="wipe">ERASE EVERYTHING ON THIS PHONE</button><div style="height:8px"></div><button class="btn fill" data-act="savesettings">DONE</button>`);
@@ -265,9 +265,12 @@
       case 'edit': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en) { en.editing = true; render(); } break; }
       case 'saveed': { const en = t && t.entries.find((x) => x.id === b.dataset.id), ta = $('[data-ed="' + b.dataset.id + '"]'); if (en && ta) { en.x = ta.value.trim(); delete en.editing; openEv = null; await saveT(t); render(); } break; }
       case 'del': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en && confirm('Delete this?')) { if (en.ph) await DB.del('photos', en.ph); t.entries = t.entries.filter((x) => x !== en); openEv = null; await saveT(t); render(); } break; }
+      case 'kbdone': if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); break;
       case 'send': send(); break;
     }
   });
+  document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input,textarea') && $('.dock')) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', () => { setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('typing'); }, 60); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('change', async (e) => { const c = e.target.closest && e.target.closest('[data-cap]'); if (!c) return; const t = byN(cur), en = t && t.entries.find((x) => x.id === c.dataset.cap); if (en) { en.cap = c.value.trim(); await saveT(t); } });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
@@ -282,6 +285,10 @@
   window.SCOUTAPP = { fit, lastPhoto: () => lastPhoto, applyList, state: () => ({ tickets, sync, prefs }), send, VERSION };
   (async () => {
     await load(); render(); await fromAddress();
-    if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+      const had = !!navigator.serviceWorker.controller; let again = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !again) { again = true; location.reload(); } });
+      navigator.serviceWorker.register('sw.js').then((r) => r.update && r.update()).catch(() => {});
+    }
   })();
 })();
