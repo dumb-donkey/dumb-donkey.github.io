@@ -5,7 +5,7 @@
   const clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const dayLabel = (ts) => new Date(ts).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
   // a new scan REPLACES the list: new tickets come in, changed ones are updated, ones Sidekick no longer lists are removed,
-  // unless you already wrote something on them: then they stay, marked "closed", until you tap Done.
+  // unless you already wrote something on them: then they stay, marked "off your list", until you tap Done.
   function merge(local, incoming, now) {
     const have = {}; (local || []).forEach((t) => { have[t.n] = t; });
     const seen = {}, out = [], added = [], closed = [], removed = [];

@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.7';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.8';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -58,7 +58,7 @@
     const c = counts(t), prog = [c.notes ? '<span>' + c.notes + (c.notes === 1 ? ' NOTE' : ' NOTES') + '</span>' : '', c.photos ? '<span>' + c.photos + (c.photos === 1 ? ' PHOTO' : ' PHOTOS') + '</span>' : '', c.steps ? '<span>' + c.steps + (c.steps === 1 ? ' STEP' : ' STEPS') + '</span>' : ''].join('') || '<span>NOT STARTED</span>';
     const due = dueText(t.d);
     return `<button type="button" class="hud card${t.closed ? ' closed' : ''}" style="--c:${PRI[t.p] || PRI[2]}" data-open="${esc(t.n)}"><i class="pri"></i>
-      <div class="nm">${esc((t.f || '').toUpperCase() || t.n)}${t.closed ? '<span class="tag">CLOSED IN SIDEKICK</span>' : ''}${t.done ? '<span class="tag dn">DONE</span>' : ''}</div><div class="iss">${esc(t.i)}</div>
+      <div class="nm">${esc((t.f || '').toUpperCase() || t.n)}${t.closed ? '<span class="tag">OFF YOUR LIST</span>' : ''}${t.done ? '<span class="tag dn">DONE</span>' : ''}</div><div class="iss">${esc(t.i)}</div>
       <div class="meta"><b>${esc(t.n)}</b>${t.w ? '<span>·</span><span>' + esc(t.w) + '</span>' : ''}${due ? '<span class="due">' + due + '</span>' : ''}</div>
       ${t.c ? `<div class="row2"><span>${esc(fmtPhone(t.c))}</span><div class="call"><a href="tel:${esc(t.c)}" data-stop aria-label="Call">✆</a><a href="sms:${esc(t.c)}" data-stop aria-label="Text">✉</a></div></div>` : ''}
       <div class="prog">${prog}</div></button>`;
@@ -197,7 +197,7 @@
     const res = L.merge(tickets, r.tickets, Date.now()); tickets = res.tickets;
     await DB.clear('tickets'); for (const t of tickets) await DB.put('tickets', t);
     sync = { at: Date.now(), sent: r.sentAt, count: r.tickets.length }; await saveMeta(); screen = 'list'; render();
-    const bits = [res.added.length ? res.added.length + ' new' : '', res.closed.length ? res.closed.length + ' closed in Sidekick' : '', res.removed.length ? res.removed.length + ' removed' : ''].filter(Boolean).join(', ');
+    const bits = [res.added.length ? res.added.length + ' new' : '', res.closed.length ? res.closed.length + ' kept, off your list' : '', res.removed.length ? res.removed.length + ' removed' : ''].filter(Boolean).join(', ');
     toast('Synced ' + r.tickets.length + (r.tickets.length === 1 ? ' ticket' : ' tickets') + (bits ? ' (' + bits + ')' : '') + '.');
   }
 
