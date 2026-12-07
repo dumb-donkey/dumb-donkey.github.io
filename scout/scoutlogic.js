@@ -46,7 +46,7 @@
   // the whole day: one email, one section per ticket, all in the same order
   function email(tickets, o) {
     o = o || {}; const now = o.now || Date.now(), list = (tickets || []).filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done));
-    const files = [], rule = '='.repeat(48), thin = (s) => '-'.repeat(12) + ' ' + s + ' ' + '-'.repeat(12);
+    const files = [], rule = '='.repeat(32), thin = (s) => '-'.repeat(12) + ' ' + s + ' ' + '-'.repeat(12);
     const out = ['SCOUT NOTES · ' + dayLabel(now) + ' · ' + list.length + (list.length === 1 ? ' ticket' : ' tickets'), ''];
     list.forEach((t) => {
       const nm = photoNames(t);
