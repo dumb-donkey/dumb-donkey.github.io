@@ -38,27 +38,28 @@
     (t.entries || []).slice().sort((a, b) => a.t - b.t).forEach((e) => {
       const tm = fmt(e.t);
       if (e.k === 'step') L.push(e.x + ' ' + tm + (e.x === 'Arrived' && t.w ? ' (' + t.w + ')' : '') + '.');
-      else if (e.k === 'photo') L.push(tm + '  Photo' + (e.cap ? ': ' + e.cap : '') + ' (' + (nm[e.ph] || 'photo.jpg') + ')');
-      else if (e.x) L.push(tm + '  ' + e.x.trim());
+      else if (e.k === 'photo') L.push('Photo' + (e.cap ? ': ' + e.cap : ''));
+      else if (e.x) L.push(e.x.trim());
     });
     return L.join('\n');
   }
   // the whole day: one email, one section per ticket, all in the same order
   function email(tickets, o) {
     o = o || {}; const now = o.now || Date.now(), list = (tickets || []).filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done));
-    const files = [], rule = '='.repeat(32), thin = (s) => '-'.repeat(12) + ' ' + s + ' ' + '-'.repeat(12);
-    const out = ['SCOUT NOTES · ' + dayLabel(now) + ' · ' + list.length + (list.length === 1 ? ' ticket' : ' tickets'), ''];
-    list.forEach((t) => {
+    const files = [], sep = '· '.repeat(10).trim(), day = dayLabel(now) + ' · ' + list.length + (list.length === 1 ? ' ticket' : ' tickets');
+    const out = ['SCOUT NOTES', day, ''];
+    list.forEach((t, k) => {
       const nm = photoNames(t);
-      out.push(rule, t.n + ' · ' + String(t.f || '').toUpperCase() + (t.i ? ' · ' + t.i : ''));
+      out.push('📍 ' + t.n + ' · ' + (t.f || ''));
+      if (t.i) out.push(t.i);
       if (t.w) out.push('Where: ' + t.w);
       if (o.withNumbers && t.c) out.push('Contact: ' + t.c);
-      out.push(thin('READY TO PASTE INTO THE TICKET'), pasteBlock(t, o) || '(nothing written)', thin('END'));
+      out.push('', 'COPY INTO THE TICKET ▼', pasteBlock(t, o) || '(nothing written)', '▲ END');
       const ph = (t.entries || []).filter((e) => e.k === 'photo' && e.ph);
-      if (ph.length) { out.push('Photos to attach: ' + ph.map((e) => nm[e.ph]).join(', ')); ph.forEach((e) => files.push({ photoId: e.ph, name: nm[e.ph], n: t.n })); }
-      out.push('');
+      if (ph.length) { out.push(''); ph.forEach((e) => { out.push('📎 ' + nm[e.ph]); files.push({ photoId: e.ph, name: nm[e.ph], n: t.n }); }); }
+      if (k < list.length - 1) out.push('', sep, ''); else out.push('');
     });
-    out.push(rule, 'Sent from Scout, part of Sidekick.');
+    out.push('Sent from Scout, part of Sidekick.');
     return { subject: 'Scout notes: ' + dayLabel(now) + ' · ' + list.length + (list.length === 1 ? ' ticket' : ' tickets'), body: out.join('\n'), files, count: list.length };
   }
   const age = (ts, now) => { const m = Math.max(0, Math.floor(((now || Date.now()) - ts) / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + ' d ago'; };
