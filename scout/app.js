@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.8';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.9';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -114,7 +114,7 @@
     const c = t.c ? `<div class="call"><a href="tel:${esc(t.c)}">✆ CALL</a><a href="sms:${esc(t.c)}">✉ TEXT</a></div>` : '';
     return head(sync ? 'SYNCED ' + L.clock(sync.at) : '', sync && L.stale(sync.at), '<button class="ib" data-act="home" aria-label="Back">' + IC.back + '</button><div class="wm" style="font-size:15px;letter-spacing:.16em">SCOUT</div>', '<button type="button" class="chip dn" data-act="kbdone">DONE ✓</button>') +
       `<div class="hud strip"><div>${esc((t.f || '').toUpperCase())} <small>· ${esc(t.n)}${t.w ? ' · ' + esc(t.w) : ''}</small></div><button class="go" data-act="det">TICKET ${showDet ? '▴' : '▾'}</button></div>` +
-      (showDet ? `<div class="hud det"><b>${esc(t.i)}</b>${t.w ? '<br>Where: ' + esc(t.w) : ''}${t.c ? '<br>' + esc(fmtPhone(t.c)) : ''}${c}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="height:40px;font-size:11px" data-act="done">${t.done ? 'REOPEN' : 'MARK DONE'}</button>${t.practice ? '<button class="btn dg" style="height:40px;font-size:11px" data-act="rmpractice">REMOVE PRACTICE</button>' : ''}</div></div>` : '') +
+      (showDet ? `<div class="hud det"><b>${esc(t.i)}</b>${t.w ? '<br>Where: ' + esc(t.w) : ''}${t.c ? '<br>' + esc(fmtPhone(t.c)) : ''}${c}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="height:40px;font-size:11px" data-act="done">${t.done ? 'REOPEN' : 'MARK DONE'}</button>${t.practice ? '<button class="btn dg" style="height:40px;font-size:11px" data-act="rmpractice">REMOVE PRACTICE</button>' : '<button class="btn dg" style="height:40px;font-size:11px" data-act="rmticket">REMOVE FROM PHONE</button>'}</div></div>` : '') +
       `<div class="tl" id="tl">${ev || '<div class="empty"><b>Nothing captured yet</b>Use the buttons below: type, talk, take a photo, or stamp a step.</div>'}</div>` +
       (listening ? `<div class="hud live"><div class="t">● LISTENING…  <button data-act="stopv" style="float:right;color:#e0d6ff;font:700 11px 'CP';letter-spacing:.1em">STOP</button></div><p id="livep">${esc(liveText)}</p></div>` : '') +
       (composing ? `<div class="comp"><textarea id="compx" placeholder="What did you do or see?" rows="2"></textarea><button data-act="addtext">ADD</button></div>` : '') +
@@ -255,6 +255,7 @@
       case 'home': if (listening) await stopVoice(); composing = false; screen = 'list'; cur = null; render(); break;
       case 'det': showDet = !showDet; render(); break;
       case 'done': if (t) { t.done = !t.done; await saveT(t); render(); } break;
+      case 'rmticket': { if (!t || t.practice) break; const has = (t.entries || []).length; if (!confirm(has ? 'Remove ' + t.n + ' from this phone? Its notes and photos will be deleted. Send today\'s notes first if you still need them.' : 'Remove ' + t.n + ' from this phone?')) break; for (const en of t.entries || []) if (en.ph) await DB.del('photos', en.ph); await DB.del('tickets', t.n); tickets = tickets.filter((x) => x.n !== t.n); screen = 'list'; cur = null; showDet = false; render(); toast('Removed ' + t.n + ' from this phone.'); break; }
       case 'rmpractice': tickets = tickets.filter((x) => x.n !== 'PRACTICE'); await DB.del('tickets', 'PRACTICE'); screen = 'list'; cur = null; render(); break;
       case 'type': composing = !composing; if (composing && listening) await stopVoice(); render(); if (composing) setTimeout(() => { const x = $('#compx'); if (x) x.focus(); }, 60); break;
       case 'addtext': { const x = $('#compx'); const v = x ? x.value.trim() : ''; composing = false; if (v) await addEntry('type', v); else render(); break; }
