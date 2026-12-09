@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.7.4';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.8.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -66,7 +66,7 @@
 
   // ---------- screens ----------
   function head(chip, am, left, right) {
-    return '<div class="top">' + (left || '<div class="logo">S</div><div class="wm">SCOUT<small>SIDEKICK FIELD KIT</small></div>') + (chip ? '<div class="chip' + (am ? ' am' : '') + '">' + chip + '</div>' : '') + (right || '') + '<button type="button" class="bk" data-act="nbopen" aria-label="Open your notebook">' + IC.book + '</button></div>';
+    return '<div class="top">' + (left || '<div class="logo">S</div><div class="wm">SCOUT<small>SIDEKICK FIELD KIT</small></div>') + (chip ? '<div class="chip' + (am ? ' am' : '') + '">' + (/^SYNCED/.test(chip) ? '<i class="lv' + (am ? ' am' : '') + '"></i>' : '') + chip + '</div>' : '') + (right || '') + '<button type="button" class="bk" data-act="nbopen" aria-label="Open your notebook">' + IC.book + '</button></div>';
   }
   function card(t) {
     const c = counts(t), prog = [c.notes ? '<span>' + c.notes + (c.notes === 1 ? ' NOTE' : ' NOTES') + '</span>' : '', c.photos ? '<span>' + c.photos + (c.photos === 1 ? ' PHOTO' : ' PHOTOS') + '</span>' : '', c.steps ? '<span>' + c.steps + (c.steps === 1 ? ' STEP' : ' STEPS') + '</span>' : ''].join('') || '<span>NOT STARTED</span>';
@@ -132,17 +132,21 @@
 
   // ---------- workbench ----------
   const KC = { type: '#14d3c0', voice: '#b9a8ff', photo: '#14d3c0', step: '#ffcf6a' };
+  // little signs of life: a light buzz, a one-off flash on a ticked item, new timeline entries sliding in
+  const buzz = (n) => { try { if (navigator.vibrate) navigator.vibrate(n); } catch (e) { /* no vibration here */ } };
+  let flashKey = '', flashT = 0, evSeen = {}, freshIds = new Set();
+  const flashItem = (id, idx) => { flashKey = (Array.isArray(idx) ? idx : [idx]).map((i) => id + ':' + i).join(','); clearTimeout(flashT); flashT = setTimeout(() => { flashKey = ''; }, 900); };
   function evHtml(e) {
     const open = openEv === e.id, time = L.clock(e.t);
     const menu = `<div class="act"><button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
-    if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
-    if (e.k === 'photo' && e.pending) return `<div class="hud ev" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="saving"><i></i>Saving photo…</div></div>`;
-    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="pw"><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><button type="button" class="mkb" data-act="mark" data-id="${e.id}" aria-label="Mark up this photo">${IC.pen} MARK UP</button>${e.ph0 ? '<span class="mkd">MARKED</span>' : ''}</div><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act"><button data-act="nbsave" data-id="' + e.id + '" class="nbs2">TO NOTEBOOK</button>' + (e.ph0 ? '<button data-act="unmark" data-id="' + e.id + '">ORIGINAL</button>' : '') + '<button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
+    if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
+    if (e.k === 'photo' && e.pending) return `<div class="hud ev${freshIds.has(e.id) ? ' new' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="saving"><i></i>Saving photo…</div></div>`;
+    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="pw"><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><button type="button" class="mkb" data-act="mark" data-id="${e.id}" aria-label="Mark up this photo">${IC.pen} MARK UP</button>${e.ph0 ? '<span class="mkd">MARKED</span>' : ''}</div><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act"><button data-act="nbsave" data-id="' + e.id + '" class="nbs2">TO NOTEBOOK</button>' + (e.ph0 ? '<button data-act="unmark" data-id="' + e.id + '">ORIGINAL</button>' : '') + '<button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
     if (e.k === 'check') { const its = e.items || [], dn = its.filter((i) => i.d).length;
-      return `<div class="hud ev chk${open ? ' open' : ''}" style="--k:#ffcf6a" data-ev="${e.id}"><div class="t">CHECKLIST<i>· ${esc(e.x)}</i><em>${dn}/${its.length}</em></div><div class="cl">${its.map((i, n) => `<button type="button" class="ci${i.d ? ' on' : ''}" data-act="tick" data-id="${e.id}" data-i="${n}"><span class="bx"></span><span>${esc(i.x)}</span></button>`).join('')}</div>${open ? `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO NOTEBOOK</button><button data-act="savelist" data-id="${e.id}" class="ai">SAVE AS MY LIST</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`; }
+      return `<div class="hud ev chk${open ? ' open' : ''}${its.length && dn === its.length && flashKey && flashKey.startsWith(e.id + ':') ? ' alldone' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:#ffcf6a" data-ev="${e.id}"><div class="t">CHECKLIST<i>· ${esc(e.x)}</i><em>${dn}/${its.length}</em></div><div class="cl">${its.map((i, n) => `<button type="button" class="ci${i.d ? ' on' : ''}${flashKey && flashKey.split(',').includes(e.id + ':' + n) ? ' just' : ''}" data-act="tick" data-id="${e.id}" data-i="${n}"><span class="bx"></span><span>${esc(i.x)}</span></button>`).join('')}</div>${open ? `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO NOTEBOOK</button><button data-act="savelist" data-id="${e.id}" class="ai">SAVE AS MY LIST</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`; }
     const label = (e.ai ? 'A.I. NOTE' : e.k === 'voice' ? 'VOICE' : 'TYPED') + (e.cleaned ? ' <i>· cleaned</i>' : '');
     const menu2 = `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO NOTEBOOK</button><button data-act="clean" data-id="${e.id}" class="ai">${e.busy ? 'CLEANING…' : 'CLEAN UP'}</button>${e.orig != null ? `<button data-act="unclean" data-id="${e.id}">ORIGINAL</button>` : ''}<button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
-    return `<div class="hud ev${open ? ' open' : ''}${e.busy ? ' busyn' : ''}" style="--k:${e.ai ? '#b9a8ff' : KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu2 : ''}`}</div>`;
+    return `<div class="hud ev${open ? ' open' : ''}${e.busy ? ' busyn' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:${e.ai ? '#b9a8ff' : KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu2 : ''}`}</div>`;
   }
   // the ticket header: everything about the ticket, always visible (tap it to fold it down to one line)
   function ticketHeader(t) {
@@ -158,6 +162,7 @@
   }
   function benchView() {
     const t = byN(cur); if (!t) return listView();
+    { const seen = evSeen[t.n], ids = (t.entries || []).map((x) => x.id); freshIds = new Set(seen ? ids.filter((id) => !seen.has(id)) : []); evSeen[t.n] = new Set(ids); }
     const ev = (t.entries || []).slice().sort((a, b) => a.t - b.t).map(evHtml).join('');
     return head(sync ? 'SYNCED ' + L.clock(sync.at) : '', sync && L.stale(sync.at), '<button class="ib" data-act="home" aria-label="Back">' + IC.back + '</button><div class="wm" style="font-size:15px;letter-spacing:.16em">SCOUT</div>', '<button type="button" class="chip dn" data-act="kbdone">DONE ✓</button>') +
       ticketHeader(t) +
@@ -250,7 +255,7 @@
         if (c.name === 'add_note') { const e = { id: rid(), t: Date.now(), k: 'type', x, ai: true }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'note', id: e.id, x }); }
         else if (c.name === 'add_step') { const e = { id: rid(), t: Date.now(), k: 'step', x: x.slice(0, 30) }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'step', id: e.id, x: e.x }); }
         else if (c.name === 'make_checklist') { const its = (c.args.items || []).map((q) => String(q).trim()).filter(Boolean).slice(0, 12); const ttl = String(c.args.title || 'Checklist').trim().slice(0, 40); if (!its.length) continue; const e = { id: rid(), t: Date.now(), k: 'check', x: ttl, items: its.map((q) => ({ x: q, d: false })) }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'check', id: e.id, x: ttl + ' (' + its.length + ' items)' }); }
-        else if (c.name === 'tick_items') { const ck = (t.entries || []).filter((x) => x.k === 'check').pop(); if (!ck) continue; const hit = []; (c.args.items || []).forEach((q) => { const k = String(q).trim().toLowerCase(), n = /^\d+$/.test(k) ? +k - 1 : -1; (ck.items || []).forEach((it, i) => { if (!it.d && (i === n || (n < 0 && k.length > 2 && it.x.toLowerCase().includes(k)))) { it.d = true; hit.push(i); } }); }); if (hit.length) did.push({ k: 'tick', id: ck.id, idx: hit, x: hit.map((i) => ck.items[i].x).join(', ') }); }
+        else if (c.name === 'tick_items') { const ck = (t.entries || []).filter((x) => x.k === 'check').pop(); if (!ck) continue; const hit = []; (c.args.items || []).forEach((q) => { const k = String(q).trim().toLowerCase(), n = /^\d+$/.test(k) ? +k - 1 : -1; (ck.items || []).forEach((it, i) => { if (!it.d && (i === n || (n < 0 && k.length > 2 && it.x.toLowerCase().includes(k)))) { it.d = true; hit.push(i); } }); }); if (hit.length) did.push({ k: 'tick', id: ck.id, idx: hit, x: hit.map((i) => ck.items[i].x).join(', ') }); flashItem(ck.id, hit); buzz(12); }
         else if (c.name === 'save_to_notebook') { const ti = String(c.args.title || '').trim().slice(0, 80), bx = String(c.args.text || '').trim(), fo = String(c.args.folder || '').trim().slice(0, 24); if (!ti && !bx) continue; const fd = nb.folders.find((f) => f.name.toLowerCase() === fo.toLowerCase()), e = { id: rid(), t: ti || bx.split('\n')[0].slice(0, 40), x: bx, fid: fd ? fd.id : '', ph: null, at: Date.now(), from: t.n }; nb.entries.push(e); await saveNb(); did.push({ k: 'nb', id: e.id, x: e.t + (fd ? ' (' + fd.name + ')' : ' (unfiled)') }); }
         else if (c.name === 'set_final_note') { did.push({ k: 'final', prev: t.final || null, x }); t.final = { x, at: Date.now() }; }
       }
@@ -655,7 +660,7 @@
       case 'cladd': { const l = (prefs.lists || [])[+b.dataset.i]; if (l) await addCheck(l.name, l.items); break; }
       case 'clown': { const ti = (($('#clt') || {}).value || '').trim(), its = ((($('#cli') || {}).value) || '').split('\n'); if (!its.join('').trim()) { toast('Type at least one item, one per line.'); break; } await addCheck(ti || 'Checklist', its); break; }
       case 'clai': { const ti = (($('#cln') || {}).value || '').trim(); if (!ti) { toast('Name the job first, like Laptop swap.'); break; } if (!aiGate({ type: 'cl', title: ti })) break; const bt = $('#clai'); if (bt) { bt.textContent = '…'; bt.disabled = true; } try { const r = await AI.checklist({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, title: ti }); await addCheck(r.title, r.items); } catch (err) { toast(AI.explain(err)); if (bt) { bt.textContent = 'BUILD'; bt.disabled = false; } } break; }
-      case 'tick': { const ck = t && (t.entries || []).find((x) => x.id === b.dataset.id), it = ck && ck.items[+b.dataset.i]; if (it) { it.d = !it.d; await saveT(t); render(); } break; }
+      case 'tick': { const ck = t && (t.entries || []).find((x) => x.id === b.dataset.id), it = ck && ck.items[+b.dataset.i]; if (it) { it.d = !it.d; if (it.d) { flashItem(ck.id, +b.dataset.i); buzz(ck.items.every((x) => x.d) ? [18, 50, 18] : 12); } await saveT(t); render(); } break; }
       case 'savelist': { const ck = t && (t.entries || []).find((x) => x.id === b.dataset.id); if (!ck) break; prefs.lists = (prefs.lists || []).filter((l) => l.name.toLowerCase() !== ck.x.toLowerCase()); prefs.lists.push({ name: ck.x, items: ck.items.map((i) => i.x) }); prefs.lists = prefs.lists.slice(-12); await saveMeta(); toast('Saved. Ask A.I. for "' + ck.x + '" any time.'); break; }
       case 'dellist': { prefs.lists = (prefs.lists || []).filter((l, i) => i !== +b.dataset.i); await saveMeta(); closeSheet(); settings(); break; }
       case 'unmark': unmark(b.dataset.id); break;
