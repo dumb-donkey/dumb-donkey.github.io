@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.6.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.7.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -20,6 +20,9 @@
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
     tel: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>',
     bar: '<svg viewBox="0 0 24 24"><path d="M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12" stroke-width="1.6"/><path d="M2 3h4M18 3h4M2 21h4M18 21h4"/></svg>',
+    book: '<svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11M9 8h6"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>',
+    more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
     pen: '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>',
     robot: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M12 5h.01M2.5 12.5v3M21.5 12.5v3"/><path d="M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -34,6 +37,7 @@
     const run = (store, mode, fn) => open().then((d) => new Promise((res, rej) => { const t = d.transaction(store, mode), rq = fn(t.objectStore(store)); t.oncomplete = () => res(rq ? rq.result : undefined); t.onerror = () => rej(t.error); }));
     return { get: (s, k) => run(s, 'readonly', (o) => o.get(k)), put: (s, v) => run(s, 'readwrite', (o) => o.put(v)), del: (s, k) => run(s, 'readwrite', (o) => o.delete(k)), all: (s) => run(s, 'readonly', (o) => o.getAll()), clear: (s) => run(s, 'readwrite', (o) => o.clear()) };
   })();
+  let nb = { entries: [] }, nbOpen = false, nbFull = false, nbView = 'list', nbSel = null, nbQ = '', nbF = '', nbEdit = null, nbRec = null;
   let tickets = [], sync = null, prefs = { email: '', withNumbers: false, onboarded: false };
   let screen = 'list', cur = null, openEv = null, composing = false, listening = false, liveText = '', toastT = 0, deferredInstall = null;
   const urls = new Map(); // photo id -> picture address on this phone
@@ -43,6 +47,7 @@
   async function load() {
     tickets = await DB.all('tickets'); tickets.forEach((t) => { t.entries = (t.entries || []).filter((e) => !(e.pending && !e.ph)); });
     const m = await DB.get('meta', 'sync'); sync = m ? m.v : null; const p = await DB.get('meta', 'prefs'); if (p) prefs = Object.assign(prefs, p.v);
+    const n = await DB.get('meta', 'nb'); if (n && n.v && Array.isArray(n.v.entries)) nb = n.v;
   }
 
   // ---------- small helpers ----------
@@ -60,7 +65,7 @@
 
   // ---------- screens ----------
   function head(chip, am, left, right) {
-    return '<div class="top">' + (left || '<div class="logo">S</div><div class="wm">SCOUT<small>SIDEKICK FIELD KIT</small></div>') + (chip ? '<div class="chip' + (am ? ' am' : '') + '">' + chip + '</div>' : '') + (right || '') + '</div>';
+    return '<div class="top">' + (left || '<div class="logo">S</div><div class="wm">SCOUT<small>SIDEKICK FIELD KIT</small></div>') + (chip ? '<div class="chip' + (am ? ' am' : '') + '">' + chip + '</div>' : '') + (right || '') + '<button type="button" class="bk" data-act="nbopen" aria-label="Open your notebook">' + IC.book + '</button></div>';
   }
   function card(t) {
     const c = counts(t), prog = [c.notes ? '<span>' + c.notes + (c.notes === 1 ? ' NOTE' : ' NOTES') + '</span>' : '', c.photos ? '<span>' + c.photos + (c.photos === 1 ? ' PHOTO' : ' PHOTOS') + '</span>' : '', c.steps ? '<span>' + c.steps + (c.steps === 1 ? ' STEP' : ' STEPS') + '</span>' : ''].join('') || '<span>NOT STARTED</span>';
@@ -77,7 +82,7 @@
     const chip = sync ? 'SYNCED ' + L.clock(sync.at) + ' · ' + tickets.filter((t) => !t.practice).length : 'NOT SYNCED';
     const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done || t.final)).length;
     return head(chip, !sync || L.stale(sync.at), null, '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>') +
-      '<div class="scroll">' + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
+      '<div class="scroll">' + nbCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
       `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SEND TODAY'S NOTES</button>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
   }
   // the moving background: one layer behind the app, a different style per screen
@@ -107,7 +112,7 @@
     ['Meet Scout', 'The field kit for Sidekick. When a ticket needs a visit, Scout is where you capture what you do on site: notes, voice, photos.', '<img class="icon-hero" src="icons/icon-512.png" alt="">'],
     ['Send a ticket from Sidekick', 'On your PC, tap the scout icon next to the eye on a ticket. Add where it is, then tap SHOW QR.', '<svg viewBox="0 0 120 120"><rect x="14" y="20" width="92" height="64" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><circle cx="60" cy="52" r="6" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M45 37a21 21 0 000 30M75 37a21 21 0 010 30" fill="none" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/><path d="M40 100h40" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/></svg>'],
     ['Scan it here', 'Open Scout on your phone and tap SCAN SIDEKICK. Point it at the code. Your tickets are on your phone. Scan again any time to bring them up to date.', '<svg viewBox="0 0 120 120"><path d="M20 44V26a6 6 0 016-6h18M76 20h18a6 6 0 016 6v18M100 76v18a6 6 0 01-6 6H76M44 100H26a6 6 0 01-6-6V76" fill="none" stroke="#14d3c0" stroke-width="4" stroke-linecap="round"/><rect x="40" y="40" width="16" height="16" fill="#14d3c0"/><rect x="64" y="40" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="40" y="64" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="64" y="64" width="16" height="16" fill="#14d3c0"/></svg>'],
-    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. Tap SCAN TAG to read a barcode on a sticker. Tap A.I. to clean your notes and write the final note, LISTS for repeat jobs, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
+    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. The NOTEBOOK card at the top of your list keeps commands, IPs and photos, and the book icon opens it from anywhere. Tap SCAN TAG to read a barcode on a sticker. Tap A.I. to clean your notes and write the final note, LISTS for repeat jobs, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
   ];
   let obI = 0;
   function onboard() {
@@ -129,11 +134,11 @@
     const menu = `<div class="act"><button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
     if (e.k === 'photo' && e.pending) return `<div class="hud ev" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="saving"><i></i>Saving photo…</div></div>`;
-    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="pw"><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><button type="button" class="mkb" data-act="mark" data-id="${e.id}" aria-label="Mark up this photo">${IC.pen} MARK UP</button>${e.ph0 ? '<span class="mkd">MARKED</span>' : ''}</div><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act">' + (e.ph0 ? '<button data-act="unmark" data-id="' + e.id + '">ORIGINAL</button>' : '') + '<button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
+    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="pw"><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><button type="button" class="mkb" data-act="mark" data-id="${e.id}" aria-label="Mark up this photo">${IC.pen} MARK UP</button>${e.ph0 ? '<span class="mkd">MARKED</span>' : ''}</div><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act"><button data-act="nbsave" data-id="' + e.id + '" class="nbs2">TO NOTEBOOK</button>' + (e.ph0 ? '<button data-act="unmark" data-id="' + e.id + '">ORIGINAL</button>' : '') + '<button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
     if (e.k === 'check') { const its = e.items || [], dn = its.filter((i) => i.d).length;
-      return `<div class="hud ev chk${open ? ' open' : ''}" style="--k:#ffcf6a" data-ev="${e.id}"><div class="t">CHECKLIST<i>· ${esc(e.x)}</i><em>${dn}/${its.length}</em></div><div class="cl">${its.map((i, n) => `<button type="button" class="ci${i.d ? ' on' : ''}" data-act="tick" data-id="${e.id}" data-i="${n}"><span class="bx"></span><span>${esc(i.x)}</span></button>`).join('')}</div>${open ? `<div class="act"><button data-act="savelist" data-id="${e.id}" class="ai">SAVE AS MY LIST</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`; }
+      return `<div class="hud ev chk${open ? ' open' : ''}" style="--k:#ffcf6a" data-ev="${e.id}"><div class="t">CHECKLIST<i>· ${esc(e.x)}</i><em>${dn}/${its.length}</em></div><div class="cl">${its.map((i, n) => `<button type="button" class="ci${i.d ? ' on' : ''}" data-act="tick" data-id="${e.id}" data-i="${n}"><span class="bx"></span><span>${esc(i.x)}</span></button>`).join('')}</div>${open ? `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO NOTEBOOK</button><button data-act="savelist" data-id="${e.id}" class="ai">SAVE AS MY LIST</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`; }
     const label = (e.ai ? 'A.I. NOTE' : e.k === 'voice' ? 'VOICE' : 'TYPED') + (e.cleaned ? ' <i>· cleaned</i>' : '');
-    const menu2 = `<div class="act"><button data-act="clean" data-id="${e.id}" class="ai">${e.busy ? 'CLEANING…' : 'CLEAN UP'}</button>${e.orig != null ? `<button data-act="unclean" data-id="${e.id}">ORIGINAL</button>` : ''}<button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
+    const menu2 = `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO NOTEBOOK</button><button data-act="clean" data-id="${e.id}" class="ai">${e.busy ? 'CLEANING…' : 'CLEAN UP'}</button>${e.orig != null ? `<button data-act="unclean" data-id="${e.id}">ORIGINAL</button>` : ''}<button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     return `<div class="hud ev${open ? ' open' : ''}${e.busy ? ' busyn' : ''}" style="--k:${e.ai ? '#b9a8ff' : KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu2 : ''}`}</div>`;
   }
   // the ticket header: everything about the ticket, always visible (tap it to fold it down to one line)
@@ -227,7 +232,7 @@
       : '<div class="b sc"><small>A.I.</small>Hey! I\'m here for ' + esc(t.n) + '. Tell me what\'s going on and I\'ll help.</div>';
     box.innerHTML = hello + chat.map((m, i) => m.r === 'u'
       ? '<div class="b me"><small>YOU</small>' + aiText(m.x) + '</div>'
-      : '<div class="b sc' + (m.err ? ' er' : '') + '"><small>A.I.</small>' + aiText(m.x) + (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : d.k === 'check' ? 'Put a checklist on the timeline' : d.k === 'tick' ? 'Ticked' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : (d.k === 'final' ? ' <button data-act="aicopy" data-i="' + i + '" data-j="' + j + '">COPY</button>' : '') + ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x || (m.did && m.did.length) ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>') + '</div>').join('') +
+      : '<div class="b sc' + (m.err ? ' er' : '') + '"><small>A.I.</small>' + aiText(m.x) + (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : d.k === 'check' ? 'Put a checklist on the timeline' : d.k === 'nb' ? 'Saved to your Notebook' : d.k === 'tick' ? 'Ticked' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : (d.k === 'final' ? ' <button data-act="aicopy" data-i="' + i + '" data-j="' + j + '">COPY</button>' : '') + ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x || (m.did && m.did.length) ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>') + '</div>').join('') +
       (aiBusy ? '<div class="b sc"><small>A.I.</small><span class="dots"><i></i><i></i><i></i></span></div>' : '');
     box.scrollTop = box.scrollHeight;
   }
@@ -236,13 +241,14 @@
     if (!aiGate({ type: 'chat', text })) return;
     t.chat = t.chat || []; t.chat.push({ r: 'u', x: text, at: Date.now() }); aiBusy = true; await saveT(t); aiPaint();
     try {
-      const out = await AI.askFull({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, chat: t.chat, lists: prefs.lists || [] }), did = [];
+      const out = await AI.askFull({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, chat: t.chat, lists: prefs.lists || [], nb: nbRelevant(text) }), did = [];
       for (const c of out.calls) {
         const x = String((c.args && (c.args.text || c.args.name)) || '').trim(); if (!x && !/^(make_checklist|tick_items)$/.test(c.name)) continue;
         if (c.name === 'add_note') { const e = { id: rid(), t: Date.now(), k: 'type', x, ai: true }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'note', id: e.id, x }); }
         else if (c.name === 'add_step') { const e = { id: rid(), t: Date.now(), k: 'step', x: x.slice(0, 30) }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'step', id: e.id, x: e.x }); }
         else if (c.name === 'make_checklist') { const its = (c.args.items || []).map((q) => String(q).trim()).filter(Boolean).slice(0, 12); const ttl = String(c.args.title || 'Checklist').trim().slice(0, 40); if (!its.length) continue; const e = { id: rid(), t: Date.now(), k: 'check', x: ttl, items: its.map((q) => ({ x: q, d: false })) }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'check', id: e.id, x: ttl + ' (' + its.length + ' items)' }); }
         else if (c.name === 'tick_items') { const ck = (t.entries || []).filter((x) => x.k === 'check').pop(); if (!ck) continue; const hit = []; (c.args.items || []).forEach((q) => { const k = String(q).trim().toLowerCase(), n = /^\d+$/.test(k) ? +k - 1 : -1; (ck.items || []).forEach((it, i) => { if (!it.d && (i === n || (n < 0 && k.length > 2 && it.x.toLowerCase().includes(k)))) { it.d = true; hit.push(i); } }); }); if (hit.length) did.push({ k: 'tick', id: ck.id, idx: hit, x: hit.map((i) => ck.items[i].x).join(', ') }); }
+        else if (c.name === 'save_to_notebook') { const ti = String(c.args.title || '').trim().slice(0, 80), bx = String(c.args.text || '').trim(), fo = String(c.args.folder || '').trim().slice(0, 24); if (!ti && !bx) continue; const e = { id: rid(), t: ti || bx.split('\n')[0].slice(0, 40), x: bx, f: fo, ph: null, at: Date.now(), from: t.n }; nb.entries.push(e); await saveNb(); did.push({ k: 'nb', id: e.id, x: e.t + (fo ? ' (' + fo + ')' : '') }); }
         else if (c.name === 'set_final_note') { did.push({ k: 'final', prev: t.final || null, x }); t.final = { x, at: Date.now() }; }
       }
       t.chat.push({ r: 'a', x: out.text || (did.length ? 'Got it.' : ''), did, at: Date.now() });
@@ -358,6 +364,101 @@
     tick();
   }
 
+
+  // ---------- NOTEBOOK: folders and entries a tech keeps for good (commands, IPs, steps, photos) ----------
+  const NBC = ['#ffcf6a', '#2de6d2', '#ff8aa0', '#b9a8ff', '#7db8ff', '#9be07a'];
+  const nbColor = (n) => { let h = 0; for (const ch of String(n || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return NBC[h % NBC.length]; };
+  const saveNb = () => DB.put('meta', { k: 'nb', v: nb });
+  const nbFolders = () => { const m = {}; nb.entries.forEach((e) => { const f = (e.f || '').trim(); if (f) m[f] = (m[f] || 0) + 1; }); return Object.keys(m).sort((a, b) => a.localeCompare(b)).map((n) => ({ n, c: m[n] })); };
+  const canIns = () => (screen === 'bench' || screen === 'ai') && !!byN(cur);
+  const isCode = (x) => /\n/.test(x || '') || /^(ipconfig|ping|nslookup|netsh|sudo|get-|set-|net |dsregcmd|gpupdate|reg |cmd|powershell|ssh |telnet|tracert|arp|route)/i.test((x || '').trim());
+  async function nbUrls() { for (const e of nb.entries) if (e.ph && !urls.has(e.ph)) { const p = await DB.get('photos', e.ph); if (p) urls.set(e.ph, URL.createObjectURL(p.blob)); } }
+  function nbCard() { // the permanent NOTEBOOK card at the top of the ticket list
+    const n = nb.entries.length, fo = nbFolders().length, rec = nb.entries.slice().sort((a, b) => b.at - a.at).slice(0, 2);
+    return `<button type="button" class="nbk" data-act="nbfull"><div class="h"><div class="ic">${IC.book}</div><b>NOTEBOOK</b><em>${n} ${n === 1 ? 'ENTRY' : 'ENTRIES'}</em></div>` +
+      (n ? `<div class="recent">${rec.map((e) => '<span>' + esc(e.t || 'Untitled') + '</span>').join('')}</div><div class="meta2"><span><b>${fo}</b> ${fo === 1 ? 'FOLDER' : 'FOLDERS'}</span><span>·</span><span>TAP TO OPEN</span></div>` : '<div class="recent"><span class="none">Save commands, IPs, steps and photos here. Tap to start.</span></div>') + '</button>';
+  }
+  function nbShow(full) {
+    nbOpen = true; nbFull = !!full; nbView = 'list'; nbSel = null; let o = $('#nbo'); if (!o) { o = document.createElement('div'); o.id = 'nbo'; document.body.appendChild(o); }
+    o.hidden = false; nbRender(); nbUrls().then(() => { if (nbOpen) nbRender(); });
+  }
+  function nbClose() { nbOpen = false; const o = $('#nbo'); if (o) { o.innerHTML = ''; o.hidden = true; } }
+  function nbMatches() { const q = nbQ.trim().toLowerCase(); return nb.entries.filter((e) => (!nbF || (e.f || '') === nbF) && (!q || ((e.t || '') + ' ' + (e.f || '') + ' ' + (e.x || '')).toLowerCase().includes(q))).sort((a, b) => b.at - a.at); }
+  function nbCardHTML(e) {
+    const ins = canIns(), col = nbColor(e.f || e.t), body = e.x ? (isCode(e.x) ? `<div class="code">${esc(e.x.split('\n').slice(0, 5).join('\n'))}</div>` : `<p>${esc(e.x)}</p>`) : '';
+    return `<div class="nbc" style="--c:${col}" data-act="nbentry" data-id="${e.id}"><div class="nt">${esc(e.t || 'Untitled')}</div>${e.f ? `<span class="tag">${esc(e.f.toUpperCase())}</span>` : ''}${body}${e.ph && urls.get(e.ph) ? `<img class="thumb" src="${urls.get(e.ph)}" alt="">` : ''}<div class="row"><button data-act="nbcopy" data-id="${e.id}">COPY</button>${ins ? `<button class="ins" data-act="nbins" data-id="${e.id}">INSERT INTO TICKET</button>` : ''}</div></div>`;
+  }
+  function nbListInner() { const m = nbMatches(); return m.length ? m.map(nbCardHTML).join('') : `<div class="empty"><b>${nb.entries.length ? 'Nothing found' : 'Your notebook is empty'}</b>${nb.entries.length ? 'Try another word or folder.' : 'Tap NEW ENTRY to save a command, an IP list, steps or a photo. You can also tap SAVE TO NOTEBOOK on any note in a ticket.'}</div>`; }
+  function nbRender() {
+    const o = $('#nbo'); if (!o || !nbOpen) return; o.hidden = false;
+    const fo = nbFolders(), e = nbView === 'entry' ? nb.entries.find((x) => x.id === nbSel) : null;
+    const hd = `<div class="nbh">${e ? `<button class="ib" data-act="nbback" aria-label="Back">${IC.back}</button>` : `<div class="aiav">${IC.book}</div>`}<div class="wm" style="font-size:16px;letter-spacing:.2em">NOTEBOOK</div><button class="ib" style="margin-left:auto" data-act="nbmenu" aria-label="Backup">${IC.more}</button><button class="ib" data-act="nbclose" aria-label="Close">${IC.x}</button></div>`;
+    let body;
+    if (e) { const ins = canIns(), col = nbColor(e.f || e.t);
+      body = `<div class="nbscroll"><div class="nbc dtl" style="--c:${col}"><div class="nt" style="font-size:20px">${esc(e.t || 'Untitled')}</div>${e.f ? `<span class="tag">${esc(e.f.toUpperCase())}</span>` : ''}${e.x ? (isCode(e.x) ? `<div class="code big">${esc(e.x)}</div>` : `<p class="full">${esc(e.x)}</p>`) : ''}${e.ph && urls.get(e.ph) ? `<img class="thumb big" src="${urls.get(e.ph)}" alt="">` : ''}<div class="src">${e.from ? 'SAVED FROM ' + esc(e.from) + ' · ' : ''}${new Date(e.at).toLocaleDateString([], { month: 'short', day: 'numeric' }).toUpperCase()}</div></div>
+        <div class="nbb"><button class="btn nbfill" data-act="nbcopy" data-id="${e.id}">COPY</button>${ins ? `<button class="btn fill" data-act="nbins" data-id="${e.id}">INSERT INTO TICKET NOTE</button>` : ''}<div style="display:flex;gap:8px"><button class="btn g" style="flex:1;height:44px;font-size:12px" data-act="nbedit" data-id="${e.id}">EDIT</button><button class="btn dg" style="flex:1;height:44px;font-size:12px" data-act="nbdel" data-id="${e.id}">DELETE</button></div></div></div>`;
+    } else {
+      body = `<div class="srch">${IC.search}<input id="nbq" type="search" placeholder="Search your notebook" value="${esc(nbQ)}" autocomplete="off" enterkeyhint="search"></div><div class="fl"><button class="${nbF ? '' : 'on'}" data-act="nbfolder" data-v="">ALL<b>${nb.entries.length}</b></button>${fo.map((f) => `<button class="${nbF === f.n ? 'on' : ''}" data-act="nbfolder" data-v="${esc(f.n)}">${esc(f.n.toUpperCase())}<b>${f.c}</b></button>`).join('')}</div><div class="nbscroll" id="nblist">${nbListInner()}</div><button class="newb" data-act="nbnew">+ NEW ENTRY</button>`;
+    }
+    o.innerHTML = `<div class="nbs" data-act="nbclose"></div><div class="nbp${nbFull ? ' full' : ''}"><div class="grab"></div>${hd}${body}</div>`;
+  }
+  function nbEditor(o) {
+    nbEdit = Object.assign({ id: '', t: '', x: '', f: '', ph: null, from: '' }, o || {});
+    const fo = nbFolders().map((f) => f.n), sug = ['Commands', 'Printers', 'Contacts', 'Notes'].filter((x) => !fo.some((f) => f.toLowerCase() === x.toLowerCase()));
+    sheet(`<h3>${nbEdit.id ? 'Edit entry' : 'New entry'}</h3>
+      <label class="lab" for="nbt">TITLE</label><input id="nbt" class="txt" type="text" maxlength="80" placeholder="e.g. Flush DNS and renew IP" value="${esc(nbEdit.t)}" autocomplete="off">
+      <label class="lab" for="nbf">FOLDER</label><input id="nbf" class="txt" type="text" maxlength="24" placeholder="Commands, Printers, Contacts…" value="${esc(nbEdit.f)}" autocomplete="off"><div class="chips" style="margin:8px 0 0">${fo.concat(sug).slice(0, 8).map((f) => `<button data-act="nbfpick" data-v="${esc(f)}" style="height:34px;padding:0 12px;font-size:11px;border-color:rgba(185,168,255,.5);color:#e0d6ff;background:rgba(185,168,255,.08)">${esc(f)}</button>`).join('')}</div>
+      <label class="lab" for="nbx">NOTE</label><textarea id="nbx" class="txt mono" rows="6" placeholder="Type or paste it here">${esc(nbEdit.x)}</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn g" style="height:42px;font-size:11px" data-act="nbphoto">${IC.photo.replace('<svg', '<svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"')} <span id="nbphl">${nbEdit.ph ? 'PHOTO ADDED ✓' : 'ADD PHOTO'}</span></button><button class="btn g" style="height:42px;font-size:11px" data-act="nbmic" id="nbmicb">${IC.voice.replace('<svg', '<svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"')} DICTATE</button></div>
+      <div style="height:12px"></div><button class="btn fill" data-act="nbsaveentry">SAVE</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`);
+  }
+  async function nbSaveEntry() {
+    if (!nbEdit) return; const t = (($('#nbt') || {}).value || '').trim(), x = (($('#nbx') || {}).value || '').trim(), f = (($('#nbf') || {}).value || '').trim();
+    if (!t && !x && !nbEdit.ph) { toast('Add a title or a note first.'); return; }
+    let ph = nbEdit.ph; if (nbEdit.copyPh) { const rec = await DB.get('photos', nbEdit.copyPh); if (rec) { ph = rid(); await DB.put('photos', { id: ph, blob: rec.blob }); } }
+    const title = t || x.split('\n')[0].slice(0, 40) || 'Photo';
+    if (nbEdit.id) { const e = nb.entries.find((y) => y.id === nbEdit.id); if (e) { e.t = title; e.x = x; e.f = f; e.ph = ph || e.ph; } }
+    else nb.entries.push({ id: rid(), t: title, x, f, ph: ph || null, at: Date.now(), from: nbEdit.from || '' });
+    await saveNb(); nbEdit = null; closeSheet(); await nbUrls(); if (nbOpen) nbRender(); render(); toast('Saved to your Notebook.');
+  }
+  async function nbInsert(id) {
+    const e = nb.entries.find((x) => x.id === id), t = byN(cur); if (!e || !t || !canIns()) return;
+    if (e.x || e.t) await addEntry('type', e.x || e.t);
+    if (e.ph) { const rec = await DB.get('photos', e.ph); if (rec) { const nid = rid(); await DB.put('photos', { id: nid, blob: rec.blob }); urls.set(nid, URL.createObjectURL(rec.blob)); t.entries.push({ id: rid(), t: Date.now(), k: 'photo', x: '', ph: nid, cap: e.t || '' }); await saveT(t); render(); scrollEnd(); } }
+    nbClose(); toast('Inserted into ' + t.n + '.');
+  }
+  function nbFromEntry(id) { // SAVE TO NOTEBOOK on a timeline entry
+    const t = byN(cur), e = t && (t.entries || []).find((x) => x.id === id); if (!e) return;
+    if (e.k === 'photo') nbEditor({ t: e.cap || 'Photo', copyPh: e.ph, ph: e.ph, from: t.n });
+    else if (e.k === 'check') nbEditor({ t: e.x, x: (e.items || []).map((i) => (i.d ? '[x] ' : '[ ] ') + i.x).join('\n'), f: 'Checklists', from: t.n });
+    else nbEditor({ t: String(e.x || '').split(/\s+/).slice(0, 6).join(' '), x: e.x || '', from: t.n });
+  }
+  const nbRelevant = (q) => { // the few entries that match what the tech just asked (only these go to A.I.)
+    const stop = new Set(['the', 'and', 'for', 'with', 'what', 'how', 'give', 'show', 'find', 'notes', 'notebook', 'save', 'that', 'this', 'from', 'please', 'are', 'was', 'put']);
+    const w = String(q || '').toLowerCase().split(/[^a-z0-9.]+/).filter((x) => x.length > 2 && !stop.has(x)); if (!w.length || !nb.entries.length) return [];
+    return nb.entries.map((e) => { const hay = ((e.t || '') + ' ' + (e.f || '') + ' ' + (e.x || '')).toLowerCase(); let sc = 0; w.forEach((k) => { if (hay.includes(k)) sc++; }); return { e, sc }; }).filter((o) => o.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 4).map((o) => ({ title: o.e.t, folder: o.e.f, text: String(o.e.x || '').slice(0, 500) }));
+  };
+  async function nbExport() {
+    const out = { app: 'scout-notebook', v: 1, exported: new Date().toISOString(), entries: [] };
+    for (const e of nb.entries) { const o = { id: e.id, t: e.t, x: e.x, f: e.f, at: e.at, from: e.from || '' }; if (e.ph) { const p = await DB.get('photos', e.ph); if (p) o.photo = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(p.blob); }); } out.entries.push(o); }
+    const f = new File([JSON.stringify(out)], 'scout-notebook-' + new Date().toISOString().slice(0, 10) + '.json', { type: 'application/json' });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Scout notebook' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  async function nbImport(file) {
+    let j; try { j = JSON.parse(await file.text()); } catch (e) { toast('That file is not a Scout notebook.'); return; }
+    if (!j || j.app !== 'scout-notebook' || !Array.isArray(j.entries)) { toast('That file is not a Scout notebook.'); return; }
+    const have = new Set(nb.entries.map((e) => e.id)); let n = 0;
+    for (const o of j.entries) { if (!o || !o.id || have.has(o.id)) continue; let ph = null; if (o.photo) { try { const blob = await (await fetch(o.photo)).blob(); ph = rid(); await DB.put('photos', { id: ph, blob }); } catch (e) { /* skip the picture */ } } nb.entries.push({ id: o.id, t: String(o.t || ''), x: String(o.x || ''), f: String(o.f || ''), ph, at: +o.at || Date.now(), from: String(o.from || '') }); n++; }
+    await saveNb(); await nbUrls(); if (nbOpen) nbRender(); render(); toast(n ? 'Added ' + n + (n === 1 ? ' entry.' : ' entries.') : 'Nothing new in that file.');
+  }
+  function nbMic() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, x = $('#nbx'), b = $('#nbmicb');
+    if (nbRec) { try { nbRec.stop(); } catch (e) { /* stopped */ } return; }
+    if (!SR) { toast('Voice typing is not available here. Use your keyboard microphone.'); if (x) x.focus(); return; }
+    try { nbRec = new SR(); nbRec.continuous = true; nbRec.interimResults = false; nbRec.lang = navigator.language || 'en-US'; nbRec.onresult = (ev) => { for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal && x) x.value = (x.value ? x.value + ' ' : '') + ev.results[i][0].transcript.trim(); }; nbRec.onend = () => { nbRec = null; if (b) b.classList.remove('on'); }; nbRec.start(); if (b) b.classList.add('on'); } catch (e) { nbRec = null; toast('Voice typing could not start.'); }
+  }
+
   // ---------- scan ----------
   let stream = null, scanOn = false, col = null;
   async function startScan() {
@@ -441,7 +542,7 @@
       case 'savesettings': prefs.email = ($('#myem') || {}).value || ''; prefs.withNumbers = !!($('#mynum') || {}).checked; prefs.bg = !!($('#mybg') || {}).checked; bgUpdate(); { const k = (($('#aikey') || {}).value || '').trim(), m = (($('#aimodel') || {}).value || '').trim(); prefs.ai = k ? { key: k, model: m } : null; } await saveMeta(); closeSheet(); break;
       case 'upd': { toast('Updating Scout…'); try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (err) { /* reload anyway */ } location.reload(); break; }
       case 'tour': closeSheet(); prefs.onboarded = false; obI = 0; render(); break;
-      case 'wipe': if (confirm('Erase all tickets, notes and photos on this phone?')) { await Promise.all([DB.clear('tickets'), DB.clear('photos'), DB.clear('meta')]); tickets = []; sync = null; prefs = { email: '', withNumbers: false, onboarded: false }; urls.clear(); closeSheet(); screen = 'list'; obI = 0; render(); } break;
+      case 'wipe': if (confirm('Erase all tickets, notes and photos on this phone?')) { await Promise.all([DB.clear('tickets'), DB.clear('photos'), DB.clear('meta')]); nb = { entries: [] }; nbClose(); tickets = []; sync = null; prefs = { email: '', withNumbers: false, onboarded: false }; urls.clear(); closeSheet(); screen = 'list'; obI = 0; render(); } break;
       case 'closesheet': closeSheet(); break;
       case 'clrdone': for (const x of tickets.filter((y) => y.done)) { for (const en of x.entries || []) { if (en.ph) await DB.del('photos', en.ph); if (en.ph0) await DB.del('photos', en.ph0); } await DB.del('tickets', x.n); } tickets = tickets.filter((y) => !y.done); closeSheet(); render(); break;
       case 'home': if (listening) await stopVoice(); composing = false; screen = 'list'; cur = null; render(); break;
@@ -467,6 +568,25 @@
       case 'aimic': aiMic(); break;
       case 'mark': openMark(b.dataset.id); break;
       case 'cl': listSheet(); render(); break;
+      case 'nbopen': nbShow(false); break;
+      case 'nbfull': nbShow(true); break;
+      case 'nbclose': nbClose(); break;
+      case 'nbback': nbView = 'list'; nbSel = null; nbRender(); break;
+      case 'nbentry': nbView = 'entry'; nbSel = b.dataset.id; nbRender(); break;
+      case 'nbfolder': nbF = b.dataset.v || ''; nbRender(); break;
+      case 'nbnew': nbEditor({ f: nbF }); break;
+      case 'nbedit': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e) nbEditor({ id: e.id, t: e.t, x: e.x, f: e.f, ph: e.ph }); break; }
+      case 'nbfpick': { const f = $('#nbf'); if (f) f.value = b.dataset.v; break; }
+      case 'nbsaveentry': await nbSaveEntry(); break;
+      case 'nbsave': nbFromEntry(b.dataset.id); break;
+      case 'nbcopy': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e) { try { await navigator.clipboard.writeText(e.x || e.t || ''); toast('Copied.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } } break; }
+      case 'nbins': await nbInsert(b.dataset.id); break;
+      case 'nbdel': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e && confirm('Delete "' + (e.t || 'this entry') + '" from your notebook?')) { if (e.ph) await DB.del('photos', e.ph); nb.entries = nb.entries.filter((x) => x !== e); await saveNb(); nbView = 'list'; nbSel = null; nbRender(); render(); } break; }
+      case 'nbmenu': sheet(`<h3>Notebook backup</h3><div class="sub">Your notebook lives on this phone only. Export it to a file you can keep or send to yourself, and import it on a new phone.</div><button class="btn fill" data-act="nbexport">EXPORT NOTEBOOK</button><div style="height:8px"></div><button class="btn g" data-act="nbimportb">IMPORT A NOTEBOOK FILE</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CLOSE</button>`); break;
+      case 'nbexport': closeSheet(); await nbExport(); break;
+      case 'nbimportb': { let i = $('#nbimp'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'nbimp'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; closeSheet(); if (f) await nbImport(f); }); document.body.appendChild(i); } i.click(); break; }
+      case 'nbphoto': { let i = $('#nbcam'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'nbcam'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; if (!f || !nbEdit) return; try { const blob = await shrink(f), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob)); nbEdit.ph = id; nbEdit.copyPh = null; const l = $('#nbphl'); if (l) l.textContent = 'PHOTO ADDED ✓'; } catch (err) { toast('That photo could not be saved.'); } }); document.body.appendChild(i); } i.click(); break; }
+      case 'nbmic': nbMic(); break;
       case 'tag': startTag(); break;
       case 'tagx': stopTag(); break;
       case 'tagadd': { const v = (b.dataset.v || (($('#tagx') || {}).value) || '').trim().toUpperCase(); if (!v) { toast('Type the tag first.'); break; } closeSheet(); await addEntry('type', 'Service tag: ' + v); break; }
@@ -482,7 +602,7 @@
       case 'dellist': { prefs.lists = (prefs.lists || []).filter((l, i) => i !== +b.dataset.i); await saveMeta(); closeSheet(); settings(); break; }
       case 'unmark': unmark(b.dataset.id); break;
       case 'aifinal': aiSend('Write the final note for this ticket from the timeline.'); break;
-      case 'aiundo': { const m = t && t.chat && t.chat[+b.dataset.i], d = m && m.did && m.did[+b.dataset.j]; if (!d || d.undone) break; if (d.k === 'final') t.final = d.prev || null; else if (d.k === 'tick') { const ck = (t.entries || []).find((x) => x.id === d.id); if (ck) (d.idx || []).forEach((i) => { if (ck.items[i]) ck.items[i].d = false; }); } else t.entries = (t.entries || []).filter((x) => x.id !== d.id); d.undone = true; await saveT(t); aiPaint(); break; }
+      case 'aiundo': { const m = t && t.chat && t.chat[+b.dataset.i], d = m && m.did && m.did[+b.dataset.j]; if (!d || d.undone) break; if (d.k === 'final') t.final = d.prev || null; else if (d.k === 'nb') { nb.entries = nb.entries.filter((x) => x.id !== d.id); await saveNb(); render(); } else if (d.k === 'tick') { const ck = (t.entries || []).find((x) => x.id === d.id); if (ck) (d.idx || []).forEach((i) => { if (ck.items[i]) ck.items[i].d = false; }); } else t.entries = (t.entries || []).filter((x) => x.id !== d.id); d.undone = true; await saveT(t); aiPaint(); break; }
       case 'clean': cleanNote(b.dataset.id); break;
       case 'unclean': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en && en.orig != null) { en.x = en.orig; delete en.orig; delete en.cleaned; await saveT(t); render(); } break; }
       case 'aikey': settings(); break;
@@ -495,6 +615,7 @@
    if (e.target.matches && e.target.matches('input,textarea') && $('.dock')) document.body.classList.add('typing'); });
   document.addEventListener('focusout', () => { setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('kb'); }, 60);
    setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('typing'); }, 60); });
+  document.addEventListener('input', (e) => { if (e.target && e.target.id === 'nbq') { nbQ = e.target.value; const l = $('#nblist'); if (l) l.innerHTML = nbListInner(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'aix') { e.preventDefault(); if (aiBusy) { toast('One second, A.I. is still answering.'); return; } const v = e.target.value; e.target.value = ''; aiSend(v); return; } if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('change', async (e) => { const c = e.target.closest && e.target.closest('[data-cap]'); if (!c) return; const t = byN(cur), en = t && t.entries.find((x) => x.id === c.dataset.cap); if (en) { en.cap = c.value.trim(); await saveT(t); } });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });

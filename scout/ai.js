@@ -12,6 +12,7 @@
     'When the tech says they arrived, found the problem, fixed it, tested or left, call add_step with that step name (Arrived, Found it, Fixed it, Tested, Left) or a short name of their own.',
     'FINAL NOTE: when asked for the final note, a write-up, or a note for the ticket, call set_final_note with ONE polished note built ONLY from the timeline: past tense, factual, 1 to 4 sentences, ready to paste into Freshservice. Then say it is saved.',
     'CHECKLISTS: when the tech asks for a checklist for a repeat job (for example a laptop swap), call make_checklist. If their saved checklist list below has one with that name, use EXACTLY its items; otherwise write a tight, lean, expert checklist of 3 to 6 items, each under 12 words (see the checklist rules). Checklist rules: the tech is an experienced IT technician; assume the hardware is already on site, unboxed and powered; never include obvious or physical beginner steps (unbox, plug in, power on, introduce yourself, confirm the user name); each item is one concrete technical action or a check, and the last items verify the result (test it, confirm with the user, note it in the ticket). When they say they finished some items ("did 1 and 2", "swapped the dock"), call tick_items with the item numbers or words.',
+    'NOTEBOOK: when the tech says to save something to their notebook, call save_to_notebook with a short title, the clean content and a short folder name. Notebook entries that may match what they ask are shown below as THE TECH\'S NOTEBOOK: use them to answer, quoting them exactly.',
     'You can see the timeline below. Use it when asked what was done. If something is not in it, say you do not know. Never invent facts, names, numbers or parts.',
     'For troubleshooting questions ("laptop is hot, what do I check?") answer like an experienced IT tech with practical steps.',
     'Keep any bracketed markers like [N1], [P1] or [E1] exactly as written. You cannot delete anything and you cannot change Freshservice. If the tech shares patient or personal information, remind them kindly not to.'
@@ -21,6 +22,7 @@
     { type: 'function', function: { name: 'add_step', description: 'Stamp a step on the timeline with the current time.', parameters: { type: 'object', properties: { name: { type: 'string', description: 'Arrived, Found it, Fixed it, Tested, Left, or a short custom step.' } }, required: ['name'] } } },
     { type: 'function', function: { name: 'make_checklist', description: 'Put a tickable checklist on the ticket timeline.', parameters: { type: 'object', properties: { title: { type: 'string', description: 'Short title, like Laptop swap.' }, items: { type: 'array', items: { type: 'string' }, description: '3 to 6 short steps, in order.' } }, required: ['title', 'items'] } } },
     { type: 'function', function: { name: 'tick_items', description: 'Tick off items on the newest checklist.', parameters: { type: 'object', properties: { items: { type: 'array', items: { type: 'string' }, description: 'Item numbers (1-based) or words from the item.' } }, required: ['items'] } } },
+    { type: 'function', function: { name: 'save_to_notebook', description: 'Save something to the tech\'s Notebook (their permanent reference).', parameters: { type: 'object', properties: { title: { type: 'string' }, text: { type: 'string', description: 'The content to keep, cleaned up.' }, folder: { type: 'string', description: 'Short folder name like Commands, Printers, Contacts.' } }, required: ['title', 'text'] } } },
     { type: 'function', function: { name: 'set_final_note', description: 'Save the polished final note for this ticket (used in the end-of-day email).', parameters: { type: 'object', properties: { text: { type: 'string', description: 'The final note.' } }, required: ['text'] } } }
   ];
   const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -34,7 +36,7 @@
       red(text) {
         let t = String(text == null ? '' : text);
         t = t.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, (m) => put('E', m));
-        t = t.replace(/\+?\d[\d\s().-]{7,}\d/g, (m) => put('P', m));
+        t = t.replace(/\+?\d[\d\s().-]{7,}\d/g, (m) => (/^\d{1,3}(\.\d{1,3}){3}$/.test(m.trim()) ? m : put('P', m)));
         ns.forEach((n) => { t = t.replace(new RegExp('\\b' + esc(n) + '\\b', 'gi'), (m) => put('N', m)); });
         return t;
       },
@@ -58,10 +60,11 @@
     });
     return L.join('\n');
   }
-  function messages(t, chat, tk, lists) {
+  function messages(t, chat, tk, lists, nbs) {
     tk = tk || tokens(namesOf(t));
+    const nbCtx = (nbs || []).length ? '\n\nTHE TECH\'S NOTEBOOK (entries that may match):\n' + nbs.map((n) => '- ' + tk.red(n.title) + (n.folder ? ' [' + n.folder + ']' : '') + ': ' + tk.red(n.text)).join('\n') : '';
     const saved = (lists || []).length ? '\n\nTHE TECH\'S SAVED CHECKLISTS:\n' + lists.map((l) => '- ' + l.name + ': ' + l.items.join('; ')).join('\n') : '';
-    const out = [{ role: 'system', content: SYSTEM + saved + '\n\nTICKET CONTEXT (names, e-mails and numbers are markers):\n' + context(t, tk) }];
+    const out = [{ role: 'system', content: SYSTEM + saved + nbCtx + '\n\nTICKET CONTEXT (names, e-mails and numbers are markers):\n' + context(t, tk) }];
     (chat || []).filter((m) => !m.err).slice(-14).forEach((m) => out.push({ role: m.r === 'u' ? 'user' : 'assistant', content: tk.red(m.x) }));
     return out;
   }
@@ -78,7 +81,7 @@
   const modelOf = (o) => ((o.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL);
   // one turn of the chat. Returns { text, calls: [{ name, args }] } with the real details put back. Throws { kind, msg } on trouble.
   async function askFull(o) {
-    const tk = tokens(namesOf(o.ticket)), msg = await post(o, { model: modelOf(o), messages: messages(o.ticket, o.chat, tk, o.lists), tools: TOOLS, tool_choice: 'auto', max_completion_tokens: 1500 });
+    const tk = tokens(namesOf(o.ticket)), msg = await post(o, { model: modelOf(o), messages: messages(o.ticket, o.chat, tk, o.lists, o.nb), tools: TOOLS, tool_choice: 'auto', max_completion_tokens: 1500 });
     const calls = (msg.tool_calls || []).map((c) => { let a = {}; try { a = JSON.parse(c.function.arguments || '{}'); } catch (e) { /* bad json */ } Object.keys(a).forEach((k) => { if (typeof a[k] === 'string') a[k] = tk.res(a[k]).trim(); }); return { name: c.function && c.function.name, args: a }; }).filter((c) => c.name);
     const text = msg.content ? tk.res(String(msg.content)).trim() : '';
     if (!text && !calls.length) throw { kind: 'empty' };
