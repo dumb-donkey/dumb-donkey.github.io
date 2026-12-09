@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.4.2';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.5.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -15,6 +15,7 @@
     step: '<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
     mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    pen: '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>',
     robot: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M12 5h.01M2.5 12.5v3M21.5 12.5v3"/><path d="M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   };
@@ -119,7 +120,7 @@
     const menu = `<div class="act"><button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
     if (e.k === 'photo' && e.pending) return `<div class="hud ev" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="saving"><i></i>Saving photo…</div></div>`;
-    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act"><button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
+    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="pw"><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><button type="button" class="mkb" data-act="mark" data-id="${e.id}" aria-label="Mark up this photo">${IC.pen} MARK UP</button>${e.ph0 ? '<span class="mkd">MARKED</span>' : ''}</div><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act">' + (e.ph0 ? '<button data-act="unmark" data-id="' + e.id + '">ORIGINAL</button>' : '') + '<button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
     const label = (e.ai ? 'A.I. NOTE' : e.k === 'voice' ? 'VOICE' : 'TYPED') + (e.cleaned ? ' <i>· cleaned</i>' : '');
     const menu2 = `<div class="act"><button data-act="clean" data-id="${e.id}" class="ai">${e.busy ? 'CLEANING…' : 'CLEAN UP'}</button>${e.orig != null ? `<button data-act="unclean" data-id="${e.id}">ORIGINAL</button>` : ''}<button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     return `<div class="hud ev${open ? ' open' : ''}${e.busy ? ' busyn' : ''}" style="--k:${e.ai ? '#b9a8ff' : KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu2 : ''}`}</div>`;
@@ -253,6 +254,45 @@
     } catch (e) { aiRec = null; toast('Voice typing could not start.'); }
   }
 
+
+  // ---------- photo markup: arrows and circles drawn right on the picture ----------
+  async function openMark(id) {
+    const t = byN(cur), e = t && (t.entries || []).find((x) => x.id === id); if (!e || !e.ph) return;
+    const rec = await DB.get('photos', e.ph); if (!rec) return; let bmp; try { bmp = await createImageBitmap(rec.blob); } catch (err) { toast('That photo could not be opened.'); return; }
+    const W = bmp.width, H = bmp.height, shapes = []; let tool = 'arrow', color = '#ff3b4a', cur2 = null;
+    const ov = document.createElement('div'); ov.className = 'mk';
+    ov.innerHTML = `<div class="mkt"><button data-mk="cancel" class="ib" aria-label="Cancel">${IC.x}</button><div class="wm" style="font-size:15px;letter-spacing:.16em">MARK UP</div><button data-mk="save" class="chip dn" style="display:block;margin-left:auto">SAVE</button></div><div class="mkc"><canvas id="mkc" width="${W}" height="${H}"></canvas></div>
+      <div class="mkb2"><div class="mkr"><button data-mk="t:arrow" class="on">ARROW</button><button data-mk="t:circle">CIRCLE</button><i class="sp"></i><button data-mk="c:#ff3b4a" class="sw on" style="--c:#ff3b4a"></button><button data-mk="c:#ffd23f" class="sw" style="--c:#ffd23f"></button><button data-mk="c:#ffffff" class="sw" style="--c:#ffffff"></button><button data-mk="c:#2de6d2" class="sw" style="--c:#2de6d2"></button></div><div class="mkr"><button data-mk="undo">UNDO</button><button data-mk="clear">CLEAR</button></div><div class="mkh">Drag on the picture. Arrow: from the tail to the point. Circle: drag across what to circle.</div></div>`;
+    document.body.appendChild(ov);
+    const cv = ov.querySelector('#mkc'), cx = cv.getContext('2d'), lw = Math.max(5, Math.round(Math.max(W, H) / 170));
+    const drawShape = (o) => {
+      cx.strokeStyle = o.c; cx.fillStyle = o.c; cx.lineWidth = lw; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.shadowColor = 'rgba(0,0,0,.55)'; cx.shadowBlur = lw * 1.2;
+      if (o.k === 'circle') { cx.beginPath(); cx.ellipse((o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2, Math.max(2, Math.abs(o.x1 - o.x0) / 2), Math.max(2, Math.abs(o.y1 - o.y0) / 2), 0, 0, Math.PI * 2); cx.stroke(); }
+      else { const dx = o.x1 - o.x0, dy = o.y1 - o.y0, len = Math.hypot(dx, dy); if (len < 4) return; const a = Math.atan2(dy, dx), hs = Math.min(len * 0.6, lw * 5); cx.beginPath(); cx.moveTo(o.x0, o.y0); cx.lineTo(o.x1 - Math.cos(a) * hs * 0.6, o.y1 - Math.sin(a) * hs * 0.6); cx.stroke(); cx.beginPath(); cx.moveTo(o.x1, o.y1); cx.lineTo(o.x1 - hs * Math.cos(a - 0.45), o.y1 - hs * Math.sin(a - 0.45)); cx.lineTo(o.x1 - hs * Math.cos(a + 0.45), o.y1 - hs * Math.sin(a + 0.45)); cx.closePath(); cx.fill(); }
+      cx.shadowBlur = 0;
+    };
+    const paint = () => { cx.clearRect(0, 0, W, H); cx.drawImage(bmp, 0, 0, W, H); shapes.forEach(drawShape); if (cur2) drawShape(cur2); };
+    const pt = (ev) => { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height }; };
+    cv.addEventListener('pointerdown', (ev) => { ev.preventDefault(); cv.setPointerCapture(ev.pointerId); const q = pt(ev); cur2 = { k: tool, c: color, x0: q.x, y0: q.y, x1: q.x, y1: q.y }; paint(); });
+    cv.addEventListener('pointermove', (ev) => { if (!cur2) return; const q = pt(ev); cur2.x1 = q.x; cur2.y1 = q.y; paint(); });
+    const end = () => { if (cur2) { if (Math.hypot(cur2.x1 - cur2.x0, cur2.y1 - cur2.y0) > 8) shapes.push(cur2); cur2 = null; paint(); } };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    ov.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-mk]'); if (!b) return; const [k, v] = b.dataset.mk.split(':');
+      if (k === 't') { tool = v; ov.querySelectorAll('[data-mk^="t:"]').forEach((x) => x.classList.toggle('on', x === b)); }
+      else if (k === 'c') { color = v; ov.querySelectorAll('[data-mk^="c:"]').forEach((x) => x.classList.toggle('on', x === b)); }
+      else if (k === 'undo') { shapes.pop(); paint(); } else if (k === 'clear') { shapes.length = 0; paint(); }
+      else if (k === 'cancel') { ov.remove(); }
+      else if (k === 'save') {
+        if (!shapes.length) { ov.remove(); return; }
+        const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.86)), nid = rid(); await DB.put('photos', { id: nid, blob }); urls.set(nid, URL.createObjectURL(blob));
+        if (!e.ph0) e.ph0 = e.ph; else await DB.del('photos', e.ph); e.ph = nid; await saveT(t); ov.remove(); render(); toast('Marked up. ORIGINAL is under the photo if you want it back.');
+      }
+    });
+    paint();
+  }
+  async function unmark(id) { const t = byN(cur), e = t && (t.entries || []).find((x) => x.id === id); if (!e || !e.ph0) return; await DB.del('photos', e.ph); e.ph = e.ph0; delete e.ph0; await loadUrls(t); await saveT(t); render(); }
+
   // ---------- scan ----------
   let stream = null, scanOn = false, col = null;
   async function startScan() {
@@ -337,11 +377,11 @@
       case 'tour': closeSheet(); prefs.onboarded = false; obI = 0; render(); break;
       case 'wipe': if (confirm('Erase all tickets, notes and photos on this phone?')) { await Promise.all([DB.clear('tickets'), DB.clear('photos'), DB.clear('meta')]); tickets = []; sync = null; prefs = { email: '', withNumbers: false, onboarded: false }; urls.clear(); closeSheet(); screen = 'list'; obI = 0; render(); } break;
       case 'closesheet': closeSheet(); break;
-      case 'clrdone': for (const x of tickets.filter((y) => y.done)) { for (const en of x.entries || []) if (en.ph) await DB.del('photos', en.ph); await DB.del('tickets', x.n); } tickets = tickets.filter((y) => !y.done); closeSheet(); render(); break;
+      case 'clrdone': for (const x of tickets.filter((y) => y.done)) { for (const en of x.entries || []) { if (en.ph) await DB.del('photos', en.ph); if (en.ph0) await DB.del('photos', en.ph0); } await DB.del('tickets', x.n); } tickets = tickets.filter((y) => !y.done); closeSheet(); render(); break;
       case 'home': if (listening) await stopVoice(); composing = false; screen = 'list'; cur = null; render(); break;
       case 'det': showDet = !showDet; render(); break;
       case 'done': if (t) { t.done = !t.done; await saveT(t); render(); } break;
-      case 'rmticket': { if (!t || t.practice) break; const has = (t.entries || []).length; if (!confirm(has ? 'Remove ' + t.n + ' from this phone? Its notes and photos will be deleted. Send today\'s notes first if you still need them.' : 'Remove ' + t.n + ' from this phone?')) break; for (const en of t.entries || []) if (en.ph) await DB.del('photos', en.ph); await DB.del('tickets', t.n); tickets = tickets.filter((x) => x.n !== t.n); screen = 'list'; cur = null; showDet = false; render(); toast('Removed ' + t.n + ' from this phone.'); break; }
+      case 'rmticket': { if (!t || t.practice) break; const has = (t.entries || []).length; if (!confirm(has ? 'Remove ' + t.n + ' from this phone? Its notes and photos will be deleted. Send today\'s notes first if you still need them.' : 'Remove ' + t.n + ' from this phone?')) break; for (const en of t.entries || []) { if (en.ph) await DB.del('photos', en.ph); if (en.ph0) await DB.del('photos', en.ph0); } await DB.del('tickets', t.n); tickets = tickets.filter((x) => x.n !== t.n); screen = 'list'; cur = null; showDet = false; render(); toast('Removed ' + t.n + ' from this phone.'); break; }
       case 'rmpractice': tickets = tickets.filter((x) => x.n !== 'PRACTICE'); await DB.del('tickets', 'PRACTICE'); screen = 'list'; cur = null; render(); break;
       case 'type': composing = !composing; if (composing && listening) await stopVoice(); render(); if (composing) setTimeout(() => { const x = $('#compx'); if (x) x.focus(); }, 60); break;
       case 'addtext': { const x = $('#compx'); const v = x ? x.value.trim() : ''; composing = false; if (v) await addEntry('type', v); else render(); break; }
@@ -352,13 +392,15 @@
       case 'addstep': closeSheet(); await addEntry('step', b.dataset.s); break;
       case 'edit': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en) { en.editing = true; render(); } break; }
       case 'saveed': { const en = t && t.entries.find((x) => x.id === b.dataset.id), ta = $('[data-ed="' + b.dataset.id + '"]'); if (en && ta) { en.x = ta.value.trim(); delete en.editing; openEv = null; await saveT(t); render(); } break; }
-      case 'del': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en && confirm('Delete this?')) { if (en.ph) await DB.del('photos', en.ph); t.entries = t.entries.filter((x) => x !== en); openEv = null; await saveT(t); render(); } break; }
+      case 'del': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en && confirm('Delete this?')) { if (en.ph) await DB.del('photos', en.ph); if (en.ph0) await DB.del('photos', en.ph0); t.entries = t.entries.filter((x) => x !== en); openEv = null; await saveT(t); render(); } break; }
       case 'kbdone': if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); break;
       case 'send': send(); break;
       case 'ai': if (listening) await stopVoice(); composing = false; screen = 'ai'; render(); break;
       case 'aiback': if (aiRec) { try { aiRec.stop(); } catch (err) { /* stopped */ } } screen = 'bench'; render(); setTimeout(scrollEnd, 30); break;
       case 'aisend': { const x = $('#aix'); const v = x ? x.value : ''; if (aiBusy) { toast('One second, A.I. is still answering.'); break; } if (x) x.value = ''; aiSend(v); break; }
       case 'aimic': aiMic(); break;
+      case 'mark': openMark(b.dataset.id); break;
+      case 'unmark': unmark(b.dataset.id); break;
       case 'aifinal': aiSend('Write the final note for this ticket from the timeline.'); break;
       case 'aiundo': { const m = t && t.chat && t.chat[+b.dataset.i], d = m && m.did && m.did[+b.dataset.j]; if (!d || d.undone) break; if (d.k === 'final') t.final = d.prev || null; else t.entries = (t.entries || []).filter((x) => x.id !== d.id); d.undone = true; await saveT(t); aiPaint(); break; }
       case 'clean': cleanNote(b.dataset.id); break;
