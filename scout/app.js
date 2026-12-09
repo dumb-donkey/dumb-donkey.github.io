@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.2.1';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.2.2';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -322,7 +322,7 @@
       case 'send': send(); break;
       case 'ai': if (listening) await stopVoice(); composing = false; screen = 'ai'; render(); break;
       case 'aiback': if (aiRec) { try { aiRec.stop(); } catch (err) { /* stopped */ } } screen = 'bench'; render(); setTimeout(scrollEnd, 30); break;
-      case 'aisend': { const x = $('#aix'); const v = x ? x.value : ''; if (x) x.value = ''; aiSend(v); break; }
+      case 'aisend': { const x = $('#aix'); const v = x ? x.value : ''; if (aiBusy) { toast('One second, A.I. is still answering.'); break; } if (x) x.value = ''; aiSend(v); break; }
       case 'aimic': aiMic(); break;
       case 'aikey': settings(); break;
       case 'aitest': { const k = (($('#aikey') || {}).value || '').trim(), out = $('#aitestres'); if (!k) { if (out) out.textContent = 'Paste your key first.'; break; } if (out) out.textContent = 'Checking…'; const r = await AI.check(k); if (out) out.textContent = r === 'ok' ? 'Your key works.' : r === 'key' ? 'OpenAI did not accept this key.' : r === 'net' ? 'Could not reach OpenAI. Check your signal.' : 'OpenAI answered with an error.'; break; }
@@ -334,7 +334,7 @@
    if (e.target.matches && e.target.matches('input,textarea') && $('.dock')) document.body.classList.add('typing'); });
   document.addEventListener('focusout', () => { const sc = $('.aiscreen'); if (sc) sc.classList.remove('kb');
    setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('typing'); }, 60); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'aix') { e.preventDefault(); const v = e.target.value; e.target.value = ''; aiSend(v); return; } if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'aix') { e.preventDefault(); if (aiBusy) { toast('One second, A.I. is still answering.'); return; } const v = e.target.value; e.target.value = ''; aiSend(v); return; } if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('change', async (e) => { const c = e.target.closest && e.target.closest('[data-cap]'); if (!c) return; const t = byN(cur), en = t && t.entries.find((x) => x.id === c.dataset.cap); if (en) { en.cap = c.value.trim(); await saveT(t); } });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
   async function fromAddress() { // a code scanned with the phone's camera app opens this page with the list after the #
