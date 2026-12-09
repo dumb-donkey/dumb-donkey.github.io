@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.7.1';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.7.2';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -406,7 +406,7 @@
     if (q) { const m = nbMatches(); return `<div class="lxs">${m.length} ${m.length === 1 ? 'MATCH' : 'MATCHES'}</div>` + (m.length ? m.map((e) => nbCardHTML(e, true)).join('') : '<div class="empty"><b>NO MATCH</b>Try another word.</div>'); }
     const loose = nb.entries.filter((e) => !e.fid).sort((a, b) => b.at - a.at);
     let h = `<div class="lxs"><span>FOLDERS · ${fo.length}</span><button class="lxb" data-act="nbfnew">+ FOLDER</button></div>`;
-    if (nbCreating) h += `<div class="hud fo mk"><span class="fi">${FOLD}</span><input id="nbfn" class="fin" type="text" maxlength="24" placeholder="FOLDER NAME" autocomplete="off" enterkeyhint="done"><button class="lxb" data-act="nbfmake">CREATE</button></div>`;
+    if (nbCreating) h += `<div class="hud fo nw"><span class="fi">${FOLD}</span><input id="nbfn" class="fin" type="text" maxlength="24" placeholder="FOLDER NAME" autocomplete="off" enterkeyhint="done"><button class="lxb" data-act="nbfmake">CREATE</button></div>`;
     h += fo.map((f) => `<button type="button" class="hud fo" data-act="nbfopen" data-id="${f.id}"><span class="fi">${FOLD}</span><span class="fnm">${esc(f.name.toUpperCase())}</span><em>${String(nbCount(f.id)).padStart(2, '0')} ${nbCount(f.id) === 1 ? 'FILE' : 'FILES'}</em><i>›</i></button>`).join('');
     if (!fo.length && !nbCreating) h += '<div class="empty"><b>NO FOLDERS OF YOUR OWN YET</b>Tap <b style="display:inline;font-size:14px">+ FOLDER</b> to make one (PRINTERS, VPN, EPIC...), then add files to it.</div>';
     if (loose.length) h += `<div class="lxs"><span>UNFILED · ${loose.length}</span></div>` + loose.map((e) => nbCardHTML(e, false)).join('');
@@ -415,7 +415,7 @@
   function nbFolderView(f) {
     const m = nbMatches();
     let h = `<div class="lxs"><span>${String(m.length).padStart(2, '0')} ${m.length === 1 ? 'FILE' : 'FILES'}</span><span class="lxg">` + (nbRenaming ? '' : `<button class="lxb" data-act="nbfren">RENAME</button><button class="lxb dg" data-act="nbfdel">DELETE FOLDER</button>`) + '</span></div>';
-    if (nbRenaming) h += `<div class="hud fo mk"><span class="fi">${FOLD}</span><input id="nbfr" class="fin" type="text" maxlength="24" value="${esc(f.name)}" autocomplete="off" enterkeyhint="done"><button class="lxb" data-act="nbfrensave">SAVE</button></div>`;
+    if (nbRenaming) h += `<div class="hud fo nw"><span class="fi">${FOLD}</span><input id="nbfr" class="fin" type="text" maxlength="24" value="${esc(f.name)}" autocomplete="off" enterkeyhint="done"><button class="lxb" data-act="nbfrensave">SAVE</button></div>`;
     return h + (m.length ? m.map((e) => nbCardHTML(e, false)).join('') : '<div class="empty"><b>EMPTY FOLDER</b>Tap <b style="display:inline;font-size:14px">+ FILE</b> to add the first one.</div>');
   }
   function nbListInner() { const f = nbF ? nbFolder(nbF) : null; return f ? nbFolderView(f) : nbRoot(); }
@@ -437,7 +437,7 @@
     sheet(`<h3>${nbEdit.id ? 'Edit file' : 'New file'}</h3>
       <label class="lab" for="nbt">TITLE</label><input id="nbt" class="txt" type="text" maxlength="80" placeholder="What is it? e.g. Flush DNS and renew IP" value="${esc(nbEdit.t)}" autocomplete="off">
       <label class="lab">TYPE</label><div class="chips tch">${NBT.map((k) => `<button data-act="nbtype" data-v="${k}" class="fc${nbEdit.ty === k ? ' on' : ''}" style="--b:${NBTC[k]}">.${k}</button>`).join('')}</div>
-      <label class="lab">FOLDER</label><div class="chips fch">${chip('', 'UNFILED')}${nbSorted().map((f) => chip(f.id, f.name.toUpperCase())).join('')}<button data-act="nbfnewtog" class="fc add">+ NEW FOLDER</button></div><div class="fo mk" id="nbnfrow" hidden style="margin:8px 0 0"><input id="nbnf" class="fin" type="text" maxlength="24" placeholder="FOLDER NAME" autocomplete="off"><button class="lxb" data-act="nbfnewok">ADD</button></div>
+      <label class="lab">FOLDER</label><div class="chips fch">${chip('', 'UNFILED')}${nbSorted().map((f) => chip(f.id, f.name.toUpperCase())).join('')}<button data-act="nbfnewtog" class="fc add">+ NEW FOLDER</button></div><div class="fo nw" id="nbnfrow" hidden style="margin:8px 0 0"><input id="nbnf" class="fin" type="text" maxlength="24" placeholder="FOLDER NAME" autocomplete="off"><button class="lxb" data-act="nbfnewok">ADD</button></div>
       <label class="lab" for="nbx">NOTE</label><textarea id="nbx" class="txt mono" rows="6" placeholder="Type or paste it here">${esc(nbEdit.x)}</textarea>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn g" style="height:42px;font-size:11px" data-act="nbphoto">${IC.photo.replace('<svg', '<svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"')} <span id="nbphl">${nbEdit.ph ? 'PHOTO ADDED ✓' : 'ADD PHOTO'}</span></button><button class="btn g" style="height:42px;font-size:11px" data-act="nbmic" id="nbmicb">${IC.voice.replace('<svg', '<svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"')} DICTATE</button></div>
       <div style="height:12px"></div><button class="btn fill" data-act="nbsaveentry">SAVE</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`);
