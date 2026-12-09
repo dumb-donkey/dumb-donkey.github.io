@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.8.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.8.1';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -233,6 +233,19 @@
       '<div class="inp"><input id="aix" type="text" enterkeyhint="send" autocomplete="off" placeholder="Talk to A.I." maxlength="1200"><button class="r" data-act="aimic" id="aimic" aria-label="Talk">' + IC.voice + '</button><button class="r s" data-act="aisend" aria-label="Send">' + IC.send + '</button></div>' +
       '<div class="priv">No patient info please. Only this ticket\'s notes are sent, with names and numbers removed.</div></div>';
   }
+  let aiAnim = null, aiAnimT = 0;
+  const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  function aiTypeOut(i) { // the newest reply types out with a scanning cursor, then the full bubble (buttons, undo) appears
+    clearInterval(aiAnimT); const t = byN(cur), m = t && t.chat && t.chat[i]; if (!m || calm() || m.err || !m.x || m.x.length > 700) { aiAnim = null; aiPaint(); return; }
+    aiAnim = { i, n: 0 }; const step = Math.max(2, Math.round(m.x.length / 70));
+    aiAnimT = setInterval(() => {
+      const tt = byN(cur), mm = tt && tt.chat && tt.chat[i], el = $('[data-mi="' + i + '"] .tx');
+      if (screen !== 'ai' || !mm || !el) { clearInterval(aiAnimT); aiAnim = null; return; }
+      aiAnim.n = Math.min(mm.x.length, aiAnim.n + step);
+      if (aiAnim.n >= mm.x.length) { clearInterval(aiAnimT); aiAnim = null; aiPaint(); return; }
+      el.innerHTML = aiText(mm.x.slice(0, aiAnim.n)) + '<span class="cur"></span>'; const box = $('#aichat'); if (box) box.scrollTop = box.scrollHeight;
+    }, 22);
+  }
   function aiPaint() {
     const t = byN(cur), box = $('#aichat'); if (!t || !box) return;
     const chat = t.chat || [], hello = !aiHas()
@@ -240,7 +253,7 @@
       : '<div class="b sc"><small>A.I.</small>Hey! I\'m here for ' + esc(t.n) + '. Tell me what\'s going on and I\'ll help.</div>';
     box.innerHTML = hello + chat.map((m, i) => m.r === 'u'
       ? '<div class="b me"><small>YOU</small>' + aiText(m.x) + '</div>'
-      : '<div class="b sc' + (m.err ? ' er' : '') + '"><small>A.I.</small>' + aiText(m.x) + (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : d.k === 'check' ? 'Put a checklist on the timeline' : d.k === 'nb' ? 'Saved to your Notebook' : d.k === 'tick' ? 'Ticked' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : (d.k === 'final' ? ' <button data-act="aicopy" data-i="' + i + '" data-j="' + j + '">COPY</button>' : '') + ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x || (m.did && m.did.length) ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>') + '</div>').join('') +
+      : '<div class="b sc' + (m.err ? ' er' : '') + '" data-mi="' + i + '"><small>A.I.</small><span class="tx">' + (aiAnim && aiAnim.i === i ? aiText(m.x.slice(0, aiAnim.n)) + '<span class="cur"></span>' : aiText(m.x)) + '</span>' + (aiAnim && aiAnim.i === i ? '' : (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : d.k === 'check' ? 'Put a checklist on the timeline' : d.k === 'nb' ? 'Saved to your Notebook' : d.k === 'tick' ? 'Ticked' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : (d.k === 'final' ? ' <button data-act="aicopy" data-i="' + i + '" data-j="' + j + '">COPY</button>' : '') + ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x || (m.did && m.did.length) ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>')) + '</div>').join('') +
       (aiBusy ? '<div class="b sc"><small>A.I.</small><span class="dots"><i></i><i></i><i></i></span></div>' : '');
     box.scrollTop = box.scrollHeight;
   }
@@ -261,7 +274,7 @@
       }
       t.chat.push({ r: 'a', x: out.text || (did.length ? 'Got it.' : ''), did, at: Date.now() });
     } catch (e) { t.chat.push({ r: 'a', x: AI.explain(e), err: true, at: Date.now() }); }
-    aiBusy = false; t.chat = t.chat.slice(-40); await saveT(t); if (screen === 'ai' && cur === t.n) aiPaint();
+    aiBusy = false; t.chat = t.chat.slice(-40); await saveT(t); if (screen === 'ai' && cur === t.n) { const li = t.chat.length - 1, lm = t.chat[li]; if (lm && lm.r === 'a' && !lm.err && lm.x) { aiAnim = { i: li, n: 0 }; aiPaint(); aiTypeOut(li); } else aiPaint(); }
   }
   // asks once for permission to send the ticket's notes to OpenAI; then carries on with what the tech was doing
   function aiGate(next) {
@@ -390,16 +403,18 @@
   const canIns = () => (screen === 'bench' || screen === 'ai') && !!byN(cur);
   const isCode = (x) => /\n/.test(x || '') || /^(ipconfig|ping|nslookup|netsh|sudo|get-|set-|net |dsregcmd|gpupdate|reg |cmd|powershell|ssh |telnet|tracert|arp|route)/i.test((x || '').trim());
   async function nbUrls() { for (const e of nb.entries) if (e.ph && !urls.has(e.ph)) { const p = await DB.get('photos', e.ph); if (p) urls.set(e.ph, URL.createObjectURL(p.blob)); } }
+  let nbShown = null;
   function nbCard() { // the permanent NOTEBOOK card at the top of the ticket list
-    const n = nb.entries.length, fo = nb.folders.length, rec = nb.entries.slice().sort((a, b) => b.at - a.at).slice(0, 2);
-    return `<button type="button" class="hud nbk" data-act="nbfull"><div class="h"><div class="ic">${IC.book}</div><b>NOTEBOOK</b><em>${String(n).padStart(2, '0')} ${n === 1 ? 'FILE' : 'FILES'}</em></div>` +
+    const n = nb.entries.length, bump = nbShown !== null && nbShown !== n; nbShown = n; const bumpT = bump ? ' bump' : '';
+    const fo = nb.folders.length, rec = nb.entries.slice().sort((a, b) => b.at - a.at).slice(0, 2);
+    return `<button type="button" class="hud nbk" data-act="nbfull"><div class="h"><div class="ic">${IC.book}</div><b>NOTEBOOK</b><em class="${bumpT.trim()}">${String(n).padStart(2, '0')} ${n === 1 ? 'FILE' : 'FILES'}</em></div>` +
       (n ? `<div class="recent">${rec.map((e) => '<span>' + esc(e.t || 'Untitled') + '</span>').join('')}</div><div class="meta2"><span><b>${fo}</b> ${fo === 1 ? 'FOLDER' : 'FOLDERS'}</span><span>·</span><span>TAP TO OPEN</span></div>` : `<div class="recent"><span class="none">${fo ? fo + (fo === 1 ? ' folder' : ' folders') + ', no files yet.' : 'Your own folders for fixes, commands, IPs and photos.'} Tap to open.</span></div>`) + '</button>';
   }
   function nbShow(full) {
     nbOpen = true; nbFull = !!full; nbView = 'list'; nbSel = null; nbF = ''; nbQ = ''; nbCreating = false; nbRenaming = false; let o = $('#nbo'); if (!o) { o = document.createElement('div'); o.id = 'nbo'; document.body.appendChild(o); }
     o.hidden = false; nbRender(); nbUrls().then(() => { if (nbOpen) nbRender(); });
   }
-  function nbClose() { nbOpen = false; const o = $('#nbo'); if (o) { o.innerHTML = ''; o.hidden = true; } }
+  function nbClose() { nbOpen = false; const o = $('#nbo'); if (o) { o.innerHTML = ''; o.hidden = true; } const em = $('.nbk em.bump'); if (em) { em.classList.remove('bump'); void em.offsetWidth; em.classList.add('bump'); } /* the count pulse plays now that the card is in view */ }
   function nbMatches() { const q = nbQ.trim().toLowerCase(); return nb.entries.filter((e) => (!nbF || (e.fid || '') === nbF) && (!q || ((e.t || '') + ' ' + nbFName(e.fid) + ' ' + (e.x || '')).toLowerCase().includes(q))).sort((a, b) => b.at - a.at); }
   function nbCardHTML(e, showFolder) {
     const ins = canIns(), fn = nbFName(e.fid), body = e.x ? (isCode(e.x) ? `<div class="code">${esc(e.x.split('\n').slice(0, 5).join('\n'))}</div>` : `<p>${esc(e.x)}</p>`) : '';
@@ -614,7 +629,7 @@
       case 'kbdone': if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); break;
       case 'send': send(); break;
       case 'ai': if (listening) await stopVoice(); composing = false; screen = 'ai'; render(); break;
-      case 'aiback': if (aiRec) { try { aiRec.stop(); } catch (err) { /* stopped */ } } screen = 'bench'; render(); setTimeout(scrollEnd, 30); break;
+      case 'aiback': clearInterval(aiAnimT); aiAnim = null; if (aiRec) { try { aiRec.stop(); } catch (err) { /* stopped */ } } screen = 'bench'; render(); setTimeout(scrollEnd, 30); break;
       case 'aisend': { const x = $('#aix'); const v = x ? x.value : ''; if (aiBusy) { toast('One second, A.I. is still answering.'); break; } if (x) x.value = ''; aiSend(v); break; }
       case 'aimic': aiMic(); break;
       case 'mark': openMark(b.dataset.id); break;

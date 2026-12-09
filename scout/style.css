@@ -260,3 +260,12 @@ body.kb .nbbg *{animation-play-state:paused!important}
 .btn:active,.dock button:active,.ib:active,.chip:active,.acts2 button:active,.mini .mb:active,.fc:active,.lxb:active,.nbc .row button:active,.ci:active,.tel a:active,.bk:active{transform:scale(.95);filter:brightness(1.3)}
 .nbk:active,.fo:active,.hud.nbc:active,.card:active{transform:scale(.985);filter:brightness(1.15)}
 @media (prefers-reduced-motion:reduce){.chip .lv,.ev.new,.ci.just,.ci.just .bx,.ev.chk.alldone{animation:none}.btn:active,.dock button:active,.ib:active,.chip:active,.acts2 button:active,.mini .mb:active,.fc:active,.lxb:active,.nbc .row button:active,.ci:active,.tel a:active,.bk:active,.nbk:active,.fo:active,.hud.nbc:active,.card:active{transform:none}}
+
+/* more life (0.8.1) */
+.b .cur{display:inline-block;width:7px;height:14px;margin-left:2px;vertical-align:-2px;background:#14d3c0;box-shadow:0 0 8px rgba(20,211,192,.8);animation:cb .7s steps(2) infinite}
+@keyframes cb{50%{opacity:0}}
+.nbk{animation:nbg 5s ease-in-out infinite}
+@keyframes nbg{0%,100%{box-shadow:0 0 0 rgba(255,207,106,0)}50%{box-shadow:0 0 16px rgba(255,207,106,.2)}}
+.nbk .h em.bump{animation:nbb .7s ease-out}
+@keyframes nbb{0%{transform:scale(1.5);color:#fff;text-shadow:0 0 12px rgba(255,207,106,.9)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.b .cur{animation:none}.nbk,.nbk .h em.bump{animation:none}}
