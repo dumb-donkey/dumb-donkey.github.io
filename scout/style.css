@@ -84,10 +84,7 @@ body.typing .dock{display:none}
 .dock button.ai{border-color:rgba(185,168,255,.6);background:rgba(185,168,255,.1);color:#e0d6ff}
 .aiscreen{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .aiscreen>*:not(.trails){position:relative;z-index:1}
-.aiscreen .trails{position:absolute;left:0;top:0;z-index:0;pointer-events:none;filter:drop-shadow(0 0 5px currentColor);overflow:hidden}
 @keyframes aitr{from{stroke-dashoffset:var(--a)}to{stroke-dashoffset:var(--b)}}
-.aiscreen.kb .trails path{animation-play-state:paused!important}
-@media (prefers-reduced-motion:reduce){.aiscreen .trails{display:none}}
 .aiav{width:34px;height:34px;border-radius:10px;border:1px solid rgba(185,168,255,.7);display:grid;place-items:center;color:#e0d6ff;background:rgba(185,168,255,.14);flex:none}.aiav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .aichat{flex:1;min-height:0;overflow-y:auto;padding:10px 14px 6px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
 .b{max-width:88%;padding:10px 12px;border-radius:12px;font:500 14px/1.4 'CP';border:1px solid rgba(20,211,192,.25);background:rgba(10,18,25,.74);color:#dbe5ee;word-break:break-word}
@@ -101,3 +98,20 @@ body.typing .dock{display:none}
 .inp .r{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;border:1px solid rgba(185,168,255,.6);color:#e0d6ff;background:rgba(185,168,255,.14)}.inp .r.on{background:rgba(185,168,255,.4)}.inp .r svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .inp .r.s{border-color:#14d3c0;color:#7dffe0;background:rgba(20,211,192,.14)}
 .priv{margin:0 14px calc(10px + env(safe-area-inset-bottom));text-align:center;font:500 10px/1.4 'CP';letter-spacing:.04em;color:#6b7783;flex:none}
+
+/* Moving backgrounds (0.3.0): one quiet layer behind the app. Each screen has its own style. */
+#app{position:relative;z-index:1}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#bg .trails{position:absolute;left:0;top:0;filter:drop-shadow(0 0 5px currentColor)}
+.flowbox{position:absolute;left:0;width:44px;overflow:hidden}
+.fd{position:absolute;left:19px;top:0;width:5px;height:5px;border-radius:50%;background:#7dffe0;box-shadow:0 0 8px 2px rgba(20,211,192,.7);animation:fl 9s linear infinite}
+@keyframes fl{from{transform:translateY(var(--h,600px));opacity:0}8%{opacity:1}92%{opacity:1}to{transform:translateY(-20px);opacity:0}}
+.glow{position:absolute;left:50%;top:44%;width:340px;height:340px;margin:-170px;border-radius:50%;background:radial-gradient(circle,rgba(20,211,192,.28),transparent 66%);animation:gl 5s ease-in-out infinite}
+@keyframes gl{0%,100%{transform:scale(.8);opacity:.5}50%{transform:scale(1.15);opacity:1}}
+.gridp{position:absolute;inset:0;background-image:linear-gradient(rgba(20,211,192,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(20,211,192,.09) 1px,transparent 1px);background-size:26px 26px;animation:gp 5s ease-in-out infinite}
+@keyframes gp{0%,100%{opacity:0}50%{opacity:1}}
+.scan .frame{overflow:hidden}
+.sweep{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#2de6d2,transparent);box-shadow:0 0 14px 3px rgba(45,230,210,.7);animation:sw 3.2s ease-in-out infinite alternate}
+@keyframes sw{from{top:4%}to{top:94%}}
+body.kb #bg *,body.kb .sweep{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){#bg{display:none}.sweep{animation:none;top:50%}}

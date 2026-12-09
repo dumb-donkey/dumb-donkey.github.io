@@ -71,12 +71,12 @@
     api: 'OpenAI sent back an error' + (e && e.msg ? ': ' + e.msg : '') + '.'
   })[e && e.kind] || 'Something went wrong. Try again.';
   // the slow light trails behind the chat: thin lines gliding along the grid, turning at right angles
-  function trails(W, H) {
+  function trails(W, H, variant) {
     const G = 26, cols = Math.max(6, Math.floor(W / G)), rows = Math.max(10, Math.floor(H / G));
     const cfg = [['L', 11, '#14d3c0', 22, 0], ['R', 23, '#b9a8ff', 28, -9], ['B', 37, '#ffcf6a', 25, -15], ['L', 51, '#14d3c0', 19, -4], ['R', 67, '#b9a8ff', 24, -12]];
     let svg = '<svg class="trails" aria-hidden="true" width="' + W + '" height="' + H + '">';
     cfg.forEach(([side, seed, color, dur, begin]) => {
-      let s = seed; const r = (n) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % n; };
+      let s = seed + (variant || 0) * 29; const r = (n) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % n; };
       let x, y, dir;
       if (side === 'L') { x = 0; y = (2 + r(rows - 4)) * G; dir = 0; } else if (side === 'R') { x = cols * G; y = (2 + r(rows - 4)) * G; dir = 2; } else { x = (2 + r(cols - 4)) * G; y = rows * G; dir = 3; }
       let d = 'M' + (x + 0.5) + ' ' + (y + 0.5);

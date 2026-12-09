@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.2.2';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.3.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -74,7 +74,19 @@
       '<div class="scroll">' + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
       `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SEND TODAY'S NOTES</button>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
   }
-  function render() {
+  // the moving background: one layer behind the app, a different style per screen
+  let bgKey = '';
+  function bgUpdate() {
+    let host = $('#bg'); if (!host) { host = document.createElement('div'); host.id = 'bg'; host.setAttribute('aria-hidden', 'true'); document.body.insertBefore(host, document.body.firstChild); }
+    let style = !prefs.onboarded ? 'glow' : screen === 'list' ? 'trails1' : screen === 'ai' ? 'trails2' : screen === 'bench' ? 'flow' : '';
+    if (prefs.bg === false || !window.SCOUTBG) style = '';
+    const tl = style === 'flow' ? $('#tl') : null, r = tl ? tl.getBoundingClientRect() : null;
+    const key = style + (r ? Math.round(r.top) + 'x' + Math.round(r.height) : '');
+    if (key === bgKey) return; bgKey = key;
+    host.innerHTML = style ? window.SCOUTBG.html(style, { W: Math.min(window.innerWidth || 412, 560), H: window.innerHeight || 860, tl: r }) : '';
+  }
+  function render() { renderInner(); bgUpdate(); }
+  function renderInner() {
     if (!prefs.onboarded) { app.innerHTML = onboard(); return; }
     if (screen === 'list') { app.innerHTML = listView(); return; }
     if (screen === 'ai') { if ($('.aiscreen')) aiPaint(); else { app.innerHTML = aiView(); aiPaint(); } return; }
@@ -179,8 +191,7 @@
   const aiText = (x) => esc(x).replace(/\n/g, '<br>');
   function aiView() {
     const t = byN(cur); if (!t) return listView();
-    const W = Math.min(window.innerWidth || 412, 560), H = window.innerHeight || 860;
-    return '<div class="aiscreen">' + AI.trails(W, H) +
+    return '<div class="aiscreen">' +
       head('', false, '<button class="ib" data-act="aiback" aria-label="Back">' + IC.back + '</button><div class="aiav">' + IC.robot + '</div><div class="wm" style="font-size:15px;letter-spacing:.16em">A.I.<small>' + esc(t.n) + (t.f ? ' · ' + esc(String(t.f).toUpperCase()) : '') + '</small></div>') +
       '<div class="aichat" id="aichat"></div>' +
       '<div class="inp"><input id="aix" type="text" enterkeyhint="send" autocomplete="off" placeholder="Talk to A.I." maxlength="1200"><button class="r" data-act="aimic" id="aimic" aria-label="Talk">' + IC.voice + '</button><button class="r s" data-act="aisend" aria-label="Send">' + IC.send + '</button></div>' +
@@ -222,7 +233,7 @@
   // ---------- scan ----------
   let stream = null, scanOn = false, col = null;
   async function startScan() {
-    col = C.collector(); const wrap = document.createElement('div'); wrap.className = 'scan'; wrap.innerHTML = '<video playsinline muted></video><div class="frame"></div><div class="msg" id="scmsg">Point at the code on your PC screen</div><button class="ib x" data-act="scanx" aria-label="Close">' + IC.x + '</button>'; document.body.appendChild(wrap);
+    col = C.collector(); const wrap = document.createElement('div'); wrap.className = 'scan'; wrap.innerHTML = '<video playsinline muted></video><div class="frame"><div class="sweep"></div></div><div class="msg" id="scmsg">Point at the code on your PC screen</div><button class="ib x" data-act="scanx" aria-label="Close">' + IC.x + '</button>'; document.body.appendChild(wrap);
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }); } catch (e) { stopScan(); toast('Scout needs the camera to scan. Allow it in your browser settings.'); return; }
     const v = $('.scan video'); v.srcObject = stream; await v.play().catch(() => {}); scanOn = true; const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }); let last = '';
     const tick = async () => {
@@ -276,6 +287,7 @@
     const s = sheet(`<h3>Scout</h3><div class="sub">Version ${VERSION}. Everything is stored on this phone only.</div>
       <label class="lab" for="myem">MY EMAIL (only used if your phone cannot open the share menu)</label><input id="myem" class="txt" type="email" inputmode="email" autocomplete="email" placeholder="you@company.com" value="${esc(prefs.email)}">
       ${lastPhoto ? `<div class="sub" style="margin:4px 0 0">Last photo: ${Math.round(lastPhoto.from / 1024)} KB, shrunk to ${lastPhoto.w}×${lastPhoto.h}. Read ${(lastPhoto.read / 1000).toFixed(1)}s, open ${(lastPhoto.decode / 1000).toFixed(1)}s, shrink ${(lastPhoto.encode / 1000).toFixed(1)}s, save ${((lastPhoto.save || 0) / 1000).toFixed(1)}s. Total ${((lastPhoto.total || 0) / 1000).toFixed(1)}s (not counting the camera).</div>` : ''}
+      <label class="sw"><span>Moving backgrounds (slow light trails and glows behind the screens)</span><input type="checkbox" id="mybg" ${prefs.bg === false ? '' : 'checked'}></label>
       <label class="sw"><span>Include contact numbers in the end-of-day email</span><input type="checkbox" id="mynum" ${prefs.withNumbers ? 'checked' : ''}></label>
       ${deferredInstall ? '<div style="height:10px"></div><button class="btn g" data-act="install">INSTALL SCOUT</button>' : ''}
       <label class="lab" for="aikey">A.I. (OPTIONAL): YOUR OWN OPENAI KEY</label><input id="aikey" class="txt" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…" value="${esc((prefs.ai && prefs.ai.key) || '')}"><label class="lab" for="aimodel">MODEL</label><input id="aimodel" class="txt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${AI.DEFAULT_MODEL}" value="${esc((prefs.ai && prefs.ai.model) || '')}"><button class="btn g" data-act="aitest" style="margin-top:8px;height:40px;font-size:11px">TEST MY KEY</button><div class="sub" id="aitestres" style="margin:6px 0 0"></div><div class="sub" style="margin:6px 0 0">The key stays on this phone and is never sent anywhere except to OpenAI when you chat. Leave it empty to turn A.I. off.</div>
@@ -297,7 +309,7 @@
       case 'scan': startScan(); break;
       case 'scanx': stopScan(); break;
       case 'gear': settings(); break;
-      case 'savesettings': prefs.email = ($('#myem') || {}).value || ''; prefs.withNumbers = !!($('#mynum') || {}).checked; { const k = (($('#aikey') || {}).value || '').trim(), m = (($('#aimodel') || {}).value || '').trim(); prefs.ai = k ? { key: k, model: m } : null; } await saveMeta(); closeSheet(); break;
+      case 'savesettings': prefs.email = ($('#myem') || {}).value || ''; prefs.withNumbers = !!($('#mynum') || {}).checked; prefs.bg = !!($('#mybg') || {}).checked; bgUpdate(); { const k = (($('#aikey') || {}).value || '').trim(), m = (($('#aimodel') || {}).value || '').trim(); prefs.ai = k ? { key: k, model: m } : null; } await saveMeta(); closeSheet(); break;
       case 'upd': { toast('Updating Scout…'); try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (err) { /* reload anyway */ } location.reload(); break; }
       case 'tour': closeSheet(); prefs.onboarded = false; obI = 0; render(); break;
       case 'wipe': if (confirm('Erase all tickets, notes and photos on this phone?')) { await Promise.all([DB.clear('tickets'), DB.clear('photos'), DB.clear('meta')]); tickets = []; sync = null; prefs = { email: '', withNumbers: false, onboarded: false }; urls.clear(); closeSheet(); screen = 'list'; obI = 0; render(); } break;
@@ -330,9 +342,9 @@
       case 'aicopy': { const m = t && t.chat && t.chat[+b.dataset.i]; if (m) { let x = m.x; const q = /"([^"]{8,})"/.exec(x); if (q) x = q[1]; try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into the ticket.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } } break; }
     }
   });
-  document.addEventListener('focusin', (e) => { const sc = $('.aiscreen'); if (sc && e.target.id === 'aix') sc.classList.add('kb');
+  document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input,textarea')) document.body.classList.add('kb');
    if (e.target.matches && e.target.matches('input,textarea') && $('.dock')) document.body.classList.add('typing'); });
-  document.addEventListener('focusout', () => { const sc = $('.aiscreen'); if (sc) sc.classList.remove('kb');
+  document.addEventListener('focusout', () => { setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('kb'); }, 60);
    setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('typing'); }, 60); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'aix') { e.preventDefault(); if (aiBusy) { toast('One second, A.I. is still answering.'); return; } const v = e.target.value; e.target.value = ''; aiSend(v); return; } if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('change', async (e) => { const c = e.target.closest && e.target.closest('[data-cap]'); if (!c) return; const t = byN(cur), en = t && t.entries.find((x) => x.id === c.dataset.cap); if (en) { en.cap = c.value.trim(); await saveT(t); } });
