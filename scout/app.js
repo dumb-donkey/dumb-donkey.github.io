@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.5.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.5.1';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -121,6 +121,8 @@
     if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
     if (e.k === 'photo' && e.pending) return `<div class="hud ev" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="saving"><i></i>Saving photo…</div></div>`;
     if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="pw"><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><button type="button" class="mkb" data-act="mark" data-id="${e.id}" aria-label="Mark up this photo">${IC.pen} MARK UP</button>${e.ph0 ? '<span class="mkd">MARKED</span>' : ''}</div><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act">' + (e.ph0 ? '<button data-act="unmark" data-id="' + e.id + '">ORIGINAL</button>' : '') + '<button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
+    if (e.k === 'check') { const its = e.items || [], dn = its.filter((i) => i.d).length;
+      return `<div class="hud ev chk${open ? ' open' : ''}" style="--k:#ffcf6a" data-ev="${e.id}"><div class="t">CHECKLIST<i>· ${esc(e.x)}</i><em>${dn}/${its.length}</em></div><div class="cl">${its.map((i, n) => `<button type="button" class="ci${i.d ? ' on' : ''}" data-act="tick" data-id="${e.id}" data-i="${n}"><span class="bx"></span><span>${esc(i.x)}</span></button>`).join('')}</div>${open ? `<div class="act"><button data-act="savelist" data-id="${e.id}" class="ai">SAVE AS MY LIST</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`; }
     const label = (e.ai ? 'A.I. NOTE' : e.k === 'voice' ? 'VOICE' : 'TYPED') + (e.cleaned ? ' <i>· cleaned</i>' : '');
     const menu2 = `<div class="act"><button data-act="clean" data-id="${e.id}" class="ai">${e.busy ? 'CLEANING…' : 'CLEAN UP'}</button>${e.orig != null ? `<button data-act="unclean" data-id="${e.id}">ORIGINAL</button>` : ''}<button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     return `<div class="hud ev${open ? ' open' : ''}${e.busy ? ' busyn' : ''}" style="--k:${e.ai ? '#b9a8ff' : KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu2 : ''}`}</div>`;
@@ -206,7 +208,7 @@
       : '<div class="b sc"><small>A.I.</small>Hey! I\'m here for ' + esc(t.n) + '. Tell me what\'s going on and I\'ll help.</div>';
     box.innerHTML = hello + chat.map((m, i) => m.r === 'u'
       ? '<div class="b me"><small>YOU</small>' + aiText(m.x) + '</div>'
-      : '<div class="b sc' + (m.err ? ' er' : '') + '"><small>A.I.</small>' + aiText(m.x) + (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : (d.k === 'final' ? ' <button data-act="aicopy" data-i="' + i + '" data-j="' + j + '">COPY</button>' : '') + ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x || (m.did && m.did.length) ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>') + '</div>').join('') +
+      : '<div class="b sc' + (m.err ? ' er' : '') + '"><small>A.I.</small>' + aiText(m.x) + (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : d.k === 'check' ? 'Put a checklist on the timeline' : d.k === 'tick' ? 'Ticked' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : (d.k === 'final' ? ' <button data-act="aicopy" data-i="' + i + '" data-j="' + j + '">COPY</button>' : '') + ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x || (m.did && m.did.length) ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>') + '</div>').join('') +
       (aiBusy ? '<div class="b sc"><small>A.I.</small><span class="dots"><i></i><i></i><i></i></span></div>' : '');
     box.scrollTop = box.scrollHeight;
   }
@@ -215,11 +217,13 @@
     if (!aiGate({ type: 'chat', text })) return;
     t.chat = t.chat || []; t.chat.push({ r: 'u', x: text, at: Date.now() }); aiBusy = true; await saveT(t); aiPaint();
     try {
-      const out = await AI.askFull({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, chat: t.chat }), did = [];
+      const out = await AI.askFull({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, chat: t.chat, lists: prefs.lists || [] }), did = [];
       for (const c of out.calls) {
-        const x = String((c.args && (c.args.text || c.args.name)) || '').trim(); if (!x) continue;
+        const x = String((c.args && (c.args.text || c.args.name)) || '').trim(); if (!x && !/^(make_checklist|tick_items)$/.test(c.name)) continue;
         if (c.name === 'add_note') { const e = { id: rid(), t: Date.now(), k: 'type', x, ai: true }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'note', id: e.id, x }); }
         else if (c.name === 'add_step') { const e = { id: rid(), t: Date.now(), k: 'step', x: x.slice(0, 30) }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'step', id: e.id, x: e.x }); }
+        else if (c.name === 'make_checklist') { const its = (c.args.items || []).map((q) => String(q).trim()).filter(Boolean).slice(0, 12); const ttl = String(c.args.title || 'Checklist').trim().slice(0, 40); if (!its.length) continue; const e = { id: rid(), t: Date.now(), k: 'check', x: ttl, items: its.map((q) => ({ x: q, d: false })) }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'check', id: e.id, x: ttl + ' (' + its.length + ' items)' }); }
+        else if (c.name === 'tick_items') { const ck = (t.entries || []).filter((x) => x.k === 'check').pop(); if (!ck) continue; const hit = []; (c.args.items || []).forEach((q) => { const k = String(q).trim().toLowerCase(), n = /^\d+$/.test(k) ? +k - 1 : -1; (ck.items || []).forEach((it, i) => { if (!it.d && (i === n || (n < 0 && k.length > 2 && it.x.toLowerCase().includes(k)))) { it.d = true; hit.push(i); } }); }); if (hit.length) did.push({ k: 'tick', id: ck.id, idx: hit, x: hit.map((i) => ck.items[i].x).join(', ') }); }
         else if (c.name === 'set_final_note') { did.push({ k: 'final', prev: t.final || null, x }); t.final = { x, at: Date.now() }; }
       }
       t.chat.push({ r: 'a', x: out.text || (did.length ? 'Got it.' : ''), did, at: Date.now() });
@@ -353,6 +357,7 @@
       <label class="sw"><span>Moving backgrounds (slow light trails and glows behind the screens)</span><input type="checkbox" id="mybg" ${prefs.bg === false ? '' : 'checked'}></label>
       <label class="sw"><span>Include contact numbers in the end-of-day email</span><input type="checkbox" id="mynum" ${prefs.withNumbers ? 'checked' : ''}></label>
       ${deferredInstall ? '<div style="height:10px"></div><button class="btn g" data-act="install">INSTALL SCOUT</button>' : ''}
+      ${(prefs.lists || []).length ? '<label class="lab">MY CHECKLISTS</label>' + prefs.lists.map((l, i) => '<div class="sw"><span><b>' + esc(l.name) + '</b><br>' + esc(l.items.join(', ')) + '</span><button type="button" class="btn dg" style="width:auto;height:34px;padding:0 12px;font-size:10px" data-act="dellist" data-i="' + i + '">DELETE</button></div>').join('') : ''}
       <label class="lab" for="aikey">A.I. (OPTIONAL): YOUR OWN OPENAI KEY</label><input id="aikey" class="txt" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…" value="${esc((prefs.ai && prefs.ai.key) || '')}"><label class="lab" for="aimodel">MODEL</label><input id="aimodel" class="txt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${AI.DEFAULT_MODEL}" value="${esc((prefs.ai && prefs.ai.model) || '')}"><button class="btn g" data-act="aitest" style="margin-top:8px;height:40px;font-size:11px">TEST MY KEY</button><div class="sub" id="aitestres" style="margin:6px 0 0"></div><div class="sub" style="margin:6px 0 0">The key stays on this phone and is never sent anywhere except to OpenAI when you chat. Leave it empty to turn A.I. off.</div>
       <div style="height:10px"></div><button class="btn g" data-act="upd">UPDATE SCOUT NOW</button><div style="height:8px"></div><button class="btn g" data-act="tour">SHOW THE TOUR AGAIN</button><div style="height:8px"></div><button class="btn dg" data-act="wipe">ERASE EVERYTHING ON THIS PHONE</button><div style="height:8px"></div><button class="btn fill" data-act="savesettings">DONE</button>`);
     return s;
@@ -400,9 +405,12 @@
       case 'aisend': { const x = $('#aix'); const v = x ? x.value : ''; if (aiBusy) { toast('One second, A.I. is still answering.'); break; } if (x) x.value = ''; aiSend(v); break; }
       case 'aimic': aiMic(); break;
       case 'mark': openMark(b.dataset.id); break;
+      case 'tick': { const ck = t && (t.entries || []).find((x) => x.id === b.dataset.id), it = ck && ck.items[+b.dataset.i]; if (it) { it.d = !it.d; await saveT(t); render(); } break; }
+      case 'savelist': { const ck = t && (t.entries || []).find((x) => x.id === b.dataset.id); if (!ck) break; prefs.lists = (prefs.lists || []).filter((l) => l.name.toLowerCase() !== ck.x.toLowerCase()); prefs.lists.push({ name: ck.x, items: ck.items.map((i) => i.x) }); prefs.lists = prefs.lists.slice(-12); await saveMeta(); toast('Saved. Ask A.I. for "' + ck.x + '" any time.'); break; }
+      case 'dellist': { prefs.lists = (prefs.lists || []).filter((l, i) => i !== +b.dataset.i); await saveMeta(); closeSheet(); settings(); break; }
       case 'unmark': unmark(b.dataset.id); break;
       case 'aifinal': aiSend('Write the final note for this ticket from the timeline.'); break;
-      case 'aiundo': { const m = t && t.chat && t.chat[+b.dataset.i], d = m && m.did && m.did[+b.dataset.j]; if (!d || d.undone) break; if (d.k === 'final') t.final = d.prev || null; else t.entries = (t.entries || []).filter((x) => x.id !== d.id); d.undone = true; await saveT(t); aiPaint(); break; }
+      case 'aiundo': { const m = t && t.chat && t.chat[+b.dataset.i], d = m && m.did && m.did[+b.dataset.j]; if (!d || d.undone) break; if (d.k === 'final') t.final = d.prev || null; else if (d.k === 'tick') { const ck = (t.entries || []).find((x) => x.id === d.id); if (ck) (d.idx || []).forEach((i) => { if (ck.items[i]) ck.items[i].d = false; }); } else t.entries = (t.entries || []).filter((x) => x.id !== d.id); d.undone = true; await saveT(t); aiPaint(); break; }
       case 'clean': cleanNote(b.dataset.id); break;
       case 'unclean': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en && en.orig != null) { en.x = en.orig; delete en.orig; delete en.cleaned; await saveT(t); render(); } break; }
       case 'aikey': settings(); break;

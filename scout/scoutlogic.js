@@ -38,7 +38,8 @@
     if (t.final && t.final.x) return String(t.final.x).trim(); // the polished note from A.I. (the tech's own words stay in the timeline)
     (t.entries || []).slice().sort((a, b) => a.t - b.t).forEach((e) => {
       const tm = fmt(e.t);
-      if (e.k === 'step') L.push(e.x + ' ' + tm + (e.x === 'Arrived' && t.w ? ' (' + t.w + ')' : '') + '.');
+      if (e.k === 'check') L.push('Checklist ' + e.x + ': ' + (e.items || []).map((i) => (i.d ? '✓ ' : '✗ ') + i.x).join(', '));
+      else if (e.k === 'step') L.push(e.x + ' ' + tm + (e.x === 'Arrived' && t.w ? ' (' + t.w + ')' : '') + '.');
       else if (e.k === 'photo') L.push('Photo' + (e.cap ? ': ' + e.cap : ''));
       else if (e.x) L.push(e.x.trim());
     });

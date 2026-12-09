@@ -11,6 +11,7 @@
     'WRITING TO THE TIMELINE: when the tech tells you to add, log, note or write something ("add I added extra ram to speed the pc up"), call add_note with a clean, professional, past-tense version of ONLY what they just said: fix grammar, spelling and punctuation, keep every fact, keep it short. Do NOT repeat things already in the timeline. Do not answer it like a question. After a tool call, add one short friendly line (for example: Got it, that is on your timeline).',
     'When the tech says they arrived, found the problem, fixed it, tested or left, call add_step with that step name (Arrived, Found it, Fixed it, Tested, Left) or a short name of their own.',
     'FINAL NOTE: when asked for the final note, a write-up, or a note for the ticket, call set_final_note with ONE polished note built ONLY from the timeline: past tense, factual, 1 to 4 sentences, ready to paste into Freshservice. Then say it is saved.',
+    'CHECKLISTS: when the tech asks for a checklist for a repeat job (for example a laptop swap), call make_checklist. If their saved checklist list below has one with that name, use EXACTLY its items; otherwise write a sensible one of 4 to 10 short items. When they say they finished some items ("did 1 and 2", "swapped the dock"), call tick_items with the item numbers or words.',
     'You can see the timeline below. Use it when asked what was done. If something is not in it, say you do not know. Never invent facts, names, numbers or parts.',
     'For troubleshooting questions ("laptop is hot, what do I check?") answer like an experienced IT tech with practical steps.',
     'Keep any bracketed markers like [N1], [P1] or [E1] exactly as written. You cannot delete anything and you cannot change Freshservice. If the tech shares patient or personal information, remind them kindly not to.'
@@ -18,6 +19,8 @@
   const TOOLS = [
     { type: 'function', function: { name: 'add_note', description: 'Add a clean note to the ticket timeline.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'The cleaned-up note, past tense.' } }, required: ['text'] } } },
     { type: 'function', function: { name: 'add_step', description: 'Stamp a step on the timeline with the current time.', parameters: { type: 'object', properties: { name: { type: 'string', description: 'Arrived, Found it, Fixed it, Tested, Left, or a short custom step.' } }, required: ['name'] } } },
+    { type: 'function', function: { name: 'make_checklist', description: 'Put a tickable checklist on the ticket timeline.', parameters: { type: 'object', properties: { title: { type: 'string', description: 'Short title, like Laptop swap.' }, items: { type: 'array', items: { type: 'string' }, description: '4 to 10 short steps, in order.' } }, required: ['title', 'items'] } } },
+    { type: 'function', function: { name: 'tick_items', description: 'Tick off items on the newest checklist.', parameters: { type: 'object', properties: { items: { type: 'array', items: { type: 'string' }, description: 'Item numbers (1-based) or words from the item.' } }, required: ['items'] } } },
     { type: 'function', function: { name: 'set_final_note', description: 'Save the polished final note for this ticket (used in the end-of-day email).', parameters: { type: 'object', properties: { text: { type: 'string', description: 'The final note.' } }, required: ['text'] } } }
   ];
   const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -49,14 +52,16 @@
     if (ev.length) L.push('Timeline so far:'); else L.push('Timeline so far: empty');
     ev.forEach((e) => {
       if (e.k === 'step') L.push('- ' + clock(e.t) + ' step: ' + e.x);
+      else if (e.k === 'check') L.push('- ' + clock(e.t) + ' checklist "' + tk.red(e.x) + '": ' + (e.items || []).map((i, n) => (n + 1) + '. [' + (i.d ? 'x' : ' ') + '] ' + tk.red(i.x)).join('; '));
       else if (e.k === 'photo') L.push('- ' + clock(e.t) + ' photo' + (e.cap ? ': ' + tk.red(e.cap) : ''));
       else if (e.x) L.push('- ' + clock(e.t) + ' ' + (e.k === 'voice' ? 'voice note' : 'typed note') + ': ' + tk.red(e.x));
     });
     return L.join('\n');
   }
-  function messages(t, chat, tk) {
+  function messages(t, chat, tk, lists) {
     tk = tk || tokens(namesOf(t));
-    const out = [{ role: 'system', content: SYSTEM + '\n\nTICKET CONTEXT (names, e-mails and numbers are markers):\n' + context(t, tk) }];
+    const saved = (lists || []).length ? '\n\nTHE TECH\'S SAVED CHECKLISTS:\n' + lists.map((l) => '- ' + l.name + ': ' + l.items.join('; ')).join('\n') : '';
+    const out = [{ role: 'system', content: SYSTEM + saved + '\n\nTICKET CONTEXT (names, e-mails and numbers are markers):\n' + context(t, tk) }];
     (chat || []).filter((m) => !m.err).slice(-14).forEach((m) => out.push({ role: m.r === 'u' ? 'user' : 'assistant', content: tk.red(m.x) }));
     return out;
   }
@@ -73,7 +78,7 @@
   const modelOf = (o) => ((o.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL);
   // one turn of the chat. Returns { text, calls: [{ name, args }] } with the real details put back. Throws { kind, msg } on trouble.
   async function askFull(o) {
-    const tk = tokens(namesOf(o.ticket)), msg = await post(o, { model: modelOf(o), messages: messages(o.ticket, o.chat, tk), tools: TOOLS, tool_choice: 'auto', max_completion_tokens: 1500 });
+    const tk = tokens(namesOf(o.ticket)), msg = await post(o, { model: modelOf(o), messages: messages(o.ticket, o.chat, tk, o.lists), tools: TOOLS, tool_choice: 'auto', max_completion_tokens: 1500 });
     const calls = (msg.tool_calls || []).map((c) => { let a = {}; try { a = JSON.parse(c.function.arguments || '{}'); } catch (e) { /* bad json */ } Object.keys(a).forEach((k) => { if (typeof a[k] === 'string') a[k] = tk.res(a[k]).trim(); }); return { name: c.function && c.function.name, args: a }; }).filter((c) => c.name);
     const text = msg.content ? tk.res(String(msg.content)).trim() : '';
     if (!text && !calls.length) throw { kind: 'empty' };
