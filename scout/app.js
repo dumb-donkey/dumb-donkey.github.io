@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.7.3';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.7.4';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -669,6 +669,39 @@
       case 'aicopy': { const m = t && t.chat && t.chat[+b.dataset.i]; if (m) { let x = b.dataset.j != null && m.did && m.did[+b.dataset.j] ? m.did[+b.dataset.j].x : m.x; const q = /"([^"]{8,})"/.exec(x); if (q) x = q[1]; try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into the ticket.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } } break; }
     }
   });
+
+  // ---------- BACK / SWIPE-BACK: closes the top thing first, never the whole app (except from the home list) ----------
+  // While anything can be backed out of (a sheet, the scanner, the notebook, a ticket...), the browser history holds one extra step.
+  // The back gesture then lands on the step before it and Scout closes the top layer instead of leaving. On the home list there is no extra step, so back leaves as usual.
+  let bkGuard = false, bkIgnore = 0, bkT = 0;
+  const backable = () => !!($('.sheet') || $('.scan') || $('.mk') || nbOpen || screen === 'ai' || screen === 'bench' || (!prefs.onboarded && obI > 0));
+  async function goHome() { if (listening) await stopVoice(); composing = false; screen = 'list'; cur = null; render(); }
+  async function backTop() { // returns true if it closed or stepped back out of something
+    if ($('.sheet')) { closeSheet(); return true; }
+    if ($('.scan')) { stopScan(); stopTag(); return true; }
+    if ($('.mk')) { $('.mk').remove(); return true; }
+    if (nbOpen) { if (nbView === 'entry') { nbView = 'list'; nbSel = null; } else if (nbF || nbCreating || nbRenaming) { nbF = ''; nbCreating = false; nbRenaming = false; nbQ = ''; } else { nbClose(); return true; } nbRender(); return true; }
+    if (screen === 'ai') { if (aiRec) { try { aiRec.stop(); } catch (err) { /* stopped */ } } screen = 'bench'; render(); setTimeout(scrollEnd, 30); return true; }
+    if (screen === 'bench') { await goHome(); return true; }
+    if (!prefs.onboarded && obI > 0) { obI--; render(); return true; }
+    return false;
+  }
+  function syncGuard() {
+    clearTimeout(bkT); bkT = setTimeout(() => {
+      const need = backable();
+      if (need && !bkGuard) { try { history.pushState({ sg: 1 }, ''); bkGuard = true; } catch (e) { /* no history here */ } }
+      else if (!need && bkGuard) { bkGuard = false; bkIgnore++; history.back(); }
+    }, 0);
+  }
+  try { history.replaceState({ sg: 0 }, ''); } catch (e) { /* no history here */ }
+  window.addEventListener('popstate', async () => {
+    if (bkIgnore > 0) { bkIgnore--; return; }
+    if (!bkGuard) return;
+    bkGuard = false; await backTop(); syncGuard();
+  });
+  new MutationObserver(syncGuard).observe(document.body, { childList: true, subtree: true });
+  window.SCOUTBACK = { backTop, backable, guard: () => bkGuard };
+
   document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input,textarea')) document.body.classList.add('kb');
    if (e.target.matches && e.target.matches('input,textarea') && $('.dock')) document.body.classList.add('typing'); });
   document.addEventListener('focusout', () => { setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('kb'); }, 60);
