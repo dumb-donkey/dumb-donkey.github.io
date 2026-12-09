@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.3.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.4.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -69,7 +69,7 @@
   function listView() {
     const act = tickets.filter((t) => !t.done && !t.closed), cl = tickets.filter((t) => !t.done && t.closed), dn = tickets.filter((t) => t.done);
     const chip = sync ? 'SYNCED ' + L.clock(sync.at) + ' · ' + tickets.filter((t) => !t.practice).length : 'NOT SYNCED';
-    const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done)).length;
+    const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done || t.final)).length;
     return head(chip, !sync || L.stale(sync.at), null, '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>') +
       '<div class="scroll">' + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
       `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SEND TODAY'S NOTES</button>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
@@ -120,8 +120,9 @@
     if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
     if (e.k === 'photo' && e.pending) return `<div class="hud ev" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="saving"><i></i>Saving photo…</div></div>`;
     if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act"><button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
-    const label = e.k === 'voice' ? 'VOICE' : 'TYPED';
-    return `<div class="hud ev${open ? ' open' : ''}" style="--k:${KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu : ''}`}</div>`;
+    const label = (e.ai ? 'A.I. NOTE' : e.k === 'voice' ? 'VOICE' : 'TYPED') + (e.cleaned ? ' <i>· cleaned</i>' : '');
+    const menu2 = `<div class="act"><button data-act="clean" data-id="${e.id}" class="ai">${e.busy ? 'CLEANING…' : 'CLEAN UP'}</button>${e.orig != null ? `<button data-act="unclean" data-id="${e.id}">ORIGINAL</button>` : ''}<button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
+    return `<div class="hud ev${open ? ' open' : ''}${e.busy ? ' busyn' : ''}" style="--k:${e.ai ? '#b9a8ff' : KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu2 : ''}`}</div>`;
   }
   function benchView() {
     const t = byN(cur); if (!t) return listView();
@@ -186,13 +187,13 @@
 
 
   // ---------- A.I. (a chat inside each ticket, with the tech's own OpenAI key) ----------
-  let aiBusy = false, aiPending = '', aiRec = null;
+  let aiBusy = false, aiPending = null, aiRec = null;
   const aiHas = () => !!(prefs.ai && prefs.ai.key);
   const aiText = (x) => esc(x).replace(/\n/g, '<br>');
   function aiView() {
     const t = byN(cur); if (!t) return listView();
     return '<div class="aiscreen">' +
-      head('', false, '<button class="ib" data-act="aiback" aria-label="Back">' + IC.back + '</button><div class="aiav">' + IC.robot + '</div><div class="wm" style="font-size:15px;letter-spacing:.16em">A.I.<small>' + esc(t.n) + (t.f ? ' · ' + esc(String(t.f).toUpperCase()) : '') + '</small></div>') +
+      head('', false, '<button class="ib" data-act="aiback" aria-label="Back">' + IC.back + '</button><div class="aiav">' + IC.robot + '</div><div class="wm" style="font-size:15px;letter-spacing:.16em">A.I.<small>' + esc(t.n) + (t.f ? ' · ' + esc(String(t.f).toUpperCase()) : '') + '</small></div>', '<button type="button" class="chip fn" data-act="aifinal">FINAL NOTE</button>') +
       '<div class="aichat" id="aichat"></div>' +
       '<div class="inp"><input id="aix" type="text" enterkeyhint="send" autocomplete="off" placeholder="Talk to A.I." maxlength="1200"><button class="r" data-act="aimic" id="aimic" aria-label="Talk">' + IC.voice + '</button><button class="r s" data-act="aisend" aria-label="Send">' + IC.send + '</button></div>' +
       '<div class="priv">No patient info please. Only this ticket\'s notes are sent, with names and numbers removed.</div></div>';
@@ -204,18 +205,40 @@
       : '<div class="b sc"><small>A.I.</small>Hey! I\'m here for ' + esc(t.n) + '. Tell me what\'s going on and I\'ll help.</div>';
     box.innerHTML = hello + chat.map((m, i) => m.r === 'u'
       ? '<div class="b me"><small>YOU</small>' + aiText(m.x) + '</div>'
-      : '<div class="b sc' + (m.err ? ' er' : '') + '"><small>A.I.</small>' + aiText(m.x) + (m.err ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>') + '</div>').join('') +
+      : '<div class="b sc' + (m.err ? ' er' : '') + '"><small>A.I.</small>' + aiText(m.x) + (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>') + '</div>').join('') +
       (aiBusy ? '<div class="b sc"><small>A.I.</small><span class="dots"><i></i><i></i><i></i></span></div>' : '');
     box.scrollTop = box.scrollHeight;
   }
   async function aiSend(text) {
     const t = byN(cur); text = (text || '').trim(); if (!t || !text || aiBusy) return;
-    if (!aiHas()) { toast('Add your OpenAI key in Settings first.', 'SETTINGS', () => settings()); return; }
-    if (!prefs.aiok) { aiPending = text; sheet(`<h3>Before we chat</h3><div class="sub">A.I. sends this ticket's notes to OpenAI, using your own key, so it can answer. Names, e-mail addresses and phone numbers are removed first. Please do not type patient information.</div><button class="btn fill" data-act="aiok">I UNDERSTAND</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">NOT NOW</button>`); return; }
+    if (!aiGate({ type: 'chat', text })) return;
     t.chat = t.chat || []; t.chat.push({ r: 'u', x: text, at: Date.now() }); aiBusy = true; await saveT(t); aiPaint();
-    try { const out = await AI.ask({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, chat: t.chat }); t.chat.push({ r: 'a', x: out, at: Date.now() }); }
-    catch (e) { t.chat.push({ r: 'a', x: AI.explain(e), err: true, at: Date.now() }); }
+    try {
+      const out = await AI.askFull({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, chat: t.chat }), did = [];
+      for (const c of out.calls) {
+        const x = String((c.args && (c.args.text || c.args.name)) || '').trim(); if (!x) continue;
+        if (c.name === 'add_note') { const e = { id: rid(), t: Date.now(), k: 'type', x, ai: true }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'note', id: e.id, x }); }
+        else if (c.name === 'add_step') { const e = { id: rid(), t: Date.now(), k: 'step', x: x.slice(0, 30) }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'step', id: e.id, x: e.x }); }
+        else if (c.name === 'set_final_note') { did.push({ k: 'final', prev: t.final || null, x }); t.final = { x, at: Date.now() }; }
+      }
+      t.chat.push({ r: 'a', x: out.text || (did.length ? 'Done.' : ''), did, at: Date.now() });
+    } catch (e) { t.chat.push({ r: 'a', x: AI.explain(e), err: true, at: Date.now() }); }
     aiBusy = false; t.chat = t.chat.slice(-40); await saveT(t); if (screen === 'ai' && cur === t.n) aiPaint();
+  }
+  // asks once for permission to send the ticket's notes to OpenAI; then carries on with what the tech was doing
+  function aiGate(next) {
+    if (!aiHas()) { toast('Add your OpenAI key in Settings first.', 'SETTINGS', () => settings()); return false; }
+    if (!prefs.aiok) { aiPending = next; sheet(`<h3>Before we chat</h3><div class="sub">A.I. sends this ticket's notes to OpenAI, using your own key, so it can help. Names, e-mail addresses and phone numbers are swapped for markers first and put back when the answer comes home. Please do not type patient information.</div><button class="btn fill" data-act="aiok">I UNDERSTAND</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">NOT NOW</button>`); return false; }
+    return true;
+  }
+  // CLEAN UP: fix one note's grammar, keep the original one tap away
+  async function cleanNote(id) {
+    const t = byN(cur), e = t && (t.entries || []).find((x) => x.id === id); if (!e || e.busy) return;
+    if (!aiGate({ type: 'clean', id })) return;
+    e.busy = true; render();
+    try { const out = await AI.rewrite({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, text: e.x }); if (out && out !== e.x) { e.orig = e.orig || e.x; e.x = out; e.cleaned = true; } else toast('That one already looks good.'); }
+    catch (err) { toast(AI.explain(err)); }
+    delete e.busy; openEv = id; await saveT(t); render();
   }
   function aiMic() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $('#aimic'), x = $('#aix');
@@ -336,9 +359,13 @@
       case 'aiback': if (aiRec) { try { aiRec.stop(); } catch (err) { /* stopped */ } } screen = 'bench'; render(); setTimeout(scrollEnd, 30); break;
       case 'aisend': { const x = $('#aix'); const v = x ? x.value : ''; if (aiBusy) { toast('One second, A.I. is still answering.'); break; } if (x) x.value = ''; aiSend(v); break; }
       case 'aimic': aiMic(); break;
+      case 'aifinal': aiSend('Write the final note for this ticket from the timeline.'); break;
+      case 'aiundo': { const m = t && t.chat && t.chat[+b.dataset.i], d = m && m.did && m.did[+b.dataset.j]; if (!d || d.undone) break; if (d.k === 'final') t.final = d.prev || null; else t.entries = (t.entries || []).filter((x) => x.id !== d.id); d.undone = true; await saveT(t); aiPaint(); break; }
+      case 'clean': cleanNote(b.dataset.id); break;
+      case 'unclean': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en && en.orig != null) { en.x = en.orig; delete en.orig; delete en.cleaned; await saveT(t); render(); } break; }
       case 'aikey': settings(); break;
       case 'aitest': { const k = (($('#aikey') || {}).value || '').trim(), out = $('#aitestres'); if (!k) { if (out) out.textContent = 'Paste your key first.'; break; } if (out) out.textContent = 'Checking…'; const r = await AI.check(k); if (out) out.textContent = r === 'ok' ? 'Your key works.' : r === 'key' ? 'OpenAI did not accept this key.' : r === 'net' ? 'Could not reach OpenAI. Check your signal.' : 'OpenAI answered with an error.'; break; }
-      case 'aiok': { prefs.aiok = true; await saveMeta(); closeSheet(); const v = aiPending; aiPending = ''; if (v) aiSend(v); break; }
+      case 'aiok': { prefs.aiok = true; await saveMeta(); closeSheet(); const v = aiPending; aiPending = null; if (v && v.type === 'chat') aiSend(v.text); else if (v && v.type === 'clean') cleanNote(v.id); break; }
       case 'aicopy': { const m = t && t.chat && t.chat[+b.dataset.i]; if (m) { let x = m.x; const q = /"([^"]{8,})"/.exec(x); if (q) x = q[1]; try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into the ticket.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } } break; }
     }
   });

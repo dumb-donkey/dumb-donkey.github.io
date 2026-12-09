@@ -6,54 +6,88 @@
   const URL_ = 'https://api.openai.com/v1/chat/completions';
   const DEFAULT_MODEL = 'gpt-5.4-mini';
   const SYSTEM = [
-    'You are A.I., a friendly, quick helper inside Scout, a phone app that IT help-desk technicians use while fixing computers on site.',
-    'Keep replies SHORT (1 to 4 sentences) unless asked for more. Plain words, a little warmth, no lecture.',
-    'When asked to write a ticket note, write it in the past tense, 1 to 3 sentences, ready to paste into the ticket. Put the note itself in quotation marks.',
-    'Use only what is in the ticket context and what the tech says. If you do not know something, say so. Never invent facts, names or numbers.',
-    'You cannot change anything in Freshservice or in Scout. You can only talk. If asked to, say the tech can copy your answer.',
-    'Never ask for patient or personal information. If the tech shares some, remind them kindly not to.'
+    'You are A.I., the sidekick inside Scout, a phone app IT help-desk technicians use while fixing computers on site. You work INSIDE the app: you can add to the ticket timeline.',
+    'Be quick, friendly and a little playful, like a sharp coworker. Short replies (1 to 3 sentences) unless asked for more. Never lecture.',
+    'WRITING TO THE TIMELINE: when the tech tells you to add, log, note or write something ("add I added extra ram to speed the pc up"), call add_note with a clean, professional, past-tense version: fix grammar, spelling and punctuation, keep every fact, keep it short. Do not answer it like a question.',
+    'When the tech says they arrived, found the problem, fixed it, tested or left, call add_step with that step name (Arrived, Found it, Fixed it, Tested, Left) or a short name of their own.',
+    'FINAL NOTE: when asked for the final note, a write-up, or a note for the ticket, call set_final_note with ONE polished note built ONLY from the timeline: past tense, factual, 1 to 4 sentences, ready to paste into Freshservice. Then say it is saved.',
+    'You can see the timeline below. Use it when asked what was done. If something is not in it, say you do not know. Never invent facts, names, numbers or parts.',
+    'For troubleshooting questions ("laptop is hot, what do I check?") answer like an experienced IT tech with practical steps.',
+    'Keep any bracketed markers like [N1], [P1] or [E1] exactly as written. You cannot delete anything and you cannot change Freshservice. If the tech shares patient or personal information, remind them kindly not to.'
   ].join(' ');
+  const TOOLS = [
+    { type: 'function', function: { name: 'add_note', description: 'Add a clean note to the ticket timeline.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'The cleaned-up note, past tense.' } }, required: ['text'] } } },
+    { type: 'function', function: { name: 'add_step', description: 'Stamp a step on the timeline with the current time.', parameters: { type: 'object', properties: { name: { type: 'string', description: 'Arrived, Found it, Fixed it, Tested, Left, or a short custom step.' } }, required: ['name'] } } },
+    { type: 'function', function: { name: 'set_final_note', description: 'Save the polished final note for this ticket (used in the end-of-day email).', parameters: { type: 'object', properties: { text: { type: 'string', description: 'The final note.' } }, required: ['text'] } } }
+  ];
   const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  // names, e-mail addresses and phone numbers never leave the phone
-  function redact(text, names) {
-    let t = String(text == null ? '' : text);
-    t = t.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]');
-    t = t.replace(/\+?\d[\d\s().-]{7,}\d/g, '[phone]');
-    (names || []).filter((n) => n && n.length > 2).forEach((n) => { t = t.replace(new RegExp('\\b' + esc(n) + '\\b', 'gi'), 'the user'); });
-    return t;
+  // Names, e-mail addresses and phone numbers never leave the phone. Each one is swapped for a marker like [N1] before sending,
+  // and swapped back in whatever comes home, so a cleaned-up note still carries the real details.
+  function tokens(names) {
+    const map = {}, rev = {}, cnt = { N: 0, E: 0, P: 0 };
+    const put = (k, v) => { const key = k + ':' + v.toLowerCase(); if (!rev[key]) { rev[key] = '[' + k + (++cnt[k]) + ']'; map[rev[key]] = v; } return rev[key]; };
+    const ns = (names || []).filter((n) => n && n.length > 2);
+    return {
+      red(text) {
+        let t = String(text == null ? '' : text);
+        t = t.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, (m) => put('E', m));
+        t = t.replace(/\+?\d[\d\s().-]{7,}\d/g, (m) => put('P', m));
+        ns.forEach((n) => { t = t.replace(new RegExp('\\b' + esc(n) + '\\b', 'gi'), (m) => put('N', m)); });
+        return t;
+      },
+      res(text) { return String(text == null ? '' : text).replace(/\[[NEP]\d+\]/g, (m) => map[m] || m); }
+    };
   }
+  const redact = (text, names) => tokens(names).red(text);
   const namesOf = (t) => String((t && t.f) || '').split(/[\s,]+/).map((x) => x.replace(/\.$/, '')).filter((x) => x.length > 2);
-  function context(t) {
-    const nm = namesOf(t), clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), L = [];
-    L.push('Ticket ' + t.n + ': ' + redact(t.i || '', nm));
-    if (t.w) L.push('Location: ' + redact(t.w, nm));
+  function context(t, tk) {
+    tk = tk || tokens(namesOf(t));
+    const clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), L = [];
+    L.push('Ticket ' + t.n + ': ' + tk.red(t.i || ''));
+    if (t.w) L.push('Location: ' + tk.red(t.w));
     const ev = (t.entries || []).slice().sort((a, b) => a.t - b.t);
-    if (ev.length) L.push('Timeline so far:');
+    if (ev.length) L.push('Timeline so far:'); else L.push('Timeline so far: empty');
     ev.forEach((e) => {
       if (e.k === 'step') L.push('- ' + clock(e.t) + ' step: ' + e.x);
-      else if (e.k === 'photo') L.push('- ' + clock(e.t) + ' photo' + (e.cap ? ': ' + redact(e.cap, nm) : ''));
-      else if (e.x) L.push('- ' + clock(e.t) + ' ' + (e.k === 'voice' ? 'voice note' : 'typed note') + ': ' + redact(e.x, nm));
+      else if (e.k === 'photo') L.push('- ' + clock(e.t) + ' photo' + (e.cap ? ': ' + tk.red(e.cap) : ''));
+      else if (e.x) L.push('- ' + clock(e.t) + ' ' + (e.k === 'voice' ? 'voice note' : 'typed note') + ': ' + tk.red(e.x));
     });
     return L.join('\n');
   }
-  function messages(t, chat) {
-    const nm = namesOf(t), out = [{ role: 'system', content: SYSTEM + '\n\nTICKET CONTEXT (names removed):\n' + context(t) }];
-    (chat || []).filter((m) => !m.err).slice(-14).forEach((m) => out.push({ role: m.r === 'u' ? 'user' : 'assistant', content: redact(m.x, nm) }));
+  function messages(t, chat, tk) {
+    tk = tk || tokens(namesOf(t));
+    const out = [{ role: 'system', content: SYSTEM + '\n\nTICKET CONTEXT (names, e-mails and numbers are markers):\n' + context(t, tk) }];
+    (chat || []).filter((m) => !m.err).slice(-14).forEach((m) => out.push({ role: m.r === 'u' ? 'user' : 'assistant', content: tk.red(m.x) }));
     return out;
   }
-  // one question, one answer. Throws {kind, msg} on trouble.
-  async function ask(o) {
-    const model = (o.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL, ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
+  async function post(o, body) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
     let r;
-    try {
-      r = await (o.fetch || fetch)(URL_, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + o.key }, body: JSON.stringify({ model, messages: messages(o.ticket, o.chat), max_completion_tokens: 1500 }) });
-    } catch (e) { clearTimeout(timer); throw { kind: e && e.name === 'AbortError' ? 'slow' : 'net' }; }
+    try { r = await (o.fetch || fetch)(URL_, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + o.key }, body: JSON.stringify(body) }); }
+    catch (e) { clearTimeout(timer); throw { kind: e && e.name === 'AbortError' ? 'slow' : 'net' }; }
     clearTimeout(timer);
     let j = null; try { j = await r.json(); } catch (e) { /* not json */ }
     if (!r.ok) throw { kind: r.status === 401 ? 'key' : r.status === 429 ? 'limit' : r.status === 404 ? 'model' : 'api', msg: j && j.error && j.error.message ? String(j.error.message).slice(0, 140) : 'HTTP ' + r.status };
-    const txt = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-    if (!txt || !String(txt).trim()) throw { kind: 'empty' };
-    return String(txt).trim();
+    return j && j.choices && j.choices[0] && j.choices[0].message || {};
+  }
+  const modelOf = (o) => ((o.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL);
+  // one turn of the chat. Returns { text, calls: [{ name, args }] } with the real details put back. Throws { kind, msg } on trouble.
+  async function askFull(o) {
+    const tk = tokens(namesOf(o.ticket)), msg = await post(o, { model: modelOf(o), messages: messages(o.ticket, o.chat, tk), tools: TOOLS, tool_choice: 'auto', max_completion_tokens: 1500 });
+    const calls = (msg.tool_calls || []).map((c) => { let a = {}; try { a = JSON.parse(c.function.arguments || '{}'); } catch (e) { /* bad json */ } Object.keys(a).forEach((k) => { if (typeof a[k] === 'string') a[k] = tk.res(a[k]).trim(); }); return { name: c.function && c.function.name, args: a }; }).filter((c) => c.name);
+    const text = msg.content ? tk.res(String(msg.content)).trim() : '';
+    if (!text && !calls.length) throw { kind: 'empty' };
+    return { text, calls };
+  }
+  const ask = (o) => askFull(o).then((r) => r.text || (r.calls.length ? 'Done.' : ''));
+  // fix grammar, spelling and punctuation of ONE note; nothing else changes
+  async function rewrite(o) {
+    const tk = tokens(namesOf(o.ticket)), msg = await post(o, { model: modelOf(o), max_completion_tokens: 800, messages: [
+      { role: 'system', content: 'You fix grammar, spelling and punctuation in IT help-desk notes. Keep the meaning, every fact and the writer\'s plain voice. Write it as a clear professional note in the past tense, short. Do not add anything new. Keep markers like [N1] exactly. Return ONLY the corrected note, no quotes, no comments.' },
+      { role: 'user', content: tk.red(o.text) }] });
+    const out = tk.res(String(msg.content || '')).trim().replace(/^["“]|["”]$/g, '');
+    if (!out) throw { kind: 'empty' };
+    return out;
   }
   // a quick, free check that the key is accepted (listing models costs nothing)
   async function check(key, f) {
@@ -91,5 +125,5 @@
     });
     return svg + '</svg>';
   }
-  g.SCOUTAI = { ask, check, explain, redact, context, messages, trails, DEFAULT_MODEL, SYSTEM };
+  g.SCOUTAI = { ask, askFull, rewrite, check, explain, TOOLS, redact, context, messages, trails, DEFAULT_MODEL, SYSTEM };
 })(typeof self !== 'undefined' ? self : globalThis);

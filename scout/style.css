@@ -115,3 +115,11 @@ body.typing .dock{display:none}
 @keyframes sw{from{top:4%}to{top:94%}}
 body.kb #bg *,body.kb .sweep{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){#bg{display:none}.sweep{animation:none;top:50%}}
+
+/* A.I. 0.4.0: it works inside the timeline */
+.chip.fn{margin-left:auto;cursor:pointer;color:#e0d6ff;border-color:rgba(185,168,255,.6);background:rgba(185,168,255,.12);padding:8px 12px;font-size:10px}
+.did{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px dashed rgba(20,211,192,.45);background:rgba(20,211,192,.06);font:500 12.5px/1.4 'CP';color:#cfeee9}.did b{font-weight:500;color:#fff}
+.did.un{opacity:.55;border-color:#444}.did button{margin-left:6px;padding:3px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.25);color:#cfd8e1;font:700 10px 'CP';letter-spacing:.1em}
+.ev .t i{font-style:normal;color:#8b95a3;letter-spacing:.06em}
+.ev .act button.ai{border-color:rgba(185,168,255,.6);color:#e0d6ff}
+.ev.busyn{opacity:.6}

@@ -35,6 +35,7 @@
   // the text for one ticket, ready to paste into the Freshservice note
   function pasteBlock(t, o) {
     o = o || {}; const nm = photoNames(t), fmt = o.clock || clock, L = [];
+    if (t.final && t.final.x) return String(t.final.x).trim(); // the polished note from A.I. (the tech's own words stay in the timeline)
     (t.entries || []).slice().sort((a, b) => a.t - b.t).forEach((e) => {
       const tm = fmt(e.t);
       if (e.k === 'step') L.push(e.x + ' ' + tm + (e.x === 'Arrived' && t.w ? ' (' + t.w + ')' : '') + '.');
@@ -45,7 +46,7 @@
   }
   // the whole day: one email, one section per ticket, all in the same order
   function email(tickets, o) {
-    o = o || {}; const now = o.now || Date.now(), list = (tickets || []).filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done));
+    o = o || {}; const now = o.now || Date.now(), list = (tickets || []).filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done || t.final));
     const files = [], sep = '· '.repeat(10).trim(), day = dayLabel(now) + ' · ' + list.length + (list.length === 1 ? ' ticket' : ' tickets');
     const out = ['SCOUT NOTES', day, ''];
     list.forEach((t, k) => {
