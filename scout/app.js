@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.7.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.7.1';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -37,7 +37,7 @@
     const run = (store, mode, fn) => open().then((d) => new Promise((res, rej) => { const t = d.transaction(store, mode), rq = fn(t.objectStore(store)); t.oncomplete = () => res(rq ? rq.result : undefined); t.onerror = () => rej(t.error); }));
     return { get: (s, k) => run(s, 'readonly', (o) => o.get(k)), put: (s, v) => run(s, 'readwrite', (o) => o.put(v)), del: (s, k) => run(s, 'readwrite', (o) => o.delete(k)), all: (s) => run(s, 'readonly', (o) => o.getAll()), clear: (s) => run(s, 'readwrite', (o) => o.clear()) };
   })();
-  let nb = { entries: [] }, nbOpen = false, nbFull = false, nbView = 'list', nbSel = null, nbQ = '', nbF = '', nbEdit = null, nbRec = null;
+  let nb = { entries: [], folders: [] }, nbOpen = false, nbFull = false, nbView = 'list', nbSel = null, nbQ = '', nbF = '', nbEdit = null, nbRec = null, nbCreating = false, nbRenaming = false;
   let tickets = [], sync = null, prefs = { email: '', withNumbers: false, onboarded: false };
   let screen = 'list', cur = null, openEv = null, composing = false, listening = false, liveText = '', toastT = 0, deferredInstall = null;
   const urls = new Map(); // photo id -> picture address on this phone
@@ -48,6 +48,7 @@
     tickets = await DB.all('tickets'); tickets.forEach((t) => { t.entries = (t.entries || []).filter((e) => !(e.pending && !e.ph)); });
     const m = await DB.get('meta', 'sync'); sync = m ? m.v : null; const p = await DB.get('meta', 'prefs'); if (p) prefs = Object.assign(prefs, p.v);
     const n = await DB.get('meta', 'nb'); if (n && n.v && Array.isArray(n.v.entries)) nb = n.v;
+    if (nbMigrate()) await saveNb();
   }
 
   // ---------- small helpers ----------
@@ -241,14 +242,14 @@
     if (!aiGate({ type: 'chat', text })) return;
     t.chat = t.chat || []; t.chat.push({ r: 'u', x: text, at: Date.now() }); aiBusy = true; await saveT(t); aiPaint();
     try {
-      const out = await AI.askFull({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, chat: t.chat, lists: prefs.lists || [], nb: nbRelevant(text) }), did = [];
+      const out = await AI.askFull({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, chat: t.chat, lists: prefs.lists || [], nb: nbRelevant(text), nbFolders: nb.folders.map((f) => f.name) }), did = [];
       for (const c of out.calls) {
         const x = String((c.args && (c.args.text || c.args.name)) || '').trim(); if (!x && !/^(make_checklist|tick_items)$/.test(c.name)) continue;
         if (c.name === 'add_note') { const e = { id: rid(), t: Date.now(), k: 'type', x, ai: true }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'note', id: e.id, x }); }
         else if (c.name === 'add_step') { const e = { id: rid(), t: Date.now(), k: 'step', x: x.slice(0, 30) }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'step', id: e.id, x: e.x }); }
         else if (c.name === 'make_checklist') { const its = (c.args.items || []).map((q) => String(q).trim()).filter(Boolean).slice(0, 12); const ttl = String(c.args.title || 'Checklist').trim().slice(0, 40); if (!its.length) continue; const e = { id: rid(), t: Date.now(), k: 'check', x: ttl, items: its.map((q) => ({ x: q, d: false })) }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'check', id: e.id, x: ttl + ' (' + its.length + ' items)' }); }
         else if (c.name === 'tick_items') { const ck = (t.entries || []).filter((x) => x.k === 'check').pop(); if (!ck) continue; const hit = []; (c.args.items || []).forEach((q) => { const k = String(q).trim().toLowerCase(), n = /^\d+$/.test(k) ? +k - 1 : -1; (ck.items || []).forEach((it, i) => { if (!it.d && (i === n || (n < 0 && k.length > 2 && it.x.toLowerCase().includes(k)))) { it.d = true; hit.push(i); } }); }); if (hit.length) did.push({ k: 'tick', id: ck.id, idx: hit, x: hit.map((i) => ck.items[i].x).join(', ') }); }
-        else if (c.name === 'save_to_notebook') { const ti = String(c.args.title || '').trim().slice(0, 80), bx = String(c.args.text || '').trim(), fo = String(c.args.folder || '').trim().slice(0, 24); if (!ti && !bx) continue; const e = { id: rid(), t: ti || bx.split('\n')[0].slice(0, 40), x: bx, f: fo, ph: null, at: Date.now(), from: t.n }; nb.entries.push(e); await saveNb(); did.push({ k: 'nb', id: e.id, x: e.t + (fo ? ' (' + fo + ')' : '') }); }
+        else if (c.name === 'save_to_notebook') { const ti = String(c.args.title || '').trim().slice(0, 80), bx = String(c.args.text || '').trim(), fo = String(c.args.folder || '').trim().slice(0, 24); if (!ti && !bx) continue; const fd = nb.folders.find((f) => f.name.toLowerCase() === fo.toLowerCase()), e = { id: rid(), t: ti || bx.split('\n')[0].slice(0, 40), x: bx, fid: fd ? fd.id : '', ph: null, at: Date.now(), from: t.n }; nb.entries.push(e); await saveNb(); did.push({ k: 'nb', id: e.id, x: e.t + (fd ? ' (' + fd.name + ')' : ' (unfiled)') }); }
         else if (c.name === 'set_final_note') { did.push({ k: 'final', prev: t.final || null, x }); t.final = { x, at: Date.now() }; }
       }
       t.chat.push({ r: 'a', x: out.text || (did.length ? 'Got it.' : ''), did, at: Date.now() });
@@ -365,82 +366,122 @@
   }
 
 
-  // ---------- NOTEBOOK: folders and entries a tech keeps for good (commands, IPs, steps, photos) ----------
-  const NBC = ['#ffcf6a', '#2de6d2', '#ff8aa0', '#b9a8ff', '#7db8ff', '#9be07a'];
-  const nbColor = (n) => { let h = 0; for (const ch of String(n || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return NBC[h % NBC.length]; };
+  // ---------- NOTEBOOK: your own folders and entries, kept for good (commands, IPs, steps, photos) ----------
   const saveNb = () => DB.put('meta', { k: 'nb', v: nb });
-  const nbFolders = () => { const m = {}; nb.entries.forEach((e) => { const f = (e.f || '').trim(); if (f) m[f] = (m[f] || 0) + 1; }); return Object.keys(m).sort((a, b) => a.localeCompare(b)).map((n) => ({ n, c: m[n] })); };
+  const nbFolder = (id) => nb.folders.find((f) => f.id === id);
+  const nbFName = (id) => { const f = nbFolder(id); return f ? f.name : ''; };
+  const nbCount = (id) => nb.entries.filter((e) => (e.fid || '') === id).length;
+  const nbSorted = () => nb.folders.slice().sort((a, b) => a.name.localeCompare(b.name));
+  function nbMigrate() { // an older notebook kept folder names on the entries: make them real folders
+    let ch = false;
+    if (!Array.isArray(nb.folders)) { nb.folders = []; ch = true; const seen = {}; nb.entries.forEach((e) => { const n = String(e.f || '').trim(); if (n) { const k = n.toLowerCase(); if (!seen[k]) { seen[k] = { id: rid(), name: n.slice(0, 24) }; nb.folders.push(seen[k]); } e.fid = seen[k].id; } delete e.f; }); }
+    nb.entries.forEach((e) => { if (e.fid && !nbFolder(e.fid)) { e.fid = ''; ch = true; } });
+    return ch;
+  }
+  function nbMake(name) { const n = String(name || '').trim().slice(0, 24); if (!n) return null; let f = nb.folders.find((x) => x.name.toLowerCase() === n.toLowerCase()); if (!f) { f = { id: rid(), name: n }; nb.folders.push(f); } return f; }
   const canIns = () => (screen === 'bench' || screen === 'ai') && !!byN(cur);
   const isCode = (x) => /\n/.test(x || '') || /^(ipconfig|ping|nslookup|netsh|sudo|get-|set-|net |dsregcmd|gpupdate|reg |cmd|powershell|ssh |telnet|tracert|arp|route)/i.test((x || '').trim());
   async function nbUrls() { for (const e of nb.entries) if (e.ph && !urls.has(e.ph)) { const p = await DB.get('photos', e.ph); if (p) urls.set(e.ph, URL.createObjectURL(p.blob)); } }
   function nbCard() { // the permanent NOTEBOOK card at the top of the ticket list
-    const n = nb.entries.length, fo = nbFolders().length, rec = nb.entries.slice().sort((a, b) => b.at - a.at).slice(0, 2);
-    return `<button type="button" class="nbk" data-act="nbfull"><div class="h"><div class="ic">${IC.book}</div><b>NOTEBOOK</b><em>${n} ${n === 1 ? 'ENTRY' : 'ENTRIES'}</em></div>` +
-      (n ? `<div class="recent">${rec.map((e) => '<span>' + esc(e.t || 'Untitled') + '</span>').join('')}</div><div class="meta2"><span><b>${fo}</b> ${fo === 1 ? 'FOLDER' : 'FOLDERS'}</span><span>·</span><span>TAP TO OPEN</span></div>` : '<div class="recent"><span class="none">Save commands, IPs, steps and photos here. Tap to start.</span></div>') + '</button>';
+    const n = nb.entries.length, fo = nb.folders.length, rec = nb.entries.slice().sort((a, b) => b.at - a.at).slice(0, 2);
+    return `<button type="button" class="hud nbk" data-act="nbfull"><div class="h"><div class="ic">${IC.book}</div><b>NOTEBOOK</b><em>${String(n).padStart(2, '0')} ${n === 1 ? 'FILE' : 'FILES'}</em></div>` +
+      (n ? `<div class="recent">${rec.map((e) => '<span>' + esc(e.t || 'Untitled') + '</span>').join('')}</div><div class="meta2"><span><b>${fo}</b> ${fo === 1 ? 'FOLDER' : 'FOLDERS'}</span><span>·</span><span>TAP TO OPEN</span></div>` : `<div class="recent"><span class="none">${fo ? fo + (fo === 1 ? ' folder' : ' folders') + ', no files yet.' : 'Your own folders for fixes, commands, IPs and photos.'} Tap to open.</span></div>`) + '</button>';
   }
   function nbShow(full) {
-    nbOpen = true; nbFull = !!full; nbView = 'list'; nbSel = null; let o = $('#nbo'); if (!o) { o = document.createElement('div'); o.id = 'nbo'; document.body.appendChild(o); }
+    nbOpen = true; nbFull = !!full; nbView = 'list'; nbSel = null; nbF = ''; nbQ = ''; nbCreating = false; nbRenaming = false; let o = $('#nbo'); if (!o) { o = document.createElement('div'); o.id = 'nbo'; document.body.appendChild(o); }
     o.hidden = false; nbRender(); nbUrls().then(() => { if (nbOpen) nbRender(); });
   }
   function nbClose() { nbOpen = false; const o = $('#nbo'); if (o) { o.innerHTML = ''; o.hidden = true; } }
-  function nbMatches() { const q = nbQ.trim().toLowerCase(); return nb.entries.filter((e) => (!nbF || (e.f || '') === nbF) && (!q || ((e.t || '') + ' ' + (e.f || '') + ' ' + (e.x || '')).toLowerCase().includes(q))).sort((a, b) => b.at - a.at); }
-  function nbCardHTML(e) {
-    const ins = canIns(), col = nbColor(e.f || e.t), body = e.x ? (isCode(e.x) ? `<div class="code">${esc(e.x.split('\n').slice(0, 5).join('\n'))}</div>` : `<p>${esc(e.x)}</p>`) : '';
-    return `<div class="nbc" style="--c:${col}" data-act="nbentry" data-id="${e.id}"><div class="nt">${esc(e.t || 'Untitled')}</div>${e.f ? `<span class="tag">${esc(e.f.toUpperCase())}</span>` : ''}${body}${e.ph && urls.get(e.ph) ? `<img class="thumb" src="${urls.get(e.ph)}" alt="">` : ''}<div class="row"><button data-act="nbcopy" data-id="${e.id}">COPY</button>${ins ? `<button class="ins" data-act="nbins" data-id="${e.id}">INSERT INTO TICKET</button>` : ''}</div></div>`;
+  function nbMatches() { const q = nbQ.trim().toLowerCase(); return nb.entries.filter((e) => (!nbF || (e.fid || '') === nbF) && (!q || ((e.t || '') + ' ' + nbFName(e.fid) + ' ' + (e.x || '')).toLowerCase().includes(q))).sort((a, b) => b.at - a.at); }
+  function nbCardHTML(e, showFolder) {
+    const ins = canIns(), fn = nbFName(e.fid), body = e.x ? (isCode(e.x) ? `<div class="code">${esc(e.x.split('\n').slice(0, 5).join('\n'))}</div>` : `<p>${esc(e.x)}</p>`) : '';
+    return `<div class="hud nbc" data-act="nbentry" data-id="${e.id}"><div class="nt">${badge(e)}${esc(e.t || 'Untitled')}</div>${showFolder && fn ? `<span class="tag">${esc(fn.toUpperCase())}</span>` : ''}${body}${e.ph && urls.get(e.ph) ? `<img class="thumb" src="${urls.get(e.ph)}" alt="">` : ''}<div class="row"><button data-act="nbcopy" data-id="${e.id}">COPY</button>${ins ? `<button class="ins" data-act="nbins" data-id="${e.id}">INSERT INTO TICKET</button>` : ''}</div></div>`;
   }
-  function nbListInner() { const m = nbMatches(); return m.length ? m.map(nbCardHTML).join('') : `<div class="empty"><b>${nb.entries.length ? 'Nothing found' : 'Your notebook is empty'}</b>${nb.entries.length ? 'Try another word or folder.' : 'Tap NEW ENTRY to save a command, an IP list, steps or a photo. You can also tap SAVE TO NOTEBOOK on any note in a ticket.'}</div>`; }
+  const NBT = ['FIX', 'MSG', 'HOW', 'URL'], NBTC = { FIX: '#2de6d2', MSG: '#ffcf6a', HOW: '#9fb0bf', URL: '#7db8ff' };
+  const nbType = (e) => (NBT.includes(e.ty) ? e.ty : (/^https?:\/\//i.test((e.x || '').trim()) ? 'URL' : 'FIX'));
+  const badge = (e) => `<span class="bdg" style="--b:${NBTC[nbType(e)]}">.${nbType(e)}</span>`;
+  const FOLD = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>';
+  function nbRoot() { // search results, or your folders and what is not filed yet
+    const q = nbQ.trim(), fo = nbSorted();
+    if (q) { const m = nbMatches(); return `<div class="lxs">${m.length} ${m.length === 1 ? 'MATCH' : 'MATCHES'}</div>` + (m.length ? m.map((e) => nbCardHTML(e, true)).join('') : '<div class="empty"><b>NO MATCH</b>Try another word.</div>'); }
+    const loose = nb.entries.filter((e) => !e.fid).sort((a, b) => b.at - a.at);
+    let h = `<div class="lxs"><span>FOLDERS · ${fo.length}</span><button class="lxb" data-act="nbfnew">+ FOLDER</button></div>`;
+    if (nbCreating) h += `<div class="hud fo mk"><span class="fi">${FOLD}</span><input id="nbfn" class="fin" type="text" maxlength="24" placeholder="FOLDER NAME" autocomplete="off" enterkeyhint="done"><button class="lxb" data-act="nbfmake">CREATE</button></div>`;
+    h += fo.map((f) => `<button type="button" class="hud fo" data-act="nbfopen" data-id="${f.id}"><span class="fi">${FOLD}</span><span class="fnm">${esc(f.name.toUpperCase())}</span><em>${String(nbCount(f.id)).padStart(2, '0')} ${nbCount(f.id) === 1 ? 'FILE' : 'FILES'}</em><i>›</i></button>`).join('');
+    if (!fo.length && !nbCreating) h += '<div class="empty"><b>NO FOLDERS OF YOUR OWN YET</b>Tap <b style="display:inline;font-size:14px">+ FOLDER</b> to make one (PRINTERS, VPN, EPIC...), then add files to it.</div>';
+    if (loose.length) h += `<div class="lxs"><span>UNFILED · ${loose.length}</span></div>` + loose.map((e) => nbCardHTML(e, false)).join('');
+    return h;
+  }
+  function nbFolderView(f) {
+    const m = nbMatches();
+    let h = `<div class="lxs"><span>${String(m.length).padStart(2, '0')} ${m.length === 1 ? 'FILE' : 'FILES'}</span><span class="lxg">` + (nbRenaming ? '' : `<button class="lxb" data-act="nbfren">RENAME</button><button class="lxb dg" data-act="nbfdel">DELETE FOLDER</button>`) + '</span></div>';
+    if (nbRenaming) h += `<div class="hud fo mk"><span class="fi">${FOLD}</span><input id="nbfr" class="fin" type="text" maxlength="24" value="${esc(f.name)}" autocomplete="off" enterkeyhint="done"><button class="lxb" data-act="nbfrensave">SAVE</button></div>`;
+    return h + (m.length ? m.map((e) => nbCardHTML(e, false)).join('') : '<div class="empty"><b>EMPTY FOLDER</b>Tap <b style="display:inline;font-size:14px">+ FILE</b> to add the first one.</div>');
+  }
+  function nbListInner() { const f = nbF ? nbFolder(nbF) : null; return f ? nbFolderView(f) : nbRoot(); }
   function nbRender() {
     const o = $('#nbo'); if (!o || !nbOpen) return; o.hidden = false;
-    const fo = nbFolders(), e = nbView === 'entry' ? nb.entries.find((x) => x.id === nbSel) : null;
-    const hd = `<div class="nbh">${e ? `<button class="ib" data-act="nbback" aria-label="Back">${IC.back}</button>` : `<div class="aiav">${IC.book}</div>`}<div class="wm" style="font-size:16px;letter-spacing:.2em">NOTEBOOK</div><button class="ib" style="margin-left:auto" data-act="nbmenu" aria-label="Backup">${IC.more}</button><button class="ib" data-act="nbclose" aria-label="Close">${IC.x}</button></div>`;
+    const f = nbF ? nbFolder(nbF) : null; if (nbF && !f) nbF = '';
+    const e = nbView === 'entry' ? nb.entries.find((x) => x.id === nbSel) : null, back = e ? 'nbback' : (f ? 'nbup' : '');
+    const hd = `<div class="nbh">${back ? `<button class="ib" data-act="${back}" aria-label="Back">${IC.back}</button>` : `<div class="aiav">${IC.book}</div>`}<div class="wm" style="font-size:16px;letter-spacing:.2em">NOTEBOOK${f && !e ? `<small style="display:block;font-size:9px;letter-spacing:.16em;color:#ffcf6a">/ ${esc(f.name.toUpperCase())}</small>` : ''}</div><button class="ib" style="margin-left:auto" data-act="nbmenu" aria-label="Backup">${IC.more}</button><button class="ib" data-act="nbclose" aria-label="Close">${IC.x}</button></div>`;
     let body;
-    if (e) { const ins = canIns(), col = nbColor(e.f || e.t);
-      body = `<div class="nbscroll"><div class="nbc dtl" style="--c:${col}"><div class="nt" style="font-size:20px">${esc(e.t || 'Untitled')}</div>${e.f ? `<span class="tag">${esc(e.f.toUpperCase())}</span>` : ''}${e.x ? (isCode(e.x) ? `<div class="code big">${esc(e.x)}</div>` : `<p class="full">${esc(e.x)}</p>`) : ''}${e.ph && urls.get(e.ph) ? `<img class="thumb big" src="${urls.get(e.ph)}" alt="">` : ''}<div class="src">${e.from ? 'SAVED FROM ' + esc(e.from) + ' · ' : ''}${new Date(e.at).toLocaleDateString([], { month: 'short', day: 'numeric' }).toUpperCase()}</div></div>
-        <div class="nbb"><button class="btn nbfill" data-act="nbcopy" data-id="${e.id}">COPY</button>${ins ? `<button class="btn fill" data-act="nbins" data-id="${e.id}">INSERT INTO TICKET NOTE</button>` : ''}<div style="display:flex;gap:8px"><button class="btn g" style="flex:1;height:44px;font-size:12px" data-act="nbedit" data-id="${e.id}">EDIT</button><button class="btn dg" style="flex:1;height:44px;font-size:12px" data-act="nbdel" data-id="${e.id}">DELETE</button></div></div></div>`;
-    } else {
-      body = `<div class="srch">${IC.search}<input id="nbq" type="search" placeholder="Search your notebook" value="${esc(nbQ)}" autocomplete="off" enterkeyhint="search"></div><div class="fl"><button class="${nbF ? '' : 'on'}" data-act="nbfolder" data-v="">ALL<b>${nb.entries.length}</b></button>${fo.map((f) => `<button class="${nbF === f.n ? 'on' : ''}" data-act="nbfolder" data-v="${esc(f.n)}">${esc(f.n.toUpperCase())}<b>${f.c}</b></button>`).join('')}</div><div class="nbscroll" id="nblist">${nbListInner()}</div><button class="newb" data-act="nbnew">+ NEW ENTRY</button>`;
-    }
+    if (e) { const ins = canIns(), fn = nbFName(e.fid);
+      body = `<div class="nbscroll"><div class="hud nbc dtl"><div class="nt" style="font-size:20px">${badge(e)}${esc(e.t || 'Untitled')}</div>${fn ? `<span class="tag">${esc(fn.toUpperCase())}</span>` : ''}${e.x ? (isCode(e.x) ? `<div class="code big">${esc(e.x)}</div>` : `<p class="full">${esc(e.x)}</p>`) : ''}${e.ph && urls.get(e.ph) ? `<img class="thumb big" src="${urls.get(e.ph)}" alt="">` : ''}<div class="src">${e.from ? 'SAVED FROM ' + esc(e.from) + ' · ' : ''}${new Date(e.at).toLocaleDateString([], { month: 'short', day: 'numeric' }).toUpperCase()}</div></div>
+        <div class="nbb"><button class="btn fill" data-act="nbcopy" data-id="${e.id}">COPY</button>${ins ? `<button class="btn" data-act="nbins" data-id="${e.id}">INSERT INTO TICKET NOTE</button>` : ''}<div style="display:flex;gap:8px"><button class="btn g" style="flex:1;height:44px;font-size:12px" data-act="nbedit" data-id="${e.id}">EDIT</button><button class="btn dg" style="flex:1;height:44px;font-size:12px" data-act="nbdel" data-id="${e.id}">DELETE</button></div></div></div>`;
+    } else body = `<div class="srch">${IC.search}<input id="nbq" type="search" placeholder="${f ? 'search in ' + esc(f.name.toLowerCase()) + '…' : 'search all files…'}" value="${esc(nbQ)}" autocomplete="off" enterkeyhint="search"></div><div class="nbscroll" id="nblist">${nbListInner()}</div><button class="newb" data-act="nbnew">+ FILE</button>`;
     o.innerHTML = `<div class="nbs" data-act="nbclose"></div><div class="nbp${nbFull ? ' full' : ''}"><div class="grab"></div>${hd}${body}</div>`;
   }
   function nbEditor(o) {
-    nbEdit = Object.assign({ id: '', t: '', x: '', f: '', ph: null, from: '' }, o || {});
-    const fo = nbFolders().map((f) => f.n), sug = ['Commands', 'Printers', 'Contacts', 'Notes'].filter((x) => !fo.some((f) => f.toLowerCase() === x.toLowerCase()));
-    sheet(`<h3>${nbEdit.id ? 'Edit entry' : 'New entry'}</h3>
-      <label class="lab" for="nbt">TITLE</label><input id="nbt" class="txt" type="text" maxlength="80" placeholder="e.g. Flush DNS and renew IP" value="${esc(nbEdit.t)}" autocomplete="off">
-      <label class="lab" for="nbf">FOLDER</label><input id="nbf" class="txt" type="text" maxlength="24" placeholder="Commands, Printers, Contacts…" value="${esc(nbEdit.f)}" autocomplete="off"><div class="chips" style="margin:8px 0 0">${fo.concat(sug).slice(0, 8).map((f) => `<button data-act="nbfpick" data-v="${esc(f)}" style="height:34px;padding:0 12px;font-size:11px;border-color:rgba(185,168,255,.5);color:#e0d6ff;background:rgba(185,168,255,.08)">${esc(f)}</button>`).join('')}</div>
+    nbEdit = Object.assign({ id: '', t: '', x: '', fid: '', ph: null, from: '', ty: 'FIX' }, o || {});
+    const chip = (id, name) => `<button data-act="nbfpick" data-v="${esc(id)}" class="fc${nbEdit.fid === id ? ' on' : ''}">${esc(name)}</button>`;
+    sheet(`<h3>${nbEdit.id ? 'Edit file' : 'New file'}</h3>
+      <label class="lab" for="nbt">TITLE</label><input id="nbt" class="txt" type="text" maxlength="80" placeholder="What is it? e.g. Flush DNS and renew IP" value="${esc(nbEdit.t)}" autocomplete="off">
+      <label class="lab">TYPE</label><div class="chips tch">${NBT.map((k) => `<button data-act="nbtype" data-v="${k}" class="fc${nbEdit.ty === k ? ' on' : ''}" style="--b:${NBTC[k]}">.${k}</button>`).join('')}</div>
+      <label class="lab">FOLDER</label><div class="chips fch">${chip('', 'UNFILED')}${nbSorted().map((f) => chip(f.id, f.name.toUpperCase())).join('')}<button data-act="nbfnewtog" class="fc add">+ NEW FOLDER</button></div><div class="fo mk" id="nbnfrow" hidden style="margin:8px 0 0"><input id="nbnf" class="fin" type="text" maxlength="24" placeholder="FOLDER NAME" autocomplete="off"><button class="lxb" data-act="nbfnewok">ADD</button></div>
       <label class="lab" for="nbx">NOTE</label><textarea id="nbx" class="txt mono" rows="6" placeholder="Type or paste it here">${esc(nbEdit.x)}</textarea>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn g" style="height:42px;font-size:11px" data-act="nbphoto">${IC.photo.replace('<svg', '<svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"')} <span id="nbphl">${nbEdit.ph ? 'PHOTO ADDED ✓' : 'ADD PHOTO'}</span></button><button class="btn g" style="height:42px;font-size:11px" data-act="nbmic" id="nbmicb">${IC.voice.replace('<svg', '<svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"')} DICTATE</button></div>
       <div style="height:12px"></div><button class="btn fill" data-act="nbsaveentry">SAVE</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`);
   }
   async function nbSaveEntry() {
-    if (!nbEdit) return; const t = (($('#nbt') || {}).value || '').trim(), x = (($('#nbx') || {}).value || '').trim(), f = (($('#nbf') || {}).value || '').trim();
+    if (!nbEdit) return; const t = (($('#nbt') || {}).value || '').trim(), x = (($('#nbx') || {}).value || '').trim();
     if (!t && !x && !nbEdit.ph) { toast('Add a title or a note first.'); return; }
     let ph = nbEdit.ph; if (nbEdit.copyPh) { const rec = await DB.get('photos', nbEdit.copyPh); if (rec) { ph = rid(); await DB.put('photos', { id: ph, blob: rec.blob }); } }
-    const title = t || x.split('\n')[0].slice(0, 40) || 'Photo';
-    if (nbEdit.id) { const e = nb.entries.find((y) => y.id === nbEdit.id); if (e) { e.t = title; e.x = x; e.f = f; e.ph = ph || e.ph; } }
-    else nb.entries.push({ id: rid(), t: title, x, f, ph: ph || null, at: Date.now(), from: nbEdit.from || '' });
+    const title = t || x.split('\n')[0].slice(0, 40) || 'Photo', fid = nbFolder(nbEdit.fid) ? nbEdit.fid : '', ty = NBT.includes(nbEdit.ty) ? nbEdit.ty : 'FIX';
+    if (nbEdit.id) { const e = nb.entries.find((y) => y.id === nbEdit.id); if (e) { e.t = title; e.x = x; e.fid = fid; e.ty = ty; e.ph = ph || e.ph; } }
+    else nb.entries.push({ id: rid(), t: title, x, fid, ty, ph: ph || null, at: Date.now(), from: nbEdit.from || '' });
     await saveNb(); nbEdit = null; closeSheet(); await nbUrls(); if (nbOpen) nbRender(); render(); toast('Saved to your Notebook.');
   }
-  async function nbInsert(id) {
+  const NBBL = /\{([a-zA-Z][a-zA-Z0-9 _-]{0,24})\}/g;
+  let nbLast = {};
+  const nbBlanks = (e) => [...new Set([...String(e.x || '').matchAll(NBBL)].map((m) => m[1]))];
+  const nbFilled = (e, vals) => String(e.x || e.t || '').replace(NBBL, (m, n) => (vals[n] != null && vals[n] !== '' ? vals[n] : m));
+  function nbAsk(e, mode) { // a file with {blanks}: ask for the values first, then copy or insert (same as the Library)
+    const bl = nbBlanks(e); sheet(`<h3>Fill in the blanks</h3><div class="sub">${esc(e.t || '')}</div>${bl.map((n, i) => `<label class="lab" for="nbb${i}">${esc(n.toUpperCase())}</label><input class="txt nbbi" id="nbb${i}" data-bl="${esc(n)}" type="text" value="${esc(nbLast[n] || '')}" autocomplete="off"${i === 0 ? ' data-first' : ''}>`).join('')}<div style="height:12px"></div><button class="btn fill" data-act="nbaskgo" data-id="${e.id}" data-mode="${mode}">${mode === 'ins' ? 'INSERT INTO TICKET' : 'COPY'}</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`);
+    setTimeout(() => { const f = $('.nbbi[data-first]'); if (f) f.focus(); }, 80);
+  }
+  const nbVals = () => { const v = {}; document.querySelectorAll('.nbbi').forEach((i) => { v[i.dataset.bl] = i.value.trim(); nbLast[i.dataset.bl] = i.value.trim(); }); return v; };
+  async function nbCopy(id, vals) { const e = nb.entries.find((x) => x.id === id); if (!e) return; if (!vals && nbBlanks(e).length) { nbAsk(e, 'copy'); return; } try { await navigator.clipboard.writeText(vals ? nbFilled(e, vals) : (e.x || e.t || '')); toast('Copied.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } }
+  async function nbInsert(id, vals) {
     const e = nb.entries.find((x) => x.id === id), t = byN(cur); if (!e || !t || !canIns()) return;
-    if (e.x || e.t) await addEntry('type', e.x || e.t);
+    if (!vals && nbBlanks(e).length) { nbAsk(e, 'ins'); return; }
+    if (e.x || e.t) await addEntry('type', vals ? nbFilled(e, vals) : (e.x || e.t));
     if (e.ph) { const rec = await DB.get('photos', e.ph); if (rec) { const nid = rid(); await DB.put('photos', { id: nid, blob: rec.blob }); urls.set(nid, URL.createObjectURL(rec.blob)); t.entries.push({ id: rid(), t: Date.now(), k: 'photo', x: '', ph: nid, cap: e.t || '' }); await saveT(t); render(); scrollEnd(); } }
     nbClose(); toast('Inserted into ' + t.n + '.');
   }
-  function nbFromEntry(id) { // SAVE TO NOTEBOOK on a timeline entry
+  function nbFromEntry(id) { // TO NOTEBOOK on a timeline entry
     const t = byN(cur), e = t && (t.entries || []).find((x) => x.id === id); if (!e) return;
     if (e.k === 'photo') nbEditor({ t: e.cap || 'Photo', copyPh: e.ph, ph: e.ph, from: t.n });
-    else if (e.k === 'check') nbEditor({ t: e.x, x: (e.items || []).map((i) => (i.d ? '[x] ' : '[ ] ') + i.x).join('\n'), f: 'Checklists', from: t.n });
+    else if (e.k === 'check') nbEditor({ t: e.x, x: (e.items || []).map((i) => (i.d ? '[x] ' : '[ ] ') + i.x).join('\n'), from: t.n });
     else nbEditor({ t: String(e.x || '').split(/\s+/).slice(0, 6).join(' '), x: e.x || '', from: t.n });
   }
   const nbRelevant = (q) => { // the few entries that match what the tech just asked (only these go to A.I.)
     const stop = new Set(['the', 'and', 'for', 'with', 'what', 'how', 'give', 'show', 'find', 'notes', 'notebook', 'save', 'that', 'this', 'from', 'please', 'are', 'was', 'put']);
     const w = String(q || '').toLowerCase().split(/[^a-z0-9.]+/).filter((x) => x.length > 2 && !stop.has(x)); if (!w.length || !nb.entries.length) return [];
-    return nb.entries.map((e) => { const hay = ((e.t || '') + ' ' + (e.f || '') + ' ' + (e.x || '')).toLowerCase(); let sc = 0; w.forEach((k) => { if (hay.includes(k)) sc++; }); return { e, sc }; }).filter((o) => o.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 4).map((o) => ({ title: o.e.t, folder: o.e.f, text: String(o.e.x || '').slice(0, 500) }));
+    return nb.entries.map((e) => { const hay = ((e.t || '') + ' ' + nbFName(e.fid) + ' ' + (e.x || '')).toLowerCase(); let sc = 0; w.forEach((k) => { if (hay.includes(k)) sc++; }); return { e, sc }; }).filter((o) => o.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 4).map((o) => ({ title: o.e.t, folder: nbFName(o.e.fid), text: String(o.e.x || '').slice(0, 500) }));
   };
   async function nbExport() {
-    const out = { app: 'scout-notebook', v: 1, exported: new Date().toISOString(), entries: [] };
-    for (const e of nb.entries) { const o = { id: e.id, t: e.t, x: e.x, f: e.f, at: e.at, from: e.from || '' }; if (e.ph) { const p = await DB.get('photos', e.ph); if (p) o.photo = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(p.blob); }); } out.entries.push(o); }
+    const out = { app: 'scout-notebook', v: 2, exported: new Date().toISOString(), folders: nb.folders.map((f) => ({ id: f.id, name: f.name })), entries: [] };
+    for (const e of nb.entries) { const o = { id: e.id, t: e.t, x: e.x, fid: e.fid || '', ty: nbType(e), at: e.at, from: e.from || '' }; if (e.ph) { const p = await DB.get('photos', e.ph); if (p) o.photo = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(p.blob); }); } out.entries.push(o); }
     const f = new File([JSON.stringify(out)], 'scout-notebook-' + new Date().toISOString().slice(0, 10) + '.json', { type: 'application/json' });
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Scout notebook' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
@@ -448,9 +489,11 @@
   async function nbImport(file) {
     let j; try { j = JSON.parse(await file.text()); } catch (e) { toast('That file is not a Scout notebook.'); return; }
     if (!j || j.app !== 'scout-notebook' || !Array.isArray(j.entries)) { toast('That file is not a Scout notebook.'); return; }
+    const map = {}; (j.folders || []).forEach((f) => { const m = nbMake(f && f.name); if (m && f.id) map[f.id] = m.id; });
+    (j.entries || []).forEach((o) => { const n = String(o.f || '').trim(); if (n && !o.fid) { const m = nbMake(n); if (m) map['n:' + n] = m.id; } });
     const have = new Set(nb.entries.map((e) => e.id)); let n = 0;
-    for (const o of j.entries) { if (!o || !o.id || have.has(o.id)) continue; let ph = null; if (o.photo) { try { const blob = await (await fetch(o.photo)).blob(); ph = rid(); await DB.put('photos', { id: ph, blob }); } catch (e) { /* skip the picture */ } } nb.entries.push({ id: o.id, t: String(o.t || ''), x: String(o.x || ''), f: String(o.f || ''), ph, at: +o.at || Date.now(), from: String(o.from || '') }); n++; }
-    await saveNb(); await nbUrls(); if (nbOpen) nbRender(); render(); toast(n ? 'Added ' + n + (n === 1 ? ' entry.' : ' entries.') : 'Nothing new in that file.');
+    for (const o of j.entries) { if (!o || !o.id || have.has(o.id)) continue; let ph = null; if (o.photo) { try { const blob = await (await fetch(o.photo)).blob(); ph = rid(); await DB.put('photos', { id: ph, blob }); } catch (e) { /* skip the picture */ } } nb.entries.push({ id: o.id, t: String(o.t || ''), x: String(o.x || ''), ty: NBT.includes(o.ty) ? o.ty : 'FIX', fid: map[o.fid] || map['n:' + String(o.f || '').trim()] || '', ph, at: +o.at || Date.now(), from: String(o.from || '') }); n++; }
+    await saveNb(); await nbUrls(); if (nbOpen) nbRender(); render(); toast(n ? 'Added ' + n + (n === 1 ? ' file.' : ' files.') : 'Nothing new in that file.');
   }
   function nbMic() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, x = $('#nbx'), b = $('#nbmicb');
@@ -542,7 +585,7 @@
       case 'savesettings': prefs.email = ($('#myem') || {}).value || ''; prefs.withNumbers = !!($('#mynum') || {}).checked; prefs.bg = !!($('#mybg') || {}).checked; bgUpdate(); { const k = (($('#aikey') || {}).value || '').trim(), m = (($('#aimodel') || {}).value || '').trim(); prefs.ai = k ? { key: k, model: m } : null; } await saveMeta(); closeSheet(); break;
       case 'upd': { toast('Updating Scout…'); try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (err) { /* reload anyway */ } location.reload(); break; }
       case 'tour': closeSheet(); prefs.onboarded = false; obI = 0; render(); break;
-      case 'wipe': if (confirm('Erase all tickets, notes and photos on this phone?')) { await Promise.all([DB.clear('tickets'), DB.clear('photos'), DB.clear('meta')]); nb = { entries: [] }; nbClose(); tickets = []; sync = null; prefs = { email: '', withNumbers: false, onboarded: false }; urls.clear(); closeSheet(); screen = 'list'; obI = 0; render(); } break;
+      case 'wipe': if (confirm('Erase all tickets, notes and photos on this phone?')) { await Promise.all([DB.clear('tickets'), DB.clear('photos'), DB.clear('meta')]); nb = { entries: [], folders: [] }; nbClose(); tickets = []; sync = null; prefs = { email: '', withNumbers: false, onboarded: false }; urls.clear(); closeSheet(); screen = 'list'; obI = 0; render(); } break;
       case 'closesheet': closeSheet(); break;
       case 'clrdone': for (const x of tickets.filter((y) => y.done)) { for (const en of x.entries || []) { if (en.ph) await DB.del('photos', en.ph); if (en.ph0) await DB.del('photos', en.ph0); } await DB.del('tickets', x.n); } tickets = tickets.filter((y) => !y.done); closeSheet(); render(); break;
       case 'home': if (listening) await stopVoice(); composing = false; screen = 'list'; cur = null; render(); break;
@@ -572,16 +615,28 @@
       case 'nbfull': nbShow(true); break;
       case 'nbclose': nbClose(); break;
       case 'nbback': nbView = 'list'; nbSel = null; nbRender(); break;
+      case 'nbup': nbF = ''; nbQ = ''; nbRenaming = false; nbCreating = false; nbRender(); break;
       case 'nbentry': nbView = 'entry'; nbSel = b.dataset.id; nbRender(); break;
-      case 'nbfolder': nbF = b.dataset.v || ''; nbRender(); break;
-      case 'nbnew': nbEditor({ f: nbF }); break;
-      case 'nbedit': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e) nbEditor({ id: e.id, t: e.t, x: e.x, f: e.f, ph: e.ph }); break; }
-      case 'nbfpick': { const f = $('#nbf'); if (f) f.value = b.dataset.v; break; }
+      case 'nbfopen': nbF = b.dataset.id; nbQ = ''; nbRenaming = false; nbRender(); break;
+      case 'nbfnew': nbCreating = true; nbRender(); setTimeout(() => { const x = $('#nbfn'); if (x) x.focus(); }, 60); break;
+      case 'nbfmake': { const f = nbMake((($('#nbfn') || {}).value) || ''); if (!f) { toast('Type a folder name first.'); break; } await saveNb(); nbCreating = false; nbRender(); render(); break; }
+      case 'nbfren': nbRenaming = true; nbRender(); setTimeout(() => { const x = $('#nbfr'); if (x) x.select(); }, 60); break;
+      case 'nbfrensave': { const f = nbFolder(nbF), n = ((($('#nbfr') || {}).value) || '').trim().slice(0, 24); if (!f || !n) { toast('Type a folder name.'); break; } if (nb.folders.some((x) => x !== f && x.name.toLowerCase() === n.toLowerCase())) { toast('You already have a folder called ' + n + '.'); break; } f.name = n; await saveNb(); nbRenaming = false; nbRender(); break; }
+      case 'nbfdel': { const f = nbFolder(nbF); if (!f) break; const k = nbCount(f.id); sheet(`<h3>Delete folder ${esc(f.name.toUpperCase())}?</h3><div class="sub">${k ? k + (k === 1 ? ' file is' : ' files are') + ' inside. Keep them (they move to Unfiled) or delete them with the folder?' : 'It is empty.'}</div>${k ? '<button class="btn fill" data-act="nbfdelkeep">DELETE FOLDER, KEEP FILES</button><div style="height:8px"></div>' : ''}<button class="btn dg" data-act="nbfdelall">${k ? 'DELETE FOLDER AND FILES' : 'DELETE FOLDER'}</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`); break; }
+      case 'nbfdelkeep': { nb.entries.forEach((e) => { if (e.fid === nbF) e.fid = ''; }); nb.folders = nb.folders.filter((f) => f.id !== nbF); await saveNb(); nbF = ''; closeSheet(); nbRender(); render(); break; }
+      case 'nbfdelall': { for (const e of nb.entries.filter((x) => x.fid === nbF)) if (e.ph) await DB.del('photos', e.ph); nb.entries = nb.entries.filter((e) => e.fid !== nbF); nb.folders = nb.folders.filter((f) => f.id !== nbF); await saveNb(); nbF = ''; closeSheet(); nbRender(); render(); break; }
+      case 'nbnew': nbEditor({ fid: nbF }); break;
+      case 'nbedit': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e) nbEditor({ id: e.id, t: e.t, x: e.x, fid: e.fid || '', ty: nbType(e), ph: e.ph }); break; }
+      case 'nbtype': { if (nbEdit) { nbEdit.ty = b.dataset.v; document.querySelectorAll('.tch .fc').forEach((x) => x.classList.toggle('on', x.dataset.v === nbEdit.ty)); } break; }
+      case 'nbfpick': { if (nbEdit) { nbEdit.fid = b.dataset.v || ''; document.querySelectorAll('.fch .fc').forEach((x) => x.classList.toggle('on', !x.classList.contains('add') && (x.dataset.v || '') === nbEdit.fid)); } break; }
+      case 'nbfnewtog': { const r = $('#nbnfrow'); if (r) { r.hidden = !r.hidden; if (!r.hidden) { const x = $('#nbnf'); if (x) x.focus(); } } break; }
+      case 'nbfnewok': { const f = nbMake((($('#nbnf') || {}).value) || ''); if (!f) { toast('Type a folder name first.'); break; } await saveNb(); if (nbEdit) { nbEdit.fid = f.id; const row = document.querySelector('.fch'); if (row && !row.querySelector('[data-v="' + f.id + '"]')) { const bt = document.createElement('button'); bt.className = 'fc'; bt.dataset.act = 'nbfpick'; bt.dataset.v = f.id; bt.textContent = f.name.toUpperCase(); row.insertBefore(bt, row.querySelector('.add')); } document.querySelectorAll('.fch .fc').forEach((x) => x.classList.toggle('on', !x.classList.contains('add') && (x.dataset.v || '') === nbEdit.fid)); } const r = $('#nbnfrow'); if (r) r.hidden = true; render(); break; }
       case 'nbsaveentry': await nbSaveEntry(); break;
       case 'nbsave': nbFromEntry(b.dataset.id); break;
-      case 'nbcopy': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e) { try { await navigator.clipboard.writeText(e.x || e.t || ''); toast('Copied.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } } break; }
+      case 'nbcopy': await nbCopy(b.dataset.id); break;
       case 'nbins': await nbInsert(b.dataset.id); break;
-      case 'nbdel': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e && confirm('Delete "' + (e.t || 'this entry') + '" from your notebook?')) { if (e.ph) await DB.del('photos', e.ph); nb.entries = nb.entries.filter((x) => x !== e); await saveNb(); nbView = 'list'; nbSel = null; nbRender(); render(); } break; }
+      case 'nbaskgo': { const vals = nbVals(); closeSheet(); if (b.dataset.mode === 'ins') await nbInsert(b.dataset.id, vals); else await nbCopy(b.dataset.id, vals); break; }
+      case 'nbdel': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e && confirm('Delete "' + (e.t || 'this file') + '" from your notebook?')) { if (e.ph) await DB.del('photos', e.ph); nb.entries = nb.entries.filter((x) => x !== e); await saveNb(); nbView = 'list'; nbSel = null; nbRender(); render(); } break; }
       case 'nbmenu': sheet(`<h3>Notebook backup</h3><div class="sub">Your notebook lives on this phone only. Export it to a file you can keep or send to yourself, and import it on a new phone.</div><button class="btn fill" data-act="nbexport">EXPORT NOTEBOOK</button><div style="height:8px"></div><button class="btn g" data-act="nbimportb">IMPORT A NOTEBOOK FILE</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CLOSE</button>`); break;
       case 'nbexport': closeSheet(); await nbExport(); break;
       case 'nbimportb': { let i = $('#nbimp'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'nbimp'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; closeSheet(); if (f) await nbImport(f); }); document.body.appendChild(i); } i.click(); break; }
@@ -616,7 +671,7 @@
   document.addEventListener('focusout', () => { setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('kb'); }, 60);
    setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('typing'); }, 60); });
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'nbq') { nbQ = e.target.value; const l = $('#nblist'); if (l) l.innerHTML = nbListInner(); } });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'aix') { e.preventDefault(); if (aiBusy) { toast('One second, A.I. is still answering.'); return; } const v = e.target.value; e.target.value = ''; aiSend(v); return; } if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target.id === 'nbfn' || e.target.id === 'nbfr' || e.target.id === 'nbnf')) { e.preventDefault(); const bt = document.querySelector(e.target.id === 'nbfn' ? '[data-act="nbfmake"]' : e.target.id === 'nbfr' ? '[data-act="nbfrensave"]' : '[data-act="nbfnewok"]'); if (bt) bt.click(); return; } if (e.key === 'Enter' && e.target.id === 'aix') { e.preventDefault(); if (aiBusy) { toast('One second, A.I. is still answering.'); return; } const v = e.target.value; e.target.value = ''; aiSend(v); return; } if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('change', async (e) => { const c = e.target.closest && e.target.closest('[data-cap]'); if (!c) return; const t = byN(cur), en = t && t.entries.find((x) => x.id === c.dataset.cap); if (en) { en.cap = c.value.trim(); await saveT(t); } });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
   async function fromAddress() { // a code scanned with the phone's camera app opens this page with the list after the #

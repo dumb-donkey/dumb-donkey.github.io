@@ -22,7 +22,7 @@
     { type: 'function', function: { name: 'add_step', description: 'Stamp a step on the timeline with the current time.', parameters: { type: 'object', properties: { name: { type: 'string', description: 'Arrived, Found it, Fixed it, Tested, Left, or a short custom step.' } }, required: ['name'] } } },
     { type: 'function', function: { name: 'make_checklist', description: 'Put a tickable checklist on the ticket timeline.', parameters: { type: 'object', properties: { title: { type: 'string', description: 'Short title, like Laptop swap.' }, items: { type: 'array', items: { type: 'string' }, description: '3 to 6 short steps, in order.' } }, required: ['title', 'items'] } } },
     { type: 'function', function: { name: 'tick_items', description: 'Tick off items on the newest checklist.', parameters: { type: 'object', properties: { items: { type: 'array', items: { type: 'string' }, description: 'Item numbers (1-based) or words from the item.' } }, required: ['items'] } } },
-    { type: 'function', function: { name: 'save_to_notebook', description: 'Save something to the tech\'s Notebook (their permanent reference).', parameters: { type: 'object', properties: { title: { type: 'string' }, text: { type: 'string', description: 'The content to keep, cleaned up.' }, folder: { type: 'string', description: 'Short folder name like Commands, Printers, Contacts.' } }, required: ['title', 'text'] } } },
+    { type: 'function', function: { name: 'save_to_notebook', description: 'Save something to the tech\'s Notebook (their permanent reference).', parameters: { type: 'object', properties: { title: { type: 'string' }, text: { type: 'string', description: 'The content to keep, cleaned up.' }, folder: { type: 'string', description: 'The name of one of the tech\'s EXISTING folders (listed below), or empty. Never invent a folder.' } }, required: ['title', 'text'] } } },
     { type: 'function', function: { name: 'set_final_note', description: 'Save the polished final note for this ticket (used in the end-of-day email).', parameters: { type: 'object', properties: { text: { type: 'string', description: 'The final note.' } }, required: ['text'] } } }
   ];
   const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -60,11 +60,12 @@
     });
     return L.join('\n');
   }
-  function messages(t, chat, tk, lists, nbs) {
+  function messages(t, chat, tk, lists, nbs, nbFolders) {
     tk = tk || tokens(namesOf(t));
     const nbCtx = (nbs || []).length ? '\n\nTHE TECH\'S NOTEBOOK (entries that may match):\n' + nbs.map((n) => '- ' + tk.red(n.title) + (n.folder ? ' [' + n.folder + ']' : '') + ': ' + tk.red(n.text)).join('\n') : '';
+    const fol = (nbFolders || []).length ? '\n\nTHE TECH\'S NOTEBOOK FOLDERS: ' + nbFolders.join(', ') : '\n\nTHE TECH HAS NO NOTEBOOK FOLDERS YET (leave folder empty).';
     const saved = (lists || []).length ? '\n\nTHE TECH\'S SAVED CHECKLISTS:\n' + lists.map((l) => '- ' + l.name + ': ' + l.items.join('; ')).join('\n') : '';
-    const out = [{ role: 'system', content: SYSTEM + saved + nbCtx + '\n\nTICKET CONTEXT (names, e-mails and numbers are markers):\n' + context(t, tk) }];
+    const out = [{ role: 'system', content: SYSTEM + saved + fol + nbCtx + '\n\nTICKET CONTEXT (names, e-mails and numbers are markers):\n' + context(t, tk) }];
     (chat || []).filter((m) => !m.err).slice(-14).forEach((m) => out.push({ role: m.r === 'u' ? 'user' : 'assistant', content: tk.red(m.x) }));
     return out;
   }
@@ -81,7 +82,7 @@
   const modelOf = (o) => ((o.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL);
   // one turn of the chat. Returns { text, calls: [{ name, args }] } with the real details put back. Throws { kind, msg } on trouble.
   async function askFull(o) {
-    const tk = tokens(namesOf(o.ticket)), msg = await post(o, { model: modelOf(o), messages: messages(o.ticket, o.chat, tk, o.lists, o.nb), tools: TOOLS, tool_choice: 'auto', max_completion_tokens: 1500 });
+    const tk = tokens(namesOf(o.ticket)), msg = await post(o, { model: modelOf(o), messages: messages(o.ticket, o.chat, tk, o.lists, o.nb, o.nbFolders), tools: TOOLS, tool_choice: 'auto', max_completion_tokens: 1500 });
     const calls = (msg.tool_calls || []).map((c) => { let a = {}; try { a = JSON.parse(c.function.arguments || '{}'); } catch (e) { /* bad json */ } Object.keys(a).forEach((k) => { if (typeof a[k] === 'string') a[k] = tk.res(a[k]).trim(); }); return { name: c.function && c.function.name, args: a }; }).filter((c) => c.name);
     const text = msg.content ? tk.res(String(msg.content)).trim() : '';
     if (!text && !calls.length) throw { kind: 'empty' };
