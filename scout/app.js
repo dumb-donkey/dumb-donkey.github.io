@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.5.1';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.5.2';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -15,6 +15,7 @@
     step: '<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
     mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    list: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg>',
     pen: '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>',
     robot: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M12 5h.01M2.5 12.5v3M21.5 12.5v3"/><path d="M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -86,7 +87,11 @@
     if (key === bgKey) return; bgKey = key;
     host.innerHTML = style ? window.SCOUTBG.html(style, { W: Math.min(window.innerWidth || 412, 560), H: window.innerHeight || 860, tl: r }) : '';
   }
-  function render() { renderInner(); bgUpdate(); }
+  function render() { // every tap redraws the screen: keep the place you were scrolled to
+    const box = () => (screen === 'bench' ? $('#tl') : screen === 'list' ? $('.scroll') : null), keep = box(), y = keep ? keep.scrollTop : null;
+    renderInner(); bgUpdate();
+    if (y != null) { const el = box(); if (el) el.scrollTop = y; }
+  }
   function renderInner() {
     if (!prefs.onboarded) { app.innerHTML = onboard(); return; }
     if (screen === 'list') { app.innerHTML = listView(); return; }
@@ -98,7 +103,7 @@
     ['Meet Scout', 'The field kit for Sidekick. When a ticket needs a visit, Scout is where you capture what you do on site: notes, voice, photos.', '<img class="icon-hero" src="icons/icon-512.png" alt="">'],
     ['Send a ticket from Sidekick', 'On your PC, tap the scout icon next to the eye on a ticket. Add where it is, then tap SHOW QR.', '<svg viewBox="0 0 120 120"><rect x="14" y="20" width="92" height="64" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><circle cx="60" cy="52" r="6" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M45 37a21 21 0 000 30M75 37a21 21 0 010 30" fill="none" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/><path d="M40 100h40" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/></svg>'],
     ['Scan it here', 'Open Scout on your phone and tap SCAN SIDEKICK. Point it at the code. Your tickets are on your phone. Scan again any time to bring them up to date.', '<svg viewBox="0 0 120 120"><path d="M20 44V26a6 6 0 016-6h18M76 20h18a6 6 0 016 6v18M100 76v18a6 6 0 01-6 6H76M44 100H26a6 6 0 01-6-6V76" fill="none" stroke="#14d3c0" stroke-width="4" stroke-linecap="round"/><rect x="40" y="40" width="16" height="16" fill="#14d3c0"/><rect x="64" y="40" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="40" y="64" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="64" y="64" width="16" height="16" fill="#14d3c0"/></svg>'],
-    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
+    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. Tap A.I. to clean your notes and write the final note, LISTS for repeat jobs, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
   ];
   let obI = 0;
   function onboard() {
@@ -132,9 +137,9 @@
     const ev = (t.entries || []).slice().sort((a, b) => a.t - b.t).map(evHtml).join('');
     const c = t.c ? `<div class="call"><a href="tel:${esc(t.c)}">✆ CALL</a><a href="sms:${esc(t.c)}">✉ TEXT</a></div>` : '';
     return head(sync ? 'SYNCED ' + L.clock(sync.at) : '', sync && L.stale(sync.at), '<button class="ib" data-act="home" aria-label="Back">' + IC.back + '</button><div class="wm" style="font-size:15px;letter-spacing:.16em">SCOUT</div>', '<button type="button" class="chip dn" data-act="kbdone">DONE ✓</button>') +
-      `<div class="hud strip"><div>${esc((t.f || '').toUpperCase())} <small>· ${esc(t.n)}${t.w ? ' · ' + esc(t.w) : ''}</small></div><button class="go" data-act="det">TICKET ${showDet ? '▴' : '▾'}</button></div>` +
+      `<div class="hud strip"><div>${esc((t.f || '').toUpperCase())} <small>· ${esc(t.n)}${t.w ? ' · ' + esc(t.w) : ''}</small></div><button class="clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}<span>LISTS</span></button><button class="go" data-act="det">TICKET ${showDet ? '▴' : '▾'}</button></div>` +
       (showDet ? `<div class="hud det"><b>${esc(t.i)}</b>${t.w ? '<br>Where: ' + esc(t.w) : ''}${t.c ? '<br>' + esc(fmtPhone(t.c)) : ''}${c}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="height:40px;font-size:11px" data-act="done">${t.done ? 'REOPEN' : 'MARK DONE'}</button>${t.practice ? '<button class="btn dg" style="height:40px;font-size:11px" data-act="rmpractice">REMOVE PRACTICE</button>' : '<button class="btn dg" style="height:40px;font-size:11px" data-act="rmticket">REMOVE FROM PHONE</button>'}</div></div>` : '') +
-      `<div class="tl" id="tl">${ev || '<div class="empty"><b>Nothing captured yet</b>Use the buttons below: type, talk, take a photo, or stamp a step.</div>'}</div>` +
+      `<div class="tl" id="tl">${ev || '<div class="empty"><b>Nothing captured yet</b>Use the buttons below: type, talk, take a photo, or stamp a step. For repeat jobs, tap <b style="display:inline;font-size:14px">LISTS</b> at the top.</div>'}</div>` +
       (listening ? `<div class="hud live"><div class="t">● LISTENING…  <button data-act="stopv" style="float:right;color:#e0d6ff;font:700 11px 'CP';letter-spacing:.1em">STOP</button></div><p id="livep">${esc(liveText)}</p></div>` : '') +
       (composing ? `<div class="comp"><textarea id="compx" placeholder="What did you do or see?" rows="2"></textarea><button data-act="addtext">ADD</button></div>` : '') +
       `<div class="hud dock"><button data-act="type" class="${composing ? 'on' : ''}">${IC.type}TYPE</button><button data-act="voice" class="${listening ? 'on' : ''}">${IC.voice}VOICE</button><button data-act="photo">${IC.photo}PHOTO</button><button data-act="step">${IC.step}STEP</button><button data-act="ai" class="ai">${IC.robot}A.I.</button></div>`;
@@ -297,6 +302,23 @@
   }
   async function unmark(id) { const t = byN(cur), e = t && (t.entries || []).find((x) => x.id === id); if (!e || !e.ph0) return; await DB.del('photos', e.ph); e.ph = e.ph0; delete e.ph0; await loadUrls(t); await saveT(t); render(); }
 
+
+  // ---------- the CHECKLIST button: saved lists, build one with A.I., or write your own ----------
+  async function addCheck(title, items) {
+    const t = byN(cur); const its = (items || []).map((q) => String(q).trim()).filter(Boolean).slice(0, 12); if (!t || !its.length) return;
+    const e = { id: rid(), t: Date.now(), k: 'check', x: String(title || 'Checklist').trim().slice(0, 40) || 'Checklist', items: its.map((q) => ({ x: q, d: false })) };
+    t.entries = t.entries || []; t.entries.push(e); await saveT(t); closeSheet(); render(); scrollEnd();
+  }
+  function listSheet() {
+    prefs.seenCl = true; saveMeta();
+    const my = prefs.lists || [];
+    sheet(`<h3>Checklists</h3><div class="sub">For repeat jobs. Tick items as you go. They go in your end-of-day note.</div>
+      ${my.length ? '<label class="lab">MY CHECKLISTS</label><div class="chips" style="margin-bottom:6px">' + my.map((l, i) => `<button data-act="cladd" data-i="${i}">${esc(l.name)}<small style="opacity:.7"> · ${l.items.length}</small></button>`).join('') + '</div>' : ''}
+      <label class="lab" for="cln">BUILD ONE WITH A.I.</label><div style="display:flex;gap:8px"><input id="cln" class="txt" type="text" placeholder="e.g. Laptop swap, new hire setup" maxlength="60" autocomplete="off"><button class="btn fill" style="width:auto;padding:0 16px;height:46px;font-size:12px" data-act="clai" id="clai">BUILD</button></div>
+      <label class="lab" for="clt">OR WRITE YOUR OWN</label><input id="clt" class="txt" type="text" placeholder="Name" maxlength="40" autocomplete="off"><textarea id="cli" class="txt" rows="4" style="height:auto;padding:10px 12px;margin-top:8px" placeholder="One item per line"></textarea>
+      <div style="height:10px"></div><button class="btn g" data-act="clown">ADD MY LIST</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CLOSE</button>`);
+  }
+
   // ---------- scan ----------
   let stream = null, scanOn = false, col = null;
   async function startScan() {
@@ -405,6 +427,10 @@
       case 'aisend': { const x = $('#aix'); const v = x ? x.value : ''; if (aiBusy) { toast('One second, A.I. is still answering.'); break; } if (x) x.value = ''; aiSend(v); break; }
       case 'aimic': aiMic(); break;
       case 'mark': openMark(b.dataset.id); break;
+      case 'cl': listSheet(); render(); break;
+      case 'cladd': { const l = (prefs.lists || [])[+b.dataset.i]; if (l) await addCheck(l.name, l.items); break; }
+      case 'clown': { const ti = (($('#clt') || {}).value || '').trim(), its = ((($('#cli') || {}).value) || '').split('\n'); if (!its.join('').trim()) { toast('Type at least one item, one per line.'); break; } await addCheck(ti || 'Checklist', its); break; }
+      case 'clai': { const ti = (($('#cln') || {}).value || '').trim(); if (!ti) { toast('Name the job first, like Laptop swap.'); break; } if (!aiGate({ type: 'cl', title: ti })) break; const bt = $('#clai'); if (bt) { bt.textContent = '…'; bt.disabled = true; } try { const r = await AI.checklist({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, title: ti }); await addCheck(r.title, r.items); } catch (err) { toast(AI.explain(err)); if (bt) { bt.textContent = 'BUILD'; bt.disabled = false; } } break; }
       case 'tick': { const ck = t && (t.entries || []).find((x) => x.id === b.dataset.id), it = ck && ck.items[+b.dataset.i]; if (it) { it.d = !it.d; await saveT(t); render(); } break; }
       case 'savelist': { const ck = t && (t.entries || []).find((x) => x.id === b.dataset.id); if (!ck) break; prefs.lists = (prefs.lists || []).filter((l) => l.name.toLowerCase() !== ck.x.toLowerCase()); prefs.lists.push({ name: ck.x, items: ck.items.map((i) => i.x) }); prefs.lists = prefs.lists.slice(-12); await saveMeta(); toast('Saved. Ask A.I. for "' + ck.x + '" any time.'); break; }
       case 'dellist': { prefs.lists = (prefs.lists || []).filter((l, i) => i !== +b.dataset.i); await saveMeta(); closeSheet(); settings(); break; }
@@ -415,7 +441,7 @@
       case 'unclean': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en && en.orig != null) { en.x = en.orig; delete en.orig; delete en.cleaned; await saveT(t); render(); } break; }
       case 'aikey': settings(); break;
       case 'aitest': { const k = (($('#aikey') || {}).value || '').trim(), out = $('#aitestres'); if (!k) { if (out) out.textContent = 'Paste your key first.'; break; } if (out) out.textContent = 'Checking…'; const r = await AI.check(k); if (out) out.textContent = r === 'ok' ? 'Your key works.' : r === 'key' ? 'OpenAI did not accept this key.' : r === 'net' ? 'Could not reach OpenAI. Check your signal.' : 'OpenAI answered with an error.'; break; }
-      case 'aiok': { prefs.aiok = true; await saveMeta(); closeSheet(); const v = aiPending; aiPending = null; if (v && v.type === 'chat') aiSend(v.text); else if (v && v.type === 'clean') cleanNote(v.id); break; }
+      case 'aiok': { prefs.aiok = true; await saveMeta(); closeSheet(); const v = aiPending; aiPending = null; if (v && v.type === 'chat') aiSend(v.text); else if (v && v.type === 'clean') cleanNote(v.id); else if (v && v.type === 'cl') { const tt = byN(cur); try { const r = await AI.checklist({ key: prefs.ai.key, model: prefs.ai.model, ticket: tt, title: v.title }); await addCheck(r.title, r.items); } catch (err) { toast(AI.explain(err)); } } break; }
       case 'aicopy': { const m = t && t.chat && t.chat[+b.dataset.i]; if (m) { let x = b.dataset.j != null && m.did && m.did[+b.dataset.j] ? m.did[+b.dataset.j].x : m.x; const q = /"([^"]{8,})"/.exec(x); if (q) x = q[1]; try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into the ticket.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } } break; }
     }
   });

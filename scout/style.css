@@ -145,3 +145,10 @@ body.kb #bg *,body.kb .sweep{animation-play-state:paused!important}
 .ci .bx{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid rgba(255,207,106,.7);display:grid;place-items:center}
 .ci.on{color:#8b95a3;text-decoration:line-through;border-color:rgba(20,211,192,.3);background:rgba(20,211,192,.05)}
 .ci.on .bx{border-color:#14d3c0;background:#14d3c0}.ci.on .bx:after{content:'';width:5px;height:10px;border:solid #04201d;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+
+/* LISTS button on the timeline + scroll-safe strip (0.5.2) */
+.strip>div:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip .clb{margin-left:auto;position:relative;display:flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:99px;border:1px solid rgba(255,207,106,.55);background:rgba(255,207,106,.08);color:#ffdf8a;font:700 10px 'CP';letter-spacing:.12em;flex:none}
+.strip .clb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.strip .clb.new:after{content:'NEW';position:absolute;right:-4px;top:-9px;padding:1px 6px;border-radius:99px;background:#ffcf6a;color:#241a00;font:700 8px 'CP';letter-spacing:.1em}
+.strip .go{margin-left:0;flex:none}

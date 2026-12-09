@@ -85,6 +85,17 @@
     return { text, calls };
   }
   const ask = (o) => askFull(o).then((r) => r.text || (r.calls.length ? 'Done.' : ''));
+  // a checklist for a named job, in one call (used by the CHECKLIST button)
+  async function checklist(o) {
+    const tk = tokens(namesOf(o.ticket)), tool = TOOLS.find((t) => t.function.name === 'make_checklist');
+    const msg = await post(o, { model: modelOf(o), max_completion_tokens: 900, tools: [tool], tool_choice: { type: 'function', function: { name: 'make_checklist' } }, messages: [
+      { role: 'system', content: 'You write short, practical checklists for IT help-desk technicians doing a job on site. 4 to 10 short items, in order, each a clear action.' },
+      { role: 'user', content: 'Checklist for this job: ' + tk.red(o.title) }] });
+    const c = (msg.tool_calls || [])[0]; let a = {}; try { a = JSON.parse((c && c.function.arguments) || '{}'); } catch (e) { /* bad json */ }
+    const items = (a.items || []).map((x) => tk.res(String(x)).trim()).filter(Boolean).slice(0, 12);
+    if (!items.length) throw { kind: 'empty' };
+    return { title: tk.res(String(a.title || o.title)).trim().slice(0, 40), items };
+  }
   // fix grammar, spelling and punctuation of ONE note; nothing else changes
   async function rewrite(o) {
     const tk = tokens(namesOf(o.ticket)), msg = await post(o, { model: modelOf(o), max_completion_tokens: 800, messages: [
@@ -130,5 +141,5 @@
     });
     return svg + '</svg>';
   }
-  g.SCOUTAI = { ask, askFull, rewrite, check, explain, TOOLS, redact, context, messages, trails, DEFAULT_MODEL, SYSTEM };
+  g.SCOUTAI = { ask, askFull, rewrite, checklist, check, explain, TOOLS, redact, context, messages, trails, DEFAULT_MODEL, SYSTEM };
 })(typeof self !== 'undefined' ? self : globalThis);
