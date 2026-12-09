@@ -55,11 +55,17 @@
     if (!txt || !String(txt).trim()) throw { kind: 'empty' };
     return String(txt).trim();
   }
+  // a quick, free check that the key is accepted (listing models costs nothing)
+  async function check(key, f) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+    try { const r = await (f || fetch)('https://api.openai.com/v1/models', { signal: ctl.signal, headers: { Authorization: 'Bearer ' + key } }); clearTimeout(timer); return r.ok ? 'ok' : r.status === 401 ? 'key' : 'api'; }
+    catch (e) { clearTimeout(timer); return 'net'; }
+  }
   const explain = (e) => ({
     key: 'OpenAI did not accept your key. Open Settings and check it.',
     limit: 'OpenAI says you are out of credit or asking too fast. Check your OpenAI account, then try again.',
     model: 'OpenAI does not know that model name. Open Settings and check the model.',
-    net: 'I could not reach OpenAI. Check your signal. Some company networks block it.',
+    net: 'I could not get an answer from OpenAI. Check your signal and your key (Settings has TEST MY KEY). Some company networks block it.',
     slow: 'That took too long. Try again.',
     empty: 'I came back empty. Try asking another way.',
     api: 'OpenAI sent back an error' + (e && e.msg ? ': ' + e.msg : '') + '.'
@@ -85,5 +91,5 @@
     });
     return svg + '</svg>';
   }
-  g.SCOUTAI = { ask, explain, redact, context, messages, trails, DEFAULT_MODEL, SYSTEM };
+  g.SCOUTAI = { ask, check, explain, redact, context, messages, trails, DEFAULT_MODEL, SYSTEM };
 })(typeof self !== 'undefined' ? self : globalThis);

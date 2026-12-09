@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.2.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.2.1';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -278,7 +278,7 @@
       ${lastPhoto ? `<div class="sub" style="margin:4px 0 0">Last photo: ${Math.round(lastPhoto.from / 1024)} KB, shrunk to ${lastPhoto.w}×${lastPhoto.h}. Read ${(lastPhoto.read / 1000).toFixed(1)}s, open ${(lastPhoto.decode / 1000).toFixed(1)}s, shrink ${(lastPhoto.encode / 1000).toFixed(1)}s, save ${((lastPhoto.save || 0) / 1000).toFixed(1)}s. Total ${((lastPhoto.total || 0) / 1000).toFixed(1)}s (not counting the camera).</div>` : ''}
       <label class="sw"><span>Include contact numbers in the end-of-day email</span><input type="checkbox" id="mynum" ${prefs.withNumbers ? 'checked' : ''}></label>
       ${deferredInstall ? '<div style="height:10px"></div><button class="btn g" data-act="install">INSTALL SCOUT</button>' : ''}
-      <label class="lab" for="aikey">A.I. (OPTIONAL): YOUR OWN OPENAI KEY</label><input id="aikey" class="txt" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…" value="${esc((prefs.ai && prefs.ai.key) || '')}"><label class="lab" for="aimodel">MODEL</label><input id="aimodel" class="txt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${AI.DEFAULT_MODEL}" value="${esc((prefs.ai && prefs.ai.model) || '')}"><div class="sub" style="margin:6px 0 0">The key stays on this phone and is never sent anywhere except to OpenAI when you chat. Leave it empty to turn A.I. off.</div>
+      <label class="lab" for="aikey">A.I. (OPTIONAL): YOUR OWN OPENAI KEY</label><input id="aikey" class="txt" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…" value="${esc((prefs.ai && prefs.ai.key) || '')}"><label class="lab" for="aimodel">MODEL</label><input id="aimodel" class="txt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${AI.DEFAULT_MODEL}" value="${esc((prefs.ai && prefs.ai.model) || '')}"><button class="btn g" data-act="aitest" style="margin-top:8px;height:40px;font-size:11px">TEST MY KEY</button><div class="sub" id="aitestres" style="margin:6px 0 0"></div><div class="sub" style="margin:6px 0 0">The key stays on this phone and is never sent anywhere except to OpenAI when you chat. Leave it empty to turn A.I. off.</div>
       <div style="height:10px"></div><button class="btn g" data-act="upd">UPDATE SCOUT NOW</button><div style="height:8px"></div><button class="btn g" data-act="tour">SHOW THE TOUR AGAIN</button><div style="height:8px"></div><button class="btn dg" data-act="wipe">ERASE EVERYTHING ON THIS PHONE</button><div style="height:8px"></div><button class="btn fill" data-act="savesettings">DONE</button>`);
     return s;
   }
@@ -325,6 +325,7 @@
       case 'aisend': { const x = $('#aix'); const v = x ? x.value : ''; if (x) x.value = ''; aiSend(v); break; }
       case 'aimic': aiMic(); break;
       case 'aikey': settings(); break;
+      case 'aitest': { const k = (($('#aikey') || {}).value || '').trim(), out = $('#aitestres'); if (!k) { if (out) out.textContent = 'Paste your key first.'; break; } if (out) out.textContent = 'Checking…'; const r = await AI.check(k); if (out) out.textContent = r === 'ok' ? 'Your key works.' : r === 'key' ? 'OpenAI did not accept this key.' : r === 'net' ? 'Could not reach OpenAI. Check your signal.' : 'OpenAI answered with an error.'; break; }
       case 'aiok': { prefs.aiok = true; await saveMeta(); closeSheet(); const v = aiPending; aiPending = ''; if (v) aiSend(v); break; }
       case 'aicopy': { const m = t && t.chat && t.chat[+b.dataset.i]; if (m) { let x = m.x; const q = /"([^"]{8,})"/.exec(x); if (q) x = q[1]; try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into the ticket.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } } break; }
     }
