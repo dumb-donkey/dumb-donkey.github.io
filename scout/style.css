@@ -169,3 +169,13 @@ body.kb #bg *,body.kb .sweep{animation-play-state:paused!important}
 .opts{margin:-4px 14px 10px;padding:8px;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opts button{height:38px;border-radius:10px;border:1px solid #2b333b;background:#1a1f25;font:700 10.5px 'CP';letter-spacing:.1em;color:#cfd8e1}
 .opts button.dg{border-color:rgba(255,107,120,.6);color:#ff9aa4;background:rgba(255,107,120,.08)}
+
+/* SCAN TAG (0.6.0) */
+.acts2 .scb{border:1px solid rgba(185,168,255,.55);background:rgba(185,168,255,.1);color:#e0d6ff}
+.mini .scb{border:1px solid rgba(185,168,255,.55);background:rgba(185,168,255,.1);color:#e0d6ff;border-radius:9px;width:34px;height:30px;display:grid;place-items:center;padding:0}
+.acts2 button span{white-space:nowrap}
+.scan.tag .frame.wide{width:min(86vw,420px);aspect-ratio:2.4;top:44%}
+.tagv{margin:6px 0 4px;padding:14px;border-radius:12px;border:1px solid rgba(20,211,192,.5);background:rgba(20,211,192,.08);font:700 24px 'CP';letter-spacing:.12em;text-align:center;color:#7dffe0;word-break:break-all}
+.acts2 button{min-width:0;padding:0 6px;gap:5px;letter-spacing:.07em}
+.acts2 .go i{display:none}
+@media (min-width:400px){.acts2 button{gap:7px;letter-spacing:.1em;padding:0 10px}.acts2 .go i{display:inline}}

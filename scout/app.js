@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.5.3';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.6.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -19,6 +19,7 @@
     opts: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
     tel: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>',
+    bar: '<svg viewBox="0 0 24 24"><path d="M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12" stroke-width="1.6"/><path d="M2 3h4M18 3h4M2 21h4M18 21h4"/></svg>',
     pen: '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>',
     robot: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M12 5h.01M2.5 12.5v3M21.5 12.5v3"/><path d="M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -106,7 +107,7 @@
     ['Meet Scout', 'The field kit for Sidekick. When a ticket needs a visit, Scout is where you capture what you do on site: notes, voice, photos.', '<img class="icon-hero" src="icons/icon-512.png" alt="">'],
     ['Send a ticket from Sidekick', 'On your PC, tap the scout icon next to the eye on a ticket. Add where it is, then tap SHOW QR.', '<svg viewBox="0 0 120 120"><rect x="14" y="20" width="92" height="64" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><circle cx="60" cy="52" r="6" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M45 37a21 21 0 000 30M75 37a21 21 0 010 30" fill="none" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/><path d="M40 100h40" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/></svg>'],
     ['Scan it here', 'Open Scout on your phone and tap SCAN SIDEKICK. Point it at the code. Your tickets are on your phone. Scan again any time to bring them up to date.', '<svg viewBox="0 0 120 120"><path d="M20 44V26a6 6 0 016-6h18M76 20h18a6 6 0 016 6v18M100 76v18a6 6 0 01-6 6H76M44 100H26a6 6 0 01-6-6V76" fill="none" stroke="#14d3c0" stroke-width="4" stroke-linecap="round"/><rect x="40" y="40" width="16" height="16" fill="#14d3c0"/><rect x="64" y="40" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="40" y="64" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="64" y="64" width="16" height="16" fill="#14d3c0"/></svg>'],
-    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. Tap A.I. to clean your notes and write the final note, LISTS for repeat jobs, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
+    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. Tap SCAN TAG to read a barcode on a sticker. Tap A.I. to clean your notes and write the final note, LISTS for repeat jobs, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
   ];
   let obI = 0;
   function onboard() {
@@ -140,9 +141,10 @@
     const due = dueText(t.d), col = PRI[t.p] || PRI[2], fold = !!prefs.hdrFold;
     const lists = `<button class="clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}<span>LISTS</span></button>`;
     const opts = `<button class="go${showDet ? ' open' : ''}" data-act="det" aria-label="Ticket options" aria-expanded="${showDet}">${IC.opts}<span>OPTIONS</span><i>${showDet ? '▴' : '▾'}</i></button>`;
+    const tag = `<button class="scb" data-act="tag" aria-label="Scan a barcode">${IC.bar}<span>SCAN TAG</span></button>`;
     let h;
-    if (fold) h = `<div class="hud tkh strip fold" style="--c:${col}" data-act="hfold"><i class="pri"></i><div class="r1"><span class="n">${esc((t.f || '').toUpperCase() || t.n)}</span><span class="id">${esc(t.n)}</span>${due ? '<span class="due">' + due.replace(/^DUE /, '') + '</span>' : ''}<div class="mini">${t.c ? `<a class="mb" href="tel:${esc(t.c)}" data-stop aria-label="Call">${IC.tel}</a>` : ''}<button class="mb clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}</button><button class="mb go${showDet ? ' open' : ''}" data-act="det" aria-label="Ticket options">${IC.opts}</button></div></div></div>`;
-    else h = `<div class="hud tkh strip" style="--c:${col}"><i class="pri"></i><div class="r1" data-act="hfold"><span class="n">${esc((t.f || '').toUpperCase() || t.n)}</span><span class="id">${esc(t.n)}</span>${due ? '<span class="due">' + due + '</span>' : ''}<span class="fd2" aria-hidden="true">▴</span></div>${t.i ? `<div class="iss2" data-act="iss">${esc(t.i)}</div>` : ''}${t.w ? `<div class="where">${IC.pin}<span>${esc(t.w)}</span></div>` : ''}${t.c ? `<div class="tel"><span class="num">${esc(fmtPhone(t.c))}</span><a href="tel:${esc(t.c)}" data-stop>CALL</a><a href="sms:${esc(t.c)}" data-stop>TEXT</a></div>` : ''}<div class="acts2">${lists}${opts}</div></div>`;
+    if (fold) h = `<div class="hud tkh strip fold" style="--c:${col}" data-act="hfold"><i class="pri"></i><div class="r1"><span class="n">${esc((t.f || '').toUpperCase() || t.n)}</span><span class="id">${esc(t.n)}</span>${due ? '<span class="due">' + due.replace(/^DUE /, '') + '</span>' : ''}<div class="mini">${t.c ? `<a class="mb" href="tel:${esc(t.c)}" data-stop aria-label="Call">${IC.tel}</a>` : ''}<button class="mb scb" data-act="tag" aria-label="Scan a barcode">${IC.bar}</button><button class="mb clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}</button><button class="mb go${showDet ? ' open' : ''}" data-act="det" aria-label="Ticket options">${IC.opts}</button></div></div></div>`;
+    else h = `<div class="hud tkh strip" style="--c:${col}"><i class="pri"></i><div class="r1" data-act="hfold"><span class="n">${esc((t.f || '').toUpperCase() || t.n)}</span><span class="id">${esc(t.n)}</span>${due ? '<span class="due">' + due + '</span>' : ''}<span class="fd2" aria-hidden="true">▴</span></div>${t.i ? `<div class="iss2" data-act="iss">${esc(t.i)}</div>` : ''}${t.w ? `<div class="where">${IC.pin}<span>${esc(t.w)}</span></div>` : ''}${t.c ? `<div class="tel"><span class="num">${esc(fmtPhone(t.c))}</span><a href="tel:${esc(t.c)}" data-stop>CALL</a><a href="sms:${esc(t.c)}" data-stop>TEXT</a></div>` : ''}<div class="acts2">${lists}${tag}${opts}</div></div>`;
     if (showDet) h += `<div class="hud opts">${t.practice ? '' : `<button data-act="send">SEND NOTES</button>`}<button data-act="done">${t.done ? 'REOPEN' : 'MARK DONE ✓'}</button>${t.practice ? '' : '<button data-act="editwc">EDIT WHERE / NUMBER</button>'}${t.practice ? '<button class="dg" data-act="rmpractice">REMOVE PRACTICE</button>' : '<button class="dg" data-act="rmticket">REMOVE FROM PHONE</button>'}</div>`;
     return h;
   }
@@ -331,6 +333,31 @@
       <div style="height:10px"></div><button class="btn g" data-act="clown">ADD MY LIST</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CLOSE</button>`);
   }
 
+
+  // ---------- SCAN TAG: read a service tag / asset barcode with the phone's camera and add it to the notes ----------
+  let tagStream = null, tagOn = false;
+  function stopTag() { tagOn = false; if (tagStream) { tagStream.getTracks().forEach((x) => x.stop()); tagStream = null; } const w = $('.scan.tag'); if (w) w.remove(); }
+  function tagSheet(code) {
+    const t = byN(cur); if (!t) return;
+    sheet(`<h3>${code ? 'Tag found' : 'Type the tag'}</h3>${code ? `<div class="tagv">${esc(code)}</div><div class="sub">Check it matches the sticker.</div>` : '<div class="sub">This phone cannot read barcodes. Type the tag from the sticker (a photo of it also works: tap PHOTO).</div><input id="tagx" class="txt" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. 7XK2P93" maxlength="40">'}
+      <div style="height:12px"></div><button class="btn fill" data-act="tagadd"${code ? ` data-v="${esc(code)}"` : ''}>ADD TO NOTES</button><div style="height:8px"></div>${code ? '<button class="btn g" data-act="tag">SCAN AGAIN</button><div style="height:8px"></div>' : ''}<button class="btn g" data-act="closesheet">CANCEL</button>`);
+    if (!code) setTimeout(() => { const x = $('#tagx'); if (x) x.focus(); }, 80);
+  }
+  async function startTag() {
+    closeSheet(); if (!byN(cur)) return;
+    if (!('BarcodeDetector' in window)) { tagSheet(''); return; }
+    let det; try { const want = ['code_128', 'code_39', 'code_93', 'codabar', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'qr_code', 'data_matrix', 'pdf417'], have = await window.BarcodeDetector.getSupportedFormats(); det = new window.BarcodeDetector({ formats: want.filter((f) => !have.length || have.includes(f)) }); } catch (e) { tagSheet(''); return; }
+    const wrap = document.createElement('div'); wrap.className = 'scan tag'; wrap.innerHTML = '<video playsinline muted></video><div class="frame wide"><div class="sweep"></div></div><div class="msg">Point at the barcode on the sticker</div><button class="ib x" data-act="tagx" aria-label="Close">' + IC.x + '</button>'; document.body.appendChild(wrap);
+    try { tagStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false }); } catch (e) { stopTag(); toast('Scout needs the camera to scan. Allow it in your browser settings.'); return; }
+    const v = $('.scan.tag video'); v.srcObject = tagStream; await v.play().catch(() => {}); tagOn = true;
+    const tick = async () => {
+      if (!tagOn) return;
+      try { if (v.videoWidth) { const r = await det.detect(v); if (r && r[0] && r[0].rawValue) { const code = String(r[0].rawValue).trim(); stopTag(); if (navigator.vibrate) navigator.vibrate(60); tagSheet(code); return; } } } catch (e) { /* try the next frame */ }
+      if (tagOn) setTimeout(tick, 180);
+    };
+    tick();
+  }
+
   // ---------- scan ----------
   let stream = null, scanOn = false, col = null;
   async function startScan() {
@@ -440,6 +467,9 @@
       case 'aimic': aiMic(); break;
       case 'mark': openMark(b.dataset.id); break;
       case 'cl': listSheet(); render(); break;
+      case 'tag': startTag(); break;
+      case 'tagx': stopTag(); break;
+      case 'tagadd': { const v = (b.dataset.v || (($('#tagx') || {}).value) || '').trim().toUpperCase(); if (!v) { toast('Type the tag first.'); break; } closeSheet(); await addEntry('type', 'Service tag: ' + v); break; }
       case 'hfold': prefs.hdrFold = !prefs.hdrFold; await saveMeta(); render(); break;
       case 'iss': b.classList.toggle('all'); break;
       case 'editwc': { if (!t) break; sheet(`<h3>Where and number</h3><div class="sub">${esc(t.n)}. Stays on this phone and is kept when you scan again.</div><label class="lab" for="ewl">WHERE?</label><input id="ewl" class="txt" type="text" maxlength="50" value="${esc(t.w || '')}" placeholder="3rd floor, room 214"><label class="lab" for="ewc">CONTACT NUMBER</label><input id="ewc" class="txt" type="tel" maxlength="20" value="${esc(t.c ? fmtPhone(t.c) : '')}" placeholder="(619) 555-0142"><div style="height:12px"></div><button class="btn fill" data-act="savewc">SAVE</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`); break; }
