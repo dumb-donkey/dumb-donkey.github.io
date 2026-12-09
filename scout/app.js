@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, VERSION = '0.1.9';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.2.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -15,6 +15,8 @@
     step: '<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',
     mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    robot: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M12 5h.01M2.5 12.5v3M21.5 12.5v3"/><path d="M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>',
+    send: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   };
   const PRI = { 4: '#ff6b78', 3: '#ffa24a', 2: '#ffcf6a', 1: '#14d3c0' };
   const STEPS = ['Arrived', 'Found it', 'Fixed it', 'Tested', 'Left'];
@@ -75,6 +77,7 @@
   function render() {
     if (!prefs.onboarded) { app.innerHTML = onboard(); return; }
     if (screen === 'list') { app.innerHTML = listView(); return; }
+    if (screen === 'ai') { if ($('.aiscreen')) aiPaint(); else { app.innerHTML = aiView(); aiPaint(); } return; }
     if (screen === 'bench') app.innerHTML = benchView();
   }
   // ---------- onboarding ----------
@@ -118,7 +121,7 @@
       `<div class="tl" id="tl">${ev || '<div class="empty"><b>Nothing captured yet</b>Use the buttons below: type, talk, take a photo, or stamp a step.</div>'}</div>` +
       (listening ? `<div class="hud live"><div class="t">● LISTENING…  <button data-act="stopv" style="float:right;color:#e0d6ff;font:700 11px 'CP';letter-spacing:.1em">STOP</button></div><p id="livep">${esc(liveText)}</p></div>` : '') +
       (composing ? `<div class="comp"><textarea id="compx" placeholder="What did you do or see?" rows="2"></textarea><button data-act="addtext">ADD</button></div>` : '') +
-      `<div class="hud dock"><button data-act="type" class="${composing ? 'on' : ''}">${IC.type}TYPE</button><button data-act="voice" class="${listening ? 'on' : ''}">${IC.voice}VOICE</button><button data-act="photo">${IC.photo}PHOTO</button><button data-act="step">${IC.step}STEP</button></div>`;
+      `<div class="hud dock"><button data-act="type" class="${composing ? 'on' : ''}">${IC.type}TYPE</button><button data-act="voice" class="${listening ? 'on' : ''}">${IC.voice}VOICE</button><button data-act="photo">${IC.photo}PHOTO</button><button data-act="step">${IC.step}STEP</button><button data-act="ai" class="ai">${IC.robot}A.I.</button></div>`;
   }
   let showDet = false;
   const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -168,6 +171,53 @@
     render(); scrollEnd(); setTimeout(() => { const i = $('[data-cap="' + e.id + '"]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }, 80);
   }
   async function loadUrls(t) { for (const e of t.entries || []) if (e.k === 'photo' && e.ph && !urls.has(e.ph)) { const p = await DB.get('photos', e.ph); if (p) urls.set(e.ph, URL.createObjectURL(p.blob)); } }
+
+
+  // ---------- A.I. (a chat inside each ticket, with the tech's own OpenAI key) ----------
+  let aiBusy = false, aiPending = '', aiRec = null;
+  const aiHas = () => !!(prefs.ai && prefs.ai.key);
+  const aiText = (x) => esc(x).replace(/\n/g, '<br>');
+  function aiView() {
+    const t = byN(cur); if (!t) return listView();
+    const W = Math.min(window.innerWidth || 412, 560), H = window.innerHeight || 860;
+    return '<div class="aiscreen">' + AI.trails(W, H) +
+      head('', false, '<button class="ib" data-act="aiback" aria-label="Back">' + IC.back + '</button><div class="aiav">' + IC.robot + '</div><div class="wm" style="font-size:15px;letter-spacing:.16em">A.I.<small>' + esc(t.n) + (t.f ? ' · ' + esc(String(t.f).toUpperCase()) : '') + '</small></div>') +
+      '<div class="aichat" id="aichat"></div>' +
+      '<div class="inp"><input id="aix" type="text" enterkeyhint="send" autocomplete="off" placeholder="Talk to A.I." maxlength="1200"><button class="r" data-act="aimic" id="aimic" aria-label="Talk">' + IC.voice + '</button><button class="r s" data-act="aisend" aria-label="Send">' + IC.send + '</button></div>' +
+      '<div class="priv">No patient info please. Only this ticket\'s notes are sent, with names and numbers removed.</div></div>';
+  }
+  function aiPaint() {
+    const t = byN(cur), box = $('#aichat'); if (!t || !box) return;
+    const chat = t.chat || [], hello = !aiHas()
+      ? '<div class="b sc"><small>A.I.</small>Hi! To wake me up, add your OpenAI key in Settings. It stays on this phone.<div class="acts"><button data-act="aikey">ADD YOUR KEY</button></div></div>'
+      : '<div class="b sc"><small>A.I.</small>Hey! I\'m here for ' + esc(t.n) + '. Tell me what\'s going on and I\'ll help.</div>';
+    box.innerHTML = hello + chat.map((m, i) => m.r === 'u'
+      ? '<div class="b me"><small>YOU</small>' + aiText(m.x) + '</div>'
+      : '<div class="b sc' + (m.err ? ' er' : '') + '"><small>A.I.</small>' + aiText(m.x) + (m.err ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>') + '</div>').join('') +
+      (aiBusy ? '<div class="b sc"><small>A.I.</small><span class="dots"><i></i><i></i><i></i></span></div>' : '');
+    box.scrollTop = box.scrollHeight;
+  }
+  async function aiSend(text) {
+    const t = byN(cur); text = (text || '').trim(); if (!t || !text || aiBusy) return;
+    if (!aiHas()) { toast('Add your OpenAI key in Settings first.', 'SETTINGS', () => settings()); return; }
+    if (!prefs.aiok) { aiPending = text; sheet(`<h3>Before we chat</h3><div class="sub">A.I. sends this ticket's notes to OpenAI, using your own key, so it can answer. Names, e-mail addresses and phone numbers are removed first. Please do not type patient information.</div><button class="btn fill" data-act="aiok">I UNDERSTAND</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">NOT NOW</button>`); return; }
+    t.chat = t.chat || []; t.chat.push({ r: 'u', x: text, at: Date.now() }); aiBusy = true; await saveT(t); aiPaint();
+    try { const out = await AI.ask({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, chat: t.chat }); t.chat.push({ r: 'a', x: out, at: Date.now() }); }
+    catch (e) { t.chat.push({ r: 'a', x: AI.explain(e), err: true, at: Date.now() }); }
+    aiBusy = false; t.chat = t.chat.slice(-40); await saveT(t); if (screen === 'ai' && cur === t.n) aiPaint();
+  }
+  function aiMic() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $('#aimic'), x = $('#aix');
+    if (aiRec) { try { aiRec.stop(); } catch (e) { /* stopped */ } return; }
+    if (!SR) { toast('Voice typing is not available here. Use your keyboard microphone.'); if (x) x.focus(); return; }
+    try {
+      aiRec = new SR(); aiRec.continuous = false; aiRec.interimResults = true; aiRec.lang = navigator.language || 'en-US'; let fin = '';
+      aiRec.onresult = (ev) => { let im = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) fin += r[0].transcript + ' '; else im += r[0].transcript; } if (x) x.value = (fin + im).trim(); };
+      aiRec.onerror = (ev) => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Scout needs the microphone. Allow it in your browser settings.'); };
+      aiRec.onend = () => { aiRec = null; if (b) b.classList.remove('on'); if (x && x.value.trim()) aiSend(x.value).then(() => { if (x) x.value = ''; }); };
+      aiRec.start(); if (b) b.classList.add('on');
+    } catch (e) { aiRec = null; toast('Voice typing could not start.'); }
+  }
 
   // ---------- scan ----------
   let stream = null, scanOn = false, col = null;
@@ -228,6 +278,7 @@
       ${lastPhoto ? `<div class="sub" style="margin:4px 0 0">Last photo: ${Math.round(lastPhoto.from / 1024)} KB, shrunk to ${lastPhoto.w}×${lastPhoto.h}. Read ${(lastPhoto.read / 1000).toFixed(1)}s, open ${(lastPhoto.decode / 1000).toFixed(1)}s, shrink ${(lastPhoto.encode / 1000).toFixed(1)}s, save ${((lastPhoto.save || 0) / 1000).toFixed(1)}s. Total ${((lastPhoto.total || 0) / 1000).toFixed(1)}s (not counting the camera).</div>` : ''}
       <label class="sw"><span>Include contact numbers in the end-of-day email</span><input type="checkbox" id="mynum" ${prefs.withNumbers ? 'checked' : ''}></label>
       ${deferredInstall ? '<div style="height:10px"></div><button class="btn g" data-act="install">INSTALL SCOUT</button>' : ''}
+      <label class="lab" for="aikey">A.I. (OPTIONAL): YOUR OWN OPENAI KEY</label><input id="aikey" class="txt" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…" value="${esc((prefs.ai && prefs.ai.key) || '')}"><label class="lab" for="aimodel">MODEL</label><input id="aimodel" class="txt" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${AI.DEFAULT_MODEL}" value="${esc((prefs.ai && prefs.ai.model) || '')}"><div class="sub" style="margin:6px 0 0">The key stays on this phone and is never sent anywhere except to OpenAI when you chat. Leave it empty to turn A.I. off.</div>
       <div style="height:10px"></div><button class="btn g" data-act="upd">UPDATE SCOUT NOW</button><div style="height:8px"></div><button class="btn g" data-act="tour">SHOW THE TOUR AGAIN</button><div style="height:8px"></div><button class="btn dg" data-act="wipe">ERASE EVERYTHING ON THIS PHONE</button><div style="height:8px"></div><button class="btn fill" data-act="savesettings">DONE</button>`);
     return s;
   }
@@ -246,7 +297,7 @@
       case 'scan': startScan(); break;
       case 'scanx': stopScan(); break;
       case 'gear': settings(); break;
-      case 'savesettings': prefs.email = ($('#myem') || {}).value || ''; prefs.withNumbers = !!($('#mynum') || {}).checked; await saveMeta(); closeSheet(); break;
+      case 'savesettings': prefs.email = ($('#myem') || {}).value || ''; prefs.withNumbers = !!($('#mynum') || {}).checked; { const k = (($('#aikey') || {}).value || '').trim(), m = (($('#aimodel') || {}).value || '').trim(); prefs.ai = k ? { key: k, model: m } : null; } await saveMeta(); closeSheet(); break;
       case 'upd': { toast('Updating Scout…'); try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map((r) => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (err) { /* reload anyway */ } location.reload(); break; }
       case 'tour': closeSheet(); prefs.onboarded = false; obI = 0; render(); break;
       case 'wipe': if (confirm('Erase all tickets, notes and photos on this phone?')) { await Promise.all([DB.clear('tickets'), DB.clear('photos'), DB.clear('meta')]); tickets = []; sync = null; prefs = { email: '', withNumbers: false, onboarded: false }; urls.clear(); closeSheet(); screen = 'list'; obI = 0; render(); } break;
@@ -269,11 +320,20 @@
       case 'del': { const en = t && t.entries.find((x) => x.id === b.dataset.id); if (en && confirm('Delete this?')) { if (en.ph) await DB.del('photos', en.ph); t.entries = t.entries.filter((x) => x !== en); openEv = null; await saveT(t); render(); } break; }
       case 'kbdone': if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); break;
       case 'send': send(); break;
+      case 'ai': if (listening) await stopVoice(); composing = false; screen = 'ai'; render(); break;
+      case 'aiback': if (aiRec) { try { aiRec.stop(); } catch (err) { /* stopped */ } } screen = 'bench'; render(); setTimeout(scrollEnd, 30); break;
+      case 'aisend': { const x = $('#aix'); const v = x ? x.value : ''; if (x) x.value = ''; aiSend(v); break; }
+      case 'aimic': aiMic(); break;
+      case 'aikey': settings(); break;
+      case 'aiok': { prefs.aiok = true; await saveMeta(); closeSheet(); const v = aiPending; aiPending = ''; if (v) aiSend(v); break; }
+      case 'aicopy': { const m = t && t.chat && t.chat[+b.dataset.i]; if (m) { let x = m.x; const q = /"([^"]{8,})"/.exec(x); if (q) x = q[1]; try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into the ticket.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } } break; }
     }
   });
-  document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input,textarea') && $('.dock')) document.body.classList.add('typing'); });
-  document.addEventListener('focusout', () => { setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('typing'); }, 60); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
+  document.addEventListener('focusin', (e) => { const sc = $('.aiscreen'); if (sc && e.target.id === 'aix') sc.classList.add('kb');
+   if (e.target.matches && e.target.matches('input,textarea') && $('.dock')) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', () => { const sc = $('.aiscreen'); if (sc) sc.classList.remove('kb');
+   setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('typing'); }, 60); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'aix') { e.preventDefault(); const v = e.target.value; e.target.value = ''; aiSend(v); return; } if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('change', async (e) => { const c = e.target.closest && e.target.closest('[data-cap]'); if (!c) return; const t = byN(cur), en = t && t.entries.find((x) => x.id === c.dataset.cap); if (en) { en.cap = c.value.trim(); await saveT(t); } });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
   async function fromAddress() { // a code scanned with the phone's camera app opens this page with the list after the #
