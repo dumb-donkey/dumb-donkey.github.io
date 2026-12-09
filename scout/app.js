@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.5.2';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.5.3';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -16,6 +16,9 @@
     mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     list: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg>',
+    opts: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+    pin: '<svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    tel: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>',
     pen: '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>',
     robot: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M12 5h.01M2.5 12.5v3M21.5 12.5v3"/><path d="M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -132,13 +135,22 @@
     const menu2 = `<div class="act"><button data-act="clean" data-id="${e.id}" class="ai">${e.busy ? 'CLEANING…' : 'CLEAN UP'}</button>${e.orig != null ? `<button data-act="unclean" data-id="${e.id}">ORIGINAL</button>` : ''}<button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     return `<div class="hud ev${open ? ' open' : ''}${e.busy ? ' busyn' : ''}" style="--k:${e.ai ? '#b9a8ff' : KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu2 : ''}`}</div>`;
   }
+  // the ticket header: everything about the ticket, always visible (tap it to fold it down to one line)
+  function ticketHeader(t) {
+    const due = dueText(t.d), col = PRI[t.p] || PRI[2], fold = !!prefs.hdrFold;
+    const lists = `<button class="clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}<span>LISTS</span></button>`;
+    const opts = `<button class="go${showDet ? ' open' : ''}" data-act="det" aria-label="Ticket options" aria-expanded="${showDet}">${IC.opts}<span>OPTIONS</span><i>${showDet ? '▴' : '▾'}</i></button>`;
+    let h;
+    if (fold) h = `<div class="hud tkh strip fold" style="--c:${col}" data-act="hfold"><i class="pri"></i><div class="r1"><span class="n">${esc((t.f || '').toUpperCase() || t.n)}</span><span class="id">${esc(t.n)}</span>${due ? '<span class="due">' + due.replace(/^DUE /, '') + '</span>' : ''}<div class="mini">${t.c ? `<a class="mb" href="tel:${esc(t.c)}" data-stop aria-label="Call">${IC.tel}</a>` : ''}<button class="mb clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}</button><button class="mb go${showDet ? ' open' : ''}" data-act="det" aria-label="Ticket options">${IC.opts}</button></div></div></div>`;
+    else h = `<div class="hud tkh strip" style="--c:${col}"><i class="pri"></i><div class="r1" data-act="hfold"><span class="n">${esc((t.f || '').toUpperCase() || t.n)}</span><span class="id">${esc(t.n)}</span>${due ? '<span class="due">' + due + '</span>' : ''}<span class="fd2" aria-hidden="true">▴</span></div>${t.i ? `<div class="iss2" data-act="iss">${esc(t.i)}</div>` : ''}${t.w ? `<div class="where">${IC.pin}<span>${esc(t.w)}</span></div>` : ''}${t.c ? `<div class="tel"><span class="num">${esc(fmtPhone(t.c))}</span><a href="tel:${esc(t.c)}" data-stop>CALL</a><a href="sms:${esc(t.c)}" data-stop>TEXT</a></div>` : ''}<div class="acts2">${lists}${opts}</div></div>`;
+    if (showDet) h += `<div class="hud opts">${t.practice ? '' : `<button data-act="send">SEND NOTES</button>`}<button data-act="done">${t.done ? 'REOPEN' : 'MARK DONE ✓'}</button>${t.practice ? '' : '<button data-act="editwc">EDIT WHERE / NUMBER</button>'}${t.practice ? '<button class="dg" data-act="rmpractice">REMOVE PRACTICE</button>' : '<button class="dg" data-act="rmticket">REMOVE FROM PHONE</button>'}</div>`;
+    return h;
+  }
   function benchView() {
     const t = byN(cur); if (!t) return listView();
     const ev = (t.entries || []).slice().sort((a, b) => a.t - b.t).map(evHtml).join('');
-    const c = t.c ? `<div class="call"><a href="tel:${esc(t.c)}">✆ CALL</a><a href="sms:${esc(t.c)}">✉ TEXT</a></div>` : '';
     return head(sync ? 'SYNCED ' + L.clock(sync.at) : '', sync && L.stale(sync.at), '<button class="ib" data-act="home" aria-label="Back">' + IC.back + '</button><div class="wm" style="font-size:15px;letter-spacing:.16em">SCOUT</div>', '<button type="button" class="chip dn" data-act="kbdone">DONE ✓</button>') +
-      `<div class="hud strip"><div>${esc((t.f || '').toUpperCase())} <small>· ${esc(t.n)}${t.w ? ' · ' + esc(t.w) : ''}</small></div><button class="clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}<span>LISTS</span></button><button class="go" data-act="det">TICKET ${showDet ? '▴' : '▾'}</button></div>` +
-      (showDet ? `<div class="hud det"><b>${esc(t.i)}</b>${t.w ? '<br>Where: ' + esc(t.w) : ''}${t.c ? '<br>' + esc(fmtPhone(t.c)) : ''}${c}<div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" style="height:40px;font-size:11px" data-act="done">${t.done ? 'REOPEN' : 'MARK DONE'}</button>${t.practice ? '<button class="btn dg" style="height:40px;font-size:11px" data-act="rmpractice">REMOVE PRACTICE</button>' : '<button class="btn dg" style="height:40px;font-size:11px" data-act="rmticket">REMOVE FROM PHONE</button>'}</div></div>` : '') +
+      ticketHeader(t) +
       `<div class="tl" id="tl">${ev || '<div class="empty"><b>Nothing captured yet</b>Use the buttons below: type, talk, take a photo, or stamp a step. For repeat jobs, tap <b style="display:inline;font-size:14px">LISTS</b> at the top.</div>'}</div>` +
       (listening ? `<div class="hud live"><div class="t">● LISTENING…  <button data-act="stopv" style="float:right;color:#e0d6ff;font:700 11px 'CP';letter-spacing:.1em">STOP</button></div><p id="livep">${esc(liveText)}</p></div>` : '') +
       (composing ? `<div class="comp"><textarea id="compx" placeholder="What did you do or see?" rows="2"></textarea><button data-act="addtext">ADD</button></div>` : '') +
@@ -428,6 +440,10 @@
       case 'aimic': aiMic(); break;
       case 'mark': openMark(b.dataset.id); break;
       case 'cl': listSheet(); render(); break;
+      case 'hfold': prefs.hdrFold = !prefs.hdrFold; await saveMeta(); render(); break;
+      case 'iss': b.classList.toggle('all'); break;
+      case 'editwc': { if (!t) break; sheet(`<h3>Where and number</h3><div class="sub">${esc(t.n)}. Stays on this phone and is kept when you scan again.</div><label class="lab" for="ewl">WHERE?</label><input id="ewl" class="txt" type="text" maxlength="50" value="${esc(t.w || '')}" placeholder="3rd floor, room 214"><label class="lab" for="ewc">CONTACT NUMBER</label><input id="ewc" class="txt" type="tel" maxlength="20" value="${esc(t.c ? fmtPhone(t.c) : '')}" placeholder="(619) 555-0142"><div style="height:12px"></div><button class="btn fill" data-act="savewc">SAVE</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`); break; }
+      case 'savewc': { if (!t) break; t.w = ((($('#ewl') || {}).value) || '').trim().slice(0, 50); t.c = ((($('#ewc') || {}).value) || '').replace(/[^\d+]/g, '').slice(0, 16); t.ew = true; await saveT(t); closeSheet(); render(); break; }
       case 'cladd': { const l = (prefs.lists || [])[+b.dataset.i]; if (l) await addCheck(l.name, l.items); break; }
       case 'clown': { const ti = (($('#clt') || {}).value || '').trim(), its = ((($('#cli') || {}).value) || '').split('\n'); if (!its.join('').trim()) { toast('Type at least one item, one per line.'); break; } await addCheck(ti || 'Checklist', its); break; }
       case 'clai': { const ti = (($('#cln') || {}).value || '').trim(); if (!ti) { toast('Name the job first, like Laptop swap.'); break; } if (!aiGate({ type: 'cl', title: ti })) break; const bt = $('#clai'); if (bt) { bt.textContent = '…'; bt.disabled = true; } try { const r = await AI.checklist({ key: prefs.ai.key, model: prefs.ai.model, ticket: t, title: ti }); await addCheck(r.title, r.items); } catch (err) { toast(AI.explain(err)); if (bt) { bt.textContent = 'BUILD'; bt.disabled = false; } } break; }
