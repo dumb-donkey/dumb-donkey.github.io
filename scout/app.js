@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.4.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.4.1';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -205,7 +205,7 @@
       : '<div class="b sc"><small>A.I.</small>Hey! I\'m here for ' + esc(t.n) + '. Tell me what\'s going on and I\'ll help.</div>';
     box.innerHTML = hello + chat.map((m, i) => m.r === 'u'
       ? '<div class="b me"><small>YOU</small>' + aiText(m.x) + '</div>'
-      : '<div class="b sc' + (m.err ? ' er' : '') + '"><small>A.I.</small>' + aiText(m.x) + (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>') + '</div>').join('') +
+      : '<div class="b sc' + (m.err ? ' er' : '') + '"><small>A.I.</small>' + aiText(m.x) + (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : (d.k === 'final' ? ' <button data-act="aicopy" data-i="' + i + '" data-j="' + j + '">COPY</button>' : '') + ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x || (m.did && m.did.length) ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>') + '</div>').join('') +
       (aiBusy ? '<div class="b sc"><small>A.I.</small><span class="dots"><i></i><i></i><i></i></span></div>' : '');
     box.scrollTop = box.scrollHeight;
   }
@@ -221,7 +221,7 @@
         else if (c.name === 'add_step') { const e = { id: rid(), t: Date.now(), k: 'step', x: x.slice(0, 30) }; t.entries = t.entries || []; t.entries.push(e); did.push({ k: 'step', id: e.id, x: e.x }); }
         else if (c.name === 'set_final_note') { did.push({ k: 'final', prev: t.final || null, x }); t.final = { x, at: Date.now() }; }
       }
-      t.chat.push({ r: 'a', x: out.text || (did.length ? 'Done.' : ''), did, at: Date.now() });
+      t.chat.push({ r: 'a', x: out.text || (did.length ? 'Got it.' : ''), did, at: Date.now() });
     } catch (e) { t.chat.push({ r: 'a', x: AI.explain(e), err: true, at: Date.now() }); }
     aiBusy = false; t.chat = t.chat.slice(-40); await saveT(t); if (screen === 'ai' && cur === t.n) aiPaint();
   }
@@ -366,7 +366,7 @@
       case 'aikey': settings(); break;
       case 'aitest': { const k = (($('#aikey') || {}).value || '').trim(), out = $('#aitestres'); if (!k) { if (out) out.textContent = 'Paste your key first.'; break; } if (out) out.textContent = 'Checking…'; const r = await AI.check(k); if (out) out.textContent = r === 'ok' ? 'Your key works.' : r === 'key' ? 'OpenAI did not accept this key.' : r === 'net' ? 'Could not reach OpenAI. Check your signal.' : 'OpenAI answered with an error.'; break; }
       case 'aiok': { prefs.aiok = true; await saveMeta(); closeSheet(); const v = aiPending; aiPending = null; if (v && v.type === 'chat') aiSend(v.text); else if (v && v.type === 'clean') cleanNote(v.id); break; }
-      case 'aicopy': { const m = t && t.chat && t.chat[+b.dataset.i]; if (m) { let x = m.x; const q = /"([^"]{8,})"/.exec(x); if (q) x = q[1]; try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into the ticket.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } } break; }
+      case 'aicopy': { const m = t && t.chat && t.chat[+b.dataset.i]; if (m) { let x = b.dataset.j != null && m.did && m.did[+b.dataset.j] ? m.did[+b.dataset.j].x : m.x; const q = /"([^"]{8,})"/.exec(x); if (q) x = q[1]; try { await navigator.clipboard.writeText(x); toast('Copied. Paste it into the ticket.'); } catch (err) { toast('Could not copy. Press and hold the text to copy it.'); } } break; }
     }
   });
   document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input,textarea')) document.body.classList.add('kb');
