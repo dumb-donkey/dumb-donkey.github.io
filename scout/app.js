@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.7.2';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.7.3';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -86,6 +86,8 @@
       '<div class="scroll">' + nbCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
       `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SEND TODAY'S NOTES</button>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
   }
+  // screens that cover the whole app (notebook, photo markup) carry their own copy of the moving background
+  const bgLayer = (variant) => (prefs.bg === false || !window.SCOUTBG ? '' : '<div class="nbbg" aria-hidden="true">' + window.SCOUTAI.trails(Math.min(window.innerWidth || 412, 560), window.innerHeight || 860, variant) + '</div>');
   // the moving background: one layer behind the app, a different style per screen
   let bgKey = '';
   function bgUpdate() {
@@ -293,6 +295,7 @@
     const ov = document.createElement('div'); ov.className = 'mk';
     ov.innerHTML = `<div class="mkt"><button data-mk="cancel" class="ib" aria-label="Cancel">${IC.x}</button><div class="wm" style="font-size:15px;letter-spacing:.16em">MARK UP</div><button data-mk="save" class="chip dn" style="display:block;margin-left:auto">SAVE</button></div><div class="mkc"><canvas id="mkc" width="${W}" height="${H}"></canvas></div>
       <div class="mkb2"><div class="mkr"><button data-mk="t:arrow" class="on">ARROW</button><button data-mk="t:circle">CIRCLE</button><i class="sp"></i><button data-mk="c:#ff3b4a" class="sw on" style="--c:#ff3b4a"></button><button data-mk="c:#ffd23f" class="sw" style="--c:#ffd23f"></button><button data-mk="c:#ffffff" class="sw" style="--c:#ffffff"></button><button data-mk="c:#2de6d2" class="sw" style="--c:#2de6d2"></button></div><div class="mkr"><button data-mk="undo">UNDO</button><button data-mk="clear">CLEAR</button></div><div class="mkh">Drag on the picture. Arrow: from the tail to the point. Circle: drag across what to circle.</div></div>`;
+    ov.insertAdjacentHTML('afterbegin', bgLayer(4));
     document.body.appendChild(ov);
     const cv = ov.querySelector('#mkc'), cx = cv.getContext('2d'), lw = Math.max(5, Math.round(Math.max(W, H) / 170));
     const drawShape = (o) => {
@@ -429,7 +432,7 @@
       body = `<div class="nbscroll"><div class="hud nbc dtl"><div class="nt" style="font-size:20px">${badge(e)}${esc(e.t || 'Untitled')}</div>${fn ? `<span class="tag">${esc(fn.toUpperCase())}</span>` : ''}${e.x ? (isCode(e.x) ? `<div class="code big">${esc(e.x)}</div>` : `<p class="full">${esc(e.x)}</p>`) : ''}${e.ph && urls.get(e.ph) ? `<img class="thumb big" src="${urls.get(e.ph)}" alt="">` : ''}<div class="src">${e.from ? 'SAVED FROM ' + esc(e.from) + ' · ' : ''}${new Date(e.at).toLocaleDateString([], { month: 'short', day: 'numeric' }).toUpperCase()}</div></div>
         <div class="nbb"><button class="btn fill" data-act="nbcopy" data-id="${e.id}">COPY</button>${ins ? `<button class="btn" data-act="nbins" data-id="${e.id}">INSERT INTO TICKET NOTE</button>` : ''}<div style="display:flex;gap:8px"><button class="btn g" style="flex:1;height:44px;font-size:12px" data-act="nbedit" data-id="${e.id}">EDIT</button><button class="btn dg" style="flex:1;height:44px;font-size:12px" data-act="nbdel" data-id="${e.id}">DELETE</button></div></div></div>`;
     } else body = `<div class="srch">${IC.search}<input id="nbq" type="search" placeholder="${f ? 'search in ' + esc(f.name.toLowerCase()) + '…' : 'search all files…'}" value="${esc(nbQ)}" autocomplete="off" enterkeyhint="search"></div><div class="nbscroll" id="nblist">${nbListInner()}</div><button class="newb" data-act="nbnew">+ FILE</button>`;
-    o.innerHTML = `<div class="nbs" data-act="nbclose"></div><div class="nbp${nbFull ? ' full' : ''}"><div class="grab"></div>${hd}${body}</div>`;
+    o.innerHTML = `<div class="nbs" data-act="nbclose"></div><div class="nbp${nbFull ? ' full' : ''}">${bgLayer(3)}<div class="grab"></div>${hd}${body}</div>`;
   }
   function nbEditor(o) {
     nbEdit = Object.assign({ id: '', t: '', x: '', fid: '', ph: null, from: '', ty: 'FIX' }, o || {});

@@ -233,3 +233,12 @@ body.kb #bg *,body.kb .sweep{animation-play-state:paused!important}
 .sheet .chips button.fc{border-radius:6px;height:34px;padding:0 12px;font-size:11px;letter-spacing:.1em}
 .sheet .chips button.fc.on{background:rgba(255,207,106,.08)}
 .sheet .chips .tch button.fc.on,.tch button.fc.on{background:rgba(20,211,192,.08)}
+
+/* the moving background also lives inside the full-screen layers (notebook, photo markup) */
+.nbbg{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.nbbg .trails{position:absolute;left:0;top:0;filter:drop-shadow(0 0 5px currentColor)}
+.nbp>*:not(.nbbg){position:relative;z-index:1}
+.mk>*:not(.nbbg){position:relative;z-index:1}
+body.kb .nbbg *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.nbbg{display:none}}
+.mk{background-image:linear-gradient(rgba(20,211,192,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(20,211,192,.035) 1px,transparent 1px);background-size:26px 26px}
