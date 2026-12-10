@@ -346,3 +346,10 @@ body.kb .psp .nbbg *{animation-play-state:paused!important}
 .dock button.sc{border-color:rgba(20,211,192,.6);background:rgba(20,211,192,.1);color:#7dffe0}
 .dock button.nw{position:relative}.dock button.nw:after{content:'NEW';position:absolute;right:-3px;top:-8px;padding:1px 5px;border-radius:4px;background:#ffcf6a;color:#241a00;font:700 7.5px 'CP';letter-spacing:.08em}
 .sheet .chips.cls button.mk2{border-color:rgba(185,168,255,.55);background:rgba(185,168,255,.08);color:#d6c8ff}
+
+/* 0.11.0 backup strip and sheet */
+.bkb{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 11px;padding:10px 12px;border-radius:8px;border:1px solid rgba(111,227,166,.45);background:rgba(111,227,166,.06);color:#6fe3a6;font:700 11px 'CP';letter-spacing:.1em;text-align:left}
+.bkb i{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;flex:none}.bkb span{flex:1;min-width:0}.bkb em{font-style:normal;border:1px solid currentColor;padding:6px 9px;border-radius:6px;flex:none}
+.bkb.late{border-color:rgba(242,199,90,.6);background:rgba(242,199,90,.07);color:#f2c75a}
+.bkrow{display:flex;gap:10px;padding:8px 2px;border-bottom:1px solid #1a2630;font:500 13px 'CP';color:#cfd9e2}.bkrow b{margin-left:auto;color:#14d3c0;font:700 11px 'CP';letter-spacing:.08em}
+.bktog{display:flex;gap:6px;margin:12px 0}.bktog button{flex:1;height:42px;border-radius:8px;border:1px solid #2b3a44;background:transparent;color:#9fb0bf;font:700 10px 'CP';letter-spacing:.06em}.bktog button.on{border-color:rgba(20,211,192,.6);color:#7dffe0;background:rgba(20,211,192,.08)}

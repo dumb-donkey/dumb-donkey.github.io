@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.10.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.11.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -93,7 +93,7 @@
     const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done || t.final)).length;
     return head(chip, !sync || L.stale(sync.at), null, '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>', true) + // the home screen has the NOTEBOOK card, so no second way in up here
      
-      '<div class="scroll">' + nbCard() + scanCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
+      '<div class="scroll">' + nbCard() + scanCard() + bkCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
       `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<div class="frow"><button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="17" height="17" stroke="currentColor" fill="none" stroke-width="2"')} SEND NOTES</button></div>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
   }
   // screens that cover the whole app (notebook, photo markup) carry their own copy of the moving background
@@ -321,21 +321,22 @@
     const W = bmp.width, H = bmp.height, shapes = []; let tool = 'arrow', color = '#ff3b4a', cur2 = null;
     const ov = document.createElement('div'); ov.className = 'mk';
     ov.innerHTML = `<div class="mkt"><button data-mk="cancel" class="ib" aria-label="Cancel">${IC.x}</button><div class="wm" style="font-size:15px;letter-spacing:.16em">MARK UP</div><button data-mk="save" class="chip dn" style="display:block;margin-left:auto">SAVE</button></div><div class="mkc"><canvas id="mkc" width="${W}" height="${H}"></canvas></div>
-      <div class="mkb2"><div class="mkr"><button data-mk="t:arrow" class="on">ARROW</button><button data-mk="t:circle">CIRCLE</button><i class="sp"></i><button data-mk="c:#ff3b4a" class="sw on" style="--c:#ff3b4a"></button><button data-mk="c:#ffd23f" class="sw" style="--c:#ffd23f"></button><button data-mk="c:#ffffff" class="sw" style="--c:#ffffff"></button><button data-mk="c:#2de6d2" class="sw" style="--c:#2de6d2"></button></div><div class="mkr"><button data-mk="undo">UNDO</button><button data-mk="clear">CLEAR</button></div><div class="mkh">Drag on the picture. Arrow: from the tail to the point. Circle: drag across what to circle.</div></div>`;
+      <div class="mkb2"><div class="mkr"><button data-mk="t:arrow" class="on">ARROW</button><button data-mk="t:circle">CIRCLE</button><button data-mk="t:pen">PEN</button><i class="sp"></i><button data-mk="c:#ff3b4a" class="sw on" style="--c:#ff3b4a"></button><button data-mk="c:#ffd23f" class="sw" style="--c:#ffd23f"></button><button data-mk="c:#ffffff" class="sw" style="--c:#ffffff"></button><button data-mk="c:#2de6d2" class="sw" style="--c:#2de6d2"></button></div><div class="mkr"><button data-mk="undo">UNDO</button><button data-mk="clear">CLEAR</button></div><div class="mkh">Drag on the picture. Arrow: from the tail to the point. Circle: drag across what to circle.</div></div>`;
     ov.insertAdjacentHTML('afterbegin', bgLayer(4));
     document.body.appendChild(ov);
     const cv = ov.querySelector('#mkc'), cx = cv.getContext('2d'), lw = Math.max(5, Math.round(Math.max(W, H) / 170));
     const drawShape = (o) => {
       cx.strokeStyle = o.c; cx.fillStyle = o.c; cx.lineWidth = lw; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.shadowColor = 'rgba(0,0,0,.55)'; cx.shadowBlur = lw * 1.2;
-      if (o.k === 'circle') { cx.beginPath(); cx.ellipse((o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2, Math.max(2, Math.abs(o.x1 - o.x0) / 2), Math.max(2, Math.abs(o.y1 - o.y0) / 2), 0, 0, Math.PI * 2); cx.stroke(); }
+      if (o.k === 'pen') { const q = o.pts; if (q.length < 2) return; cx.beginPath(); cx.moveTo(q[0].x, q[0].y); for (let i = 1; i < q.length - 1; i++) cx.quadraticCurveTo(q[i].x, q[i].y, (q[i].x + q[i + 1].x) / 2, (q[i].y + q[i + 1].y) / 2); cx.lineTo(q[q.length - 1].x, q[q.length - 1].y); cx.stroke(); }
+      else if (o.k === 'circle') { cx.beginPath(); cx.ellipse((o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2, Math.max(2, Math.abs(o.x1 - o.x0) / 2), Math.max(2, Math.abs(o.y1 - o.y0) / 2), 0, 0, Math.PI * 2); cx.stroke(); }
       else { const dx = o.x1 - o.x0, dy = o.y1 - o.y0, len = Math.hypot(dx, dy); if (len < 4) return; const a = Math.atan2(dy, dx), hs = Math.min(len * 0.6, lw * 5); cx.beginPath(); cx.moveTo(o.x0, o.y0); cx.lineTo(o.x1 - Math.cos(a) * hs * 0.6, o.y1 - Math.sin(a) * hs * 0.6); cx.stroke(); cx.beginPath(); cx.moveTo(o.x1, o.y1); cx.lineTo(o.x1 - hs * Math.cos(a - 0.45), o.y1 - hs * Math.sin(a - 0.45)); cx.lineTo(o.x1 - hs * Math.cos(a + 0.45), o.y1 - hs * Math.sin(a + 0.45)); cx.closePath(); cx.fill(); }
       cx.shadowBlur = 0;
     };
     const paint = () => { cx.clearRect(0, 0, W, H); cx.drawImage(bmp, 0, 0, W, H); shapes.forEach(drawShape); if (cur2) drawShape(cur2); };
     const pt = (ev) => { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height }; };
-    cv.addEventListener('pointerdown', (ev) => { ev.preventDefault(); cv.setPointerCapture(ev.pointerId); const q = pt(ev); cur2 = { k: tool, c: color, x0: q.x, y0: q.y, x1: q.x, y1: q.y }; paint(); });
-    cv.addEventListener('pointermove', (ev) => { if (!cur2) return; const q = pt(ev); cur2.x1 = q.x; cur2.y1 = q.y; paint(); });
-    const end = () => { if (cur2) { if (Math.hypot(cur2.x1 - cur2.x0, cur2.y1 - cur2.y0) > 8) shapes.push(cur2); cur2 = null; paint(); } };
+    cv.addEventListener('pointerdown', (ev) => { ev.preventDefault(); cv.setPointerCapture(ev.pointerId); const q = pt(ev); cur2 = { k: tool, c: color, x0: q.x, y0: q.y, x1: q.x, y1: q.y }; if (tool === 'pen') cur2.pts = [q]; paint(); });
+    cv.addEventListener('pointermove', (ev) => { if (!cur2) return; const q = pt(ev); cur2.x1 = q.x; cur2.y1 = q.y; if (cur2.pts) cur2.pts.push(q); paint(); });
+    const end = () => { if (cur2) { if (cur2.pts ? cur2.pts.length > 2 : Math.hypot(cur2.x1 - cur2.x0, cur2.y1 - cur2.y0) > 8) shapes.push(cur2); cur2 = null; paint(); } };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     ov.addEventListener('click', async (ev) => {
       const b = ev.target.closest('[data-mk]'); if (!b) return; const [k, v] = b.dataset.mk.split(':');
@@ -524,6 +525,70 @@
   const isCode = (x) => /\n/.test(x || '') || /^(ipconfig|ping|nslookup|netsh|sudo|get-|set-|net |dsregcmd|gpupdate|reg |cmd|powershell|ssh |telnet|tracert|arp|route)/i.test((x || '').trim());
   async function nbUrls() { for (const e of nb.entries) if (e.ph && !urls.has(e.ph)) { const p = await DB.get('photos', e.ph); if (p) urls.set(e.ph, URL.createObjectURL(p.blob)); } }
   let nbShown = null;
+  // ---------- BACKUP: everything on this phone in one file (tickets, notes, photos, scan lists, notebook, checklists, settings) ----------
+  let bkPh = true;
+  const bkDays = () => (prefs.lastBackup ? Math.floor((Date.now() - prefs.lastBackup) / 86400000) : null);
+  const bkHas = () => tickets.some((t) => !t.practice) || nb.entries.length > 0 || (prefs.scanLists || []).length > 0 || (prefs.lists || []).length > 0;
+  function bkCard() { // the one strip on the home screen: green when safe, amber when it is time; tap to open
+    if (!bkHas()) return '';
+    const d = bkDays(), late = d === null || d >= 3;
+    const msg = d === null ? 'NOT BACKED UP YET' : d === 0 ? 'SAFE · BACKED UP TODAY' : late ? 'BACKED UP ' + d + ' DAYS AGO' : 'SAFE · BACKED UP ' + d + (d === 1 ? ' DAY' : ' DAYS') + ' AGO';
+    return `<button type="button" class="bkb${late ? ' late' : ''}" data-act="bkopen"><i></i><span>${msg}</span><em>BACK UP</em></button>`;
+  }
+  const bkRead = (blob) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(blob); });
+  const bkMB = (n) => (n < 100000 ? Math.max(0.1, n / 1048576).toFixed(1) : (n / 1048576).toFixed(n < 10485760 ? 1 : 0)) + ' MB';
+  async function bkOpen() {
+    const tk = tickets.filter((t) => !t.practice), ev = tk.reduce((a, t) => a.concat(t.entries || []), []);
+    const notes = ev.filter((e) => e.k === 'type' || e.k === 'voice').length, photos = ev.filter((e) => e.k === 'photo' && e.ph).length + nb.entries.filter((e) => e.ph).length;
+    const sl = prefs.scanLists || [], items = sl.reduce((a, l) => a + (l.items || []).length, 0);
+    let bytes = 0; try { (await DB.all('photos')).forEach((p) => { bytes += (p.blob && p.blob.size) || 0; }); } catch (e) { /* the size is only a hint */ }
+    const row = (a, b) => `<div class="bkrow"><span>${a}</span><b>${b}</b></div>`, withSz = bkMB(bytes * 1.37 + 40000), noSz = bkMB(40000 + JSON.stringify(tk).length + JSON.stringify(nb).length);
+    sheet(`<h3>Back up everything</h3><div class="sub">One file with all of this. Save it to Drive, email it to yourself, or keep it on the phone.</div>
+      ${row('Tickets, steps and times', '✓ ' + tk.length)}${row('Typed and voice notes', '✓ ' + notes)}${row('Photos and drawings', '✓ ' + photos)}${row('Scan lists and part names', '✓ ' + sl.length + ' · ' + items)}${row('Notebook and folders', '✓ ' + nb.entries.length)}${row('Checklists and settings', '✓')}
+      <div class="sub" style="margin:8px 0 0">Your A.I. key is never saved in the file.</div>
+      <div class="bktog"><button type="button" class="${bkPh ? 'on' : ''}" data-act="bkwith">WITH PHOTOS · ${withSz}</button><button type="button" class="${bkPh ? '' : 'on'}" data-act="bkwithout">NO PHOTOS · ${noSz}</button></div>
+      <button class="btn fill" data-act="bksave">SAVE BACKUP FILE</button><div style="height:8px"></div><button class="btn g" data-act="bkrestore">RESTORE FROM A FILE</button>
+      <div class="sub" style="margin:10px 0 0;text-align:center">Restore only ADDS to what is on this phone. It never deletes anything.</div>`);
+  }
+  async function bkSave() {
+    toast('Packing your backup…');
+    const out = { app: 'scout-backup', v: 1, exported: new Date().toISOString(), appVersion: VERSION, withPhotos: bkPh, tickets: [], photos: [], prefs: {}, nb: null };
+    const p = Object.assign({}, prefs); ['ai', 'aiok', 'lastBackup'].forEach((k) => delete p[k]); out.prefs = p;
+    const need = new Set();
+    for (const t of tickets) {
+      if (t.practice) continue; const c = JSON.parse(JSON.stringify(t));
+      c.entries = (c.entries || []).map((e) => { if (e.k !== 'photo') return e; if (!bkPh) return { id: e.id, t: e.t, k: 'type', x: '[A photo was here, not included in this backup] ' + (e.cap || '') }; if (e.ph) need.add(e.ph); if (e.ph0) need.add(e.ph0); return e; });
+      out.tickets.push(c);
+    }
+    for (const id of need) { const rec = await DB.get('photos', id); const d = rec && await bkRead(rec.blob); if (d) out.photos.push({ id, d }); }
+    const nbo = { app: 'scout-notebook', v: 2, exported: out.exported, folders: nb.folders.map((f) => ({ id: f.id, name: f.name })), entries: [] };
+    for (const e of nb.entries) { const o = { id: e.id, t: e.t, x: e.x, fid: e.fid || '', ty: nbType(e), at: e.at, from: e.from || '' }; if (bkPh && e.ph) { const rec = await DB.get('photos', e.ph); const d = rec && await bkRead(rec.blob); if (d) o.photo = d; } nbo.entries.push(o); }
+    out.nb = nbo;
+    const f = new File([JSON.stringify(out)], 'scout-backup-' + new Date().toISOString().slice(0, 10) + '.json', { type: 'application/json' });
+    let done = false;
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Scout backup' }); done = true; } } catch (e) { if (e && e.name === 'AbortError') { toast('Backup not saved.'); return; } }
+    if (!done) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); done = true; }
+    prefs.lastBackup = Date.now(); await saveMeta(); render(); toast('Backup saved. Keep that file safe.');
+  }
+  async function bkRestore(file) {
+    let j; try { j = JSON.parse(await file.text()); } catch (e) { toast('That file is not a Scout backup.'); return; }
+    if (!j || j.app !== 'scout-backup' || !Array.isArray(j.tickets)) { toast('That file is not a Scout backup.'); return; }
+    toast('Restoring…'); let nt = 0, ne = 0;
+    for (const q of j.photos || []) { if (!q || !q.id || !q.d) continue; if (await DB.get('photos', q.id)) continue; try { await DB.put('photos', { id: q.id, blob: await (await fetch(q.d)).blob() }); } catch (e) { /* skip that picture */ } }
+    for (const bt of j.tickets) {
+      if (!bt || !bt.n) continue; const have = byN(bt.n);
+      if (!have) { tickets.push(bt); await DB.put('tickets', bt); nt++; ne += (bt.entries || []).length; }
+      else { const ids = new Set((have.entries || []).map((e) => e.id)), add = (bt.entries || []).filter((e) => e && e.id && !ids.has(e.id)); if (add.length) { have.entries = (have.entries || []).concat(add).sort((a, b) => (a.t || 0) - (b.t || 0)); await DB.put('tickets', have); ne += add.length; } }
+    }
+    const bp = j.prefs || {}, byId = (a, b) => { const h = new Set((a || []).map((x) => x.id)); return (a || []).concat((b || []).filter((x) => x && x.id && !h.has(x.id))); };
+    prefs.scanLists = byId(prefs.scanLists, bp.scanLists); prefs.pn = Object.assign({}, bp.pn, prefs.pn);
+    const hn = new Set((prefs.lists || []).map((l) => l.name)); prefs.lists = (prefs.lists || []).concat((bp.lists || []).filter((l) => l && l.name && !hn.has(l.name)));
+    Object.keys(bp).forEach((k) => { if (['scanLists', 'pn', 'lists', 'onboarded', 'email'].includes(k)) return; if (prefs[k] === undefined) prefs[k] = bp[k]; });
+    if (!prefs.email && bp.email) prefs.email = bp.email; prefs.onboarded = prefs.onboarded || !!bp.onboarded;
+    await saveMeta();
+    if (j.nb && Array.isArray(j.nb.entries)) await nbImport(new File([JSON.stringify(j.nb)], 'nb.json', { type: 'application/json' }));
+    await load(); render(); toast('Restored: ' + nt + (nt === 1 ? ' ticket' : ' tickets') + ', ' + ne + (ne === 1 ? ' item' : ' items') + ' added.');
+  }
   function scanCard() { // the SCAN LIST card on the home screen: tap it for lists and scanning (no ticket needed)
     const ls = (prefs.scanLists || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0)), n = ls.length;
     const line = n ? ls.slice(0, 2).map((l) => '<span>' + esc(l.name) + ' · ' + l.items.reduce((a, i) => a + i.q, 0) + ' scans</span>').join('') : '<span class="none">Scan parts and gear with counts. No ticket needed. Tap to open.</span>';
@@ -728,6 +793,11 @@
       case 'obskip': prefs.onboarded = true; await saveMeta(); render(); break; // straight to the list, no practice ticket
       case 'obdone': prefs.onboarded = true; await practice(); await saveMeta(); render(); break;
       case 'install': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } break;
+      case 'bkopen': await bkOpen(); break;
+      case 'bkwith': bkPh = true; await bkOpen(); break;
+      case 'bkwithout': bkPh = false; await bkOpen(); break;
+      case 'bksave': closeSheet(); await bkSave(); break;
+      case 'bkrestore': { let i = $('#bkimp'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'bkimp'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; closeSheet(); if (f) await bkRestore(f); }); document.body.appendChild(i); } i.click(); break; }
       case 'scan': startScan(); break;
       case 'scanx': stopScan(); break;
       case 'gear': settings(); break;
