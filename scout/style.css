@@ -315,3 +315,6 @@ body.kb .psp .nbbg *{animation-play-state:paused!important}
 .foot .btn.fill{background:#14d3c0}
 .foot .frow{display:flex;gap:7px}.foot .frow .btn{flex:1;min-width:0;height:38px;font-size:11px;letter-spacing:.1em;gap:7px}
 .foot .frow .btn.g{background:rgba(26,31,37,.9)}
+
+/* ===== 0.9.2 SCAN LIST button in the same teal family as the rest (no grey) ===== */
+.foot .frow .btn.g{border-color:rgba(20,211,192,.5);background:rgba(20,211,192,.06);color:#9fe9df}
