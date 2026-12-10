@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.3';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.4';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -122,9 +122,9 @@
   let obI = 0;
   function onboard() {
     const [h, p, art] = OB[obI], last = obI === OB.length - 1;
-    return `<div class="ob"><div class="bar">${OB.map((_, i) => `<i class="${i <= obI ? 'on' : ''}"></i>`).join('')}</div><h1>${esc(h)}</h1><p>${esc(p)}</p><div class="art">${art}</div>
+    return `<div class="ob${last ? ' last' : ''}"><div class="bar">${OB.map((_, i) => `<i class="${i <= obI ? 'on' : ''}"></i>`).join('')}</div><h1>${esc(h)}</h1><p>${esc(p)}</p><div class="art">${art}</div>
       ${last && !standalone() ? `<p style="font-size:13px;margin-bottom:12px">${ios() ? 'To keep Scout on your home screen: tap Share, then Add to Home Screen.' : deferredInstall ? '' : 'Tip: use your browser menu, Install app, to keep Scout on your home screen.'}</p>${deferredInstall ? '<button class="btn g" data-act="install" style="margin-bottom:10px">INSTALL SCOUT</button>' : ''}` : ''}
-      <button class="btn fill" data-act="${last ? 'obdone' : 'obnext'}">${last ? 'TRY THE PRACTICE TICKET' : 'NEXT'}</button>${obI > 0 ? '<button class="btn g" data-act="obback" style="margin-top:8px">BACK</button>' : '<button class="btn g" data-act="obdone" style="margin-top:8px;border-color:transparent;background:none;color:#7d8b99">Skip</button>'}</div>`;
+      <button class="btn fill" data-act="${last ? 'obdone' : 'obnext'}">${last ? 'TRY THE PRACTICE TICKET' : 'NEXT'}</button>${last ? '<button class="btn" data-act="obskip" style="margin-top:8px">NO PRACTICE, TAKE ME TO MY LIST</button>' : ''}${obI > 0 ? '<button class="btn g" data-act="obback" style="margin-top:8px">BACK</button>' : '<button class="btn g" data-act="obdone" style="margin-top:8px;border-color:transparent;background:none;color:#7d8b99">Skip</button>'}</div>`;
   }
   async function practice() {
     if (byN('PRACTICE')) return;
@@ -715,6 +715,7 @@
     switch (a) {
       case 'obnext': obI++; render(); break;
       case 'obback': obI = Math.max(0, obI - 1); render(); break;
+      case 'obskip': prefs.onboarded = true; await saveMeta(); render(); break; // straight to the list, no practice ticket
       case 'obdone': prefs.onboarded = true; await practice(); await saveMeta(); render(); break;
       case 'install': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } break;
       case 'scan': startScan(); break;
