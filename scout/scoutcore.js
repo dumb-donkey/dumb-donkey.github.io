@@ -13,7 +13,7 @@
   const last = (name) => { const t = String(name == null ? '' : name).trim(); if (!t) return ''; const p = clean(t, 60).split(/[\s,]+/).filter(Boolean); if (/,/.test(t) && p.length > 1) return p[0]; return p.length > 1 ? p[p.length - 1] : ''; }; // "Maria Lopez" or "Lopez, Maria" -> Lopez
   const issue = (s) => { s = clean(s, 200); if (s.length <= 60) return s; const cut = s.slice(0, 60), sp = cut.lastIndexOf(' '); return (sp > 35 ? cut.slice(0, sp) : cut).replace(/[ ,;:.-]+$/, '') + '…'; };
   const phone = (t) => { const m = String(t || '').match(/(?:\+?1[\s.\-]?)?\(?\b\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}\b/); return m ? m[0].replace(/\D/g, '').replace(/^1(\d{10})$/, '$1') : ''; };
-  const tidy = (x) => ({ n: clean(x.n, 20), f: first(x.f), i: issue(x.i), w: clean(x.w, 50), c: String(x.c || '').replace(/[^\d+]/g, '').slice(0, 16), p: Math.min(4, Math.max(1, +x.p || 2)), d: x.d ? Math.round(+x.d / 60000) : 0 });
+  const tidy = (x) => ({ n: clean(x.n, 20), f: first(x.f), i: issue(x.i), w: clean(x.w, 50), c: String(x.c || '').replace(/[^\d+]/g, '').slice(0, 16), p: Math.min(4, Math.max(1, +x.p || 2)), d: x.d ? Math.round(+x.d / 60000) : 0, s: ['r', 'y', 'g', 'p'].includes(x.s) ? x.s : '' }); // s: the colour Sidekick shows (r red, y yellow, g green, p waiting on others); '' = not told
   const rid = () => Math.random().toString(36).slice(2, 6);
   // tickets: [{n:'INC-48201', f:'Maria Lopez' (full or first), i:'subject', w:'where', c:'phone', p:1-4, d:dueTimestampMs}] -> { parts:[web addresses], chars, set }
   async function encode(tickets, o) {
@@ -26,7 +26,7 @@
       let len = 1; while (len < 6 && new Set(g.map((m) => m.ln.slice(0, len).toLowerCase())).size < people.size) len++;
       g.forEach((m) => { if (m.ln) { const p = m.ln.slice(0, len); list[m.i].f = list[m.i].f + ' ' + p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() + '.'; } });
     });
-    const env = { v: VER, t: Math.round((o.now || Date.now()) / 60000), k: list.map((x) => [x.n, x.f, x.i, x.w, x.c, x.p, x.d]) };
+    const env = { v: VER, t: Math.round((o.now || Date.now()) / 60000), k: list.map((x) => (x.s ? [x.n, x.f, x.i, x.w, x.c, x.p, x.d, x.s] : [x.n, x.f, x.i, x.w, x.c, x.p, x.d])) };
     const raw = new TextEncoder().encode(JSON.stringify(env)), z = await deflate(raw), data = b64(z), set = o.set || rid();
     const n = Math.max(1, Math.ceil(data.length / MAXPART)), size = Math.ceil(data.length / n), parts = [];
     for (let i = 0; i < n; i++) parts.push(BASE + '#s' + VER + '.' + set + '.' + (i + 1) + 'of' + n + '.' + data.slice(i * size, (i + 1) * size));
@@ -44,7 +44,7 @@
         st.got[p.i] = p.d; const have = Object.keys(st.got).length;
         if (have < st.n) return { ok: true, done: false, have, need: st.n };
         let all = ''; for (let i = 1; i <= st.n; i++) all += st.got[i];
-        try { const env = JSON.parse(new TextDecoder().decode(await inflate(unb64(all)))); const out = { ok: true, done: true, v: env.v, sentAt: env.t * 60000, tickets: (env.k || []).map((a) => ({ n: a[0], f: a[1], i: a[2], w: a[3], c: a[4], p: a[5], d: a[6] ? a[6] * 60000 : 0 })) }; st = null; return out; }
+        try { const env = JSON.parse(new TextDecoder().decode(await inflate(unb64(all)))); const out = { ok: true, done: true, v: env.v, sentAt: env.t * 60000, tickets: (env.k || []).map((a) => ({ n: a[0], f: a[1], i: a[2], w: a[3], c: a[4], p: a[5], d: a[6] ? a[6] * 60000 : 0, s: a[7] || '' })) }; st = null; return out; }
         catch (e) { st = null; return { ok: false, why: 'This code is damaged. Show it again and rescan.' }; }
       },
       reset() { st = null; }

@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.6';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.7';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -30,7 +30,13 @@
   };
   const PRI = { 4: '#ff6b78', 3: '#ffa24a', 2: '#ffcf6a', 1: '#14d3c0' };
   // the ticket's colour is the SAME as in Sidekick: it follows the time left (red = late or under 24 hours, yellow = under 3 days, green = later). Teal when the due time is not known.
-  const statusCol = (t, now) => { const d = t && t.d; if (!d) return '#14d3c0'; const left = d - (now || Date.now()); return left < 864e5 ? '#ff5d6c' : left < 3 * 864e5 ? '#f2c75a' : '#6fe3a6'; };
+  // Sidekick also tells us its colour (s): a ticket is never calmer here than it is there, and as time runs down it can only get redder.
+  const statusCol = (t, now) => {
+    if (t && t.s === 'p') return '#8fa4b8'; // waiting on someone else
+    const d = t && t.d, left = d ? d - (now || Date.now()) : null;
+    const byTime = left == null ? 0 : left < 864e5 ? 3 : left < 3 * 864e5 ? 2 : 1, told = { r: 3, y: 2, g: 1 }[t && t.s] || 0, k = Math.max(byTime, told);
+    return k === 3 ? '#ff5d6c' : k === 2 ? '#f2c75a' : k === 1 ? '#6fe3a6' : '#14d3c0';
+  };
   const STEPS = ['Arrived', 'Found it', 'Fixed it', 'Tested', 'Left'];
 
   // ---------- storage ----------

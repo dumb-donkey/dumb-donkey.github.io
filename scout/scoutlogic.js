@@ -11,8 +11,8 @@
     const seen = {}, out = [], added = [], closed = [], removed = [];
     (incoming || []).forEach((x) => {
       seen[x.n] = 1; const old = have[x.n];
-      if (old) out.push(Object.assign({}, old, { f: x.f, i: x.i, w: old.ew ? old.w : x.w, c: old.ew ? old.c : x.c, p: x.p, d: x.d, closed: false }));
-      else { added.push(x.n); out.push({ n: x.n, f: x.f, i: x.i, w: x.w, c: x.c, p: x.p, d: x.d, entries: [], closed: false, done: false, addedAt: now }); }
+      if (old) out.push(Object.assign({}, old, { f: x.f, i: x.i, w: old.ew ? old.w : x.w, c: old.ew ? old.c : x.c, p: x.p, d: x.d, s: x.s || '', closed: false }));
+      else { added.push(x.n); out.push({ n: x.n, f: x.f, i: x.i, w: x.w, c: x.c, p: x.p, d: x.d, s: x.s || '', entries: [], closed: false, done: false, addedAt: now }); }
     });
     (local || []).forEach((t) => {
       if (seen[t.n]) return;
