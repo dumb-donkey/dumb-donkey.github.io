@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.5';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.6';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -29,6 +29,8 @@
     send: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   };
   const PRI = { 4: '#ff6b78', 3: '#ffa24a', 2: '#ffcf6a', 1: '#14d3c0' };
+  // the ticket's colour is the SAME as in Sidekick: it follows the time left (red = late or under 24 hours, yellow = under 3 days, green = later). Teal when the due time is not known.
+  const statusCol = (t, now) => { const d = t && t.d; if (!d) return '#14d3c0'; const left = d - (now || Date.now()); return left < 864e5 ? '#ff5d6c' : left < 3 * 864e5 ? '#f2c75a' : '#6fe3a6'; };
   const STEPS = ['Arrived', 'Found it', 'Fixed it', 'Tested', 'Left'];
 
   // ---------- storage ----------
@@ -72,7 +74,7 @@
   function card(t) {
     const c = counts(t), prog = [c.notes ? '<span>' + c.notes + (c.notes === 1 ? ' NOTE' : ' NOTES') + '</span>' : '', c.photos ? '<span>' + c.photos + (c.photos === 1 ? ' PHOTO' : ' PHOTOS') + '</span>' : '', c.steps ? '<span>' + c.steps + (c.steps === 1 ? ' STEP' : ' STEPS') + '</span>' : ''].join('') || '<span>NOT STARTED</span>';
     const due = dueText(t.d);
-    return `<button type="button" class="hud card${t.closed ? ' closed' : ''}" style="--c:${PRI[t.p] || PRI[2]}" data-open="${esc(t.n)}"><i class="pri"></i>
+    return `<button type="button" class="hud card${t.closed ? ' closed' : ''}" style="--c:${statusCol(t)}" data-open="${esc(t.n)}"><i class="pri"></i>
       <div class="nm">${esc((t.f || '').toUpperCase() || t.n)}${t.closed ? '<span class="tag">OFF YOUR LIST</span>' : ''}${t.done ? '<span class="tag dn">DONE</span>' : ''}</div><div class="iss">${esc(t.i)}</div>
       <div class="meta"><b>${esc(t.n)}</b>${t.w ? '<span>·</span><span>' + esc(t.w) + '</span>' : ''}${due ? '<span class="due">' + due + '</span>' : ''}</div>
       ${t.c ? `<div class="row2"><span>${esc(fmtPhone(t.c))}</span><div class="call"><a href="tel:${esc(t.c)}" data-stop aria-label="Call">✆</a><a href="sms:${esc(t.c)}" data-stop aria-label="Text">✉</a></div></div>` : ''}
@@ -153,7 +155,7 @@
   }
   // the ticket header: everything about the ticket, always visible (tap it to fold it down to one line)
   function ticketHeader(t) {
-    const due = dueText(t.d), col = PRI[t.p] || PRI[2], fold = !!prefs.hdrFold;
+    const due = dueText(t.d), col = statusCol(t), fold = !!prefs.hdrFold;
     const lists = `<button class="clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}<span>LISTS</span></button>`;
     const opts = `<button class="go${showDet ? ' open' : ''}" data-act="det" aria-label="Ticket options" aria-expanded="${showDet}">${IC.opts}<span>OPTIONS</span><i>${showDet ? '▴' : '▾'}</i></button>`;
     const tag = `<button class="scb" data-act="tag" aria-label="Scan a barcode">${IC.bar}<span>SCAN TAG</span></button>`;

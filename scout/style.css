@@ -330,3 +330,10 @@ body.kb .psp .nbbg *{animation-play-state:paused!important}
 .nbk.sck .h b{font-size:18px}.nbk.sck .h em{color:#14d3c0}
 .nbk.sck .recent{border-top-color:rgba(20,211,192,.25);margin-top:7px;padding-top:6px}.nbk.sck .recent span:before{color:#14d3c0}
 .nbk.sck .recent .none{color:#7d8b99}.nbk.sck .recent .none:before{content:''}
+
+/* ===== 0.9.6 tickets wear their Sidekick colour (red / yellow / green); the SCAN LIST card is blue so nothing else shares its colour ===== */
+.nbk.sck{border-color:rgba(88,177,228,.34);border-left-color:#58b1e4}
+.nbk.sck:before,.nbk.sck:after{border-color:#58b1e4}
+.nbk.sck .h .ic{border-color:rgba(88,177,228,.6);background:rgba(88,177,228,.09);color:#58b1e4}
+.nbk.sck .h em{color:#58b1e4}
+.nbk.sck .recent{border-top-color:rgba(88,177,228,.28)}.nbk.sck .recent span:before{color:#58b1e4}
