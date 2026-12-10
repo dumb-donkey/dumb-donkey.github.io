@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.11.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.11.1';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -91,9 +91,9 @@
     const act = tickets.filter((t) => !t.done && !t.closed), cl = tickets.filter((t) => !t.done && t.closed), dn = tickets.filter((t) => t.done);
     const chip = sync ? 'SYNCED ' + L.clock(sync.at) + ' · ' + tickets.filter((t) => !t.practice).length : 'NOT SYNCED';
     const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done || t.final)).length;
-    return head(chip, !sync || L.stale(sync.at), null, '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>', true) + // the home screen has the NOTEBOOK card, so no second way in up here
+    return head(chip, !sync || L.stale(sync.at), null, bkBtn() + '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>', true) + // the home screen has the NOTEBOOK card, so no second way in up here
      
-      '<div class="scroll">' + nbCard() + scanCard() + bkCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
+      '<div class="scroll">' + nbCard() + scanCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
       `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<div class="frow"><button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="17" height="17" stroke="currentColor" fill="none" stroke-width="2"')} SEND NOTES</button></div>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
   }
   // screens that cover the whole app (notebook, photo markup) carry their own copy of the moving background
@@ -529,11 +529,11 @@
   let bkPh = true;
   const bkDays = () => (prefs.lastBackup ? Math.floor((Date.now() - prefs.lastBackup) / 86400000) : null);
   const bkHas = () => tickets.some((t) => !t.practice) || nb.entries.length > 0 || (prefs.scanLists || []).length > 0 || (prefs.lists || []).length > 0;
-  function bkCard() { // the one strip on the home screen: green when safe, amber when it is time; tap to open
+  const bkMsg = () => { const d = bkDays(); return d === null ? 'NOT BACKED UP YET' : d === 0 ? 'SAFE · BACKED UP TODAY' : d < 3 ? 'SAFE · BACKED UP ' + d + (d === 1 ? ' DAY' : ' DAYS') + ' AGO' : 'BACKED UP ' + d + ' DAYS AGO'; };
+  function bkBtn() { // ONE small floppy disk in the header, the same one Sidekick uses (next to settings): green = safe, amber = time to back up, red = a long time. Tap it for the backup sheet.
     if (!bkHas()) return '';
-    const d = bkDays(), late = d === null || d >= 3;
-    const msg = d === null ? 'NOT BACKED UP YET' : d === 0 ? 'SAFE · BACKED UP TODAY' : late ? 'BACKED UP ' + d + ' DAYS AGO' : 'SAFE · BACKED UP ' + d + (d === 1 ? ' DAY' : ' DAYS') + ' AGO';
-    return `<button type="button" class="bkb${late ? ' late' : ''}" data-act="bkopen"><i></i><span>${msg}</span><em>BACK UP</em></button>`;
+    const d = bkDays(), cl = d !== null && d < 3 ? '' : d !== null && d >= 14 ? ' old' : ' late', m = bkMsg();
+    return `<button type="button" class="ib bki${cl}" data-act="bkopen" aria-label="Backup: ${m}" title="${m}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h8V3M7 21v-7h10v7"/></svg></button>`;
   }
   const bkRead = (blob) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(blob); });
   const bkMB = (n) => (n < 100000 ? Math.max(0.1, n / 1048576).toFixed(1) : (n / 1048576).toFixed(n < 10485760 ? 1 : 0)) + ' MB';
@@ -543,7 +543,8 @@
     const sl = prefs.scanLists || [], items = sl.reduce((a, l) => a + (l.items || []).length, 0);
     let bytes = 0; try { (await DB.all('photos')).forEach((p) => { bytes += (p.blob && p.blob.size) || 0; }); } catch (e) { /* the size is only a hint */ }
     const row = (a, b) => `<div class="bkrow"><span>${a}</span><b>${b}</b></div>`, withSz = bkMB(bytes * 1.37 + 40000), noSz = bkMB(40000 + JSON.stringify(tk).length + JSON.stringify(nb).length);
-    sheet(`<h3>Back up everything</h3><div class="sub">One file with all of this. Save it to Drive, email it to yourself, or keep it on the phone.</div>
+    const d0 = bkDays(), cl0 = d0 !== null && d0 < 3 ? '' : d0 !== null && d0 >= 14 ? ' old' : ' late';
+    sheet(`<h3>Back up everything</h3><div class="bkb${cl0}"><i></i><span>${bkMsg()}</span></div><div class="sub">One file with all of this. Save it to Drive, email it to yourself, or keep it on the phone.</div>
       ${row('Tickets, steps and times', '✓ ' + tk.length)}${row('Typed and voice notes', '✓ ' + notes)}${row('Photos and drawings', '✓ ' + photos)}${row('Scan lists and part names', '✓ ' + sl.length + ' · ' + items)}${row('Notebook and folders', '✓ ' + nb.entries.length)}${row('Checklists and settings', '✓')}
       <div class="sub" style="margin:8px 0 0">Your A.I. key is never saved in the file.</div>
       <div class="bktog"><button type="button" class="${bkPh ? 'on' : ''}" data-act="bkwith">WITH PHOTOS · ${withSz}</button><button type="button" class="${bkPh ? '' : 'on'}" data-act="bkwithout">NO PHOTOS · ${noSz}</button></div>
