@@ -38,12 +38,12 @@
     if (t.final && t.final.x) return String(t.final.x).trim(); // the polished note from A.I. (the tech's own words stay in the timeline)
     (t.entries || []).slice().sort((a, b) => a.t - b.t).forEach((e) => {
       const tm = fmt(e.t);
-      if (e.k === 'check') L.push('Checklist ' + e.x + ': ' + (e.items || []).map((i) => (i.d ? '✓ ' : '✗ ') + i.x).join(', '));
+      if (e.k === 'check') { const its = e.items || []; L.push('', 'CHECKLIST · ' + e.x + ' (' + its.filter((i) => i.d).length + ' of ' + its.length + ' done)'); its.forEach((i) => L.push((i.d ? '✓ ' : '○ ') + i.x)); L.push(''); }
       else if (e.k === 'step') L.push(e.x + ' ' + tm + (e.x === 'Arrived' && t.w ? ' (' + t.w + ')' : '') + '.');
-      else if (e.k === 'photo') L.push('Photo' + (e.cap ? ': ' + e.cap : ''));
-      else if (e.x) L.push(e.x.trim());
+      else if (e.k === 'photo') L.push(tm + '  Photo' + (e.cap ? ': ' + e.cap : ''));
+      else if (e.x) L.push(tm + '  ' + e.x.trim());
     });
-    return L.join('\n');
+    return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
   // the whole day: one email, one section per ticket, all in the same order
   function email(tickets, o) {
