@@ -32,13 +32,19 @@
     });
     return names;
   }
+  // scanned parts: one line per part, "3x Cat6 patch 3ft  [CAT6-3-BL]" (just the code when it has no name yet)
+  const partsLines = (items) => (items || []).filter((i) => i && i.c && i.q > 0).map((i) => i.q + 'x ' + (i.n ? i.n + '  [' + i.c + ']' : i.c));
+  const csvCell = (v) => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const partsCsv = (items) => ['code,name,qty'].concat((items || []).filter((i) => i && i.c && i.q > 0).map((i) => [csvCell(i.c), csvCell(i.n), i.q].join(','))).join('\r\n') + '\r\n';
+  const partsBlock = (t) => { const L = []; (t.entries || []).filter((e) => e.k === 'parts').forEach((e) => { const ls = partsLines(e.items); if (ls.length) { if (L.length) L.push(''); L.push('PARTS USED'); ls.forEach((x) => L.push(x)); } }); return L; };
   // the text for one ticket, ready to paste into the Freshservice note
   function pasteBlock(t, o) {
     o = o || {}; const nm = photoNames(t), fmt = o.clock || clock, L = [];
-    if (t.final && t.final.x) return String(t.final.x).trim(); // the polished note from A.I. (the tech's own words stay in the timeline)
+    if (t.final && t.final.x) { const pb = partsBlock(t); return String(t.final.x).trim() + (pb.length ? '\n\n' + pb.join('\n') : ''); } // the polished note from A.I. (the tech's own words stay in the timeline); scanned parts always ride along
     (t.entries || []).slice().sort((a, b) => a.t - b.t).forEach((e) => {
       const tm = fmt(e.t);
       if (e.k === 'check') { const its = e.items || []; L.push('', 'CHECKLIST · ' + e.x + ' (' + its.filter((i) => i.d).length + ' of ' + its.length + ' done)'); its.forEach((i) => L.push((i.d ? '✓ ' : '○ ') + i.x)); L.push(''); }
+      else if (e.k === 'parts') { const ls = partsLines(e.items); if (ls.length) { L.push('', 'PARTS USED'); ls.forEach((x) => L.push(x)); L.push(''); } }
       else if (e.k === 'step') L.push(e.x + ' ' + tm + (e.x === 'Arrived' && t.w ? ' (' + t.w + ')' : '') + '.');
       else if (e.k === 'photo') L.push(tm + '  Photo' + (e.cap ? ': ' + e.cap : ''));
       else if (e.x) L.push(tm + '  ' + e.x.trim());
@@ -66,5 +72,5 @@
   }
   const age = (ts, now) => { const m = Math.max(0, Math.floor(((now || Date.now()) - ts) / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + ' d ago'; };
   const stale = (ts, now) => !ts || (now || Date.now()) - ts > 6 * 3600000;
-  g.SCOUTLOGIC = { slug, merge, photoNames, pasteBlock, email, clock, dayLabel, age, stale };
+  g.SCOUTLOGIC = { partsLines, partsCsv, slug, merge, photoNames, pasteBlock, email, clock, dayLabel, age, stale };
 })(typeof self !== 'undefined' ? self : globalThis);

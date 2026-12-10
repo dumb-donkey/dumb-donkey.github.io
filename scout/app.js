@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.8.2';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -25,6 +25,7 @@
     more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
     pen: '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>',
     robot: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M12 5h.01M2.5 12.5v3M21.5 12.5v3"/><path d="M9 13h.01M15 13h.01M9.5 16.5h5"/></svg>',
+    box: '<svg viewBox="0 0 24 24"><path d="M3.5 8L12 4l8.5 4v8L12 20l-8.5-4z"/><path d="M3.5 8L12 12l8.5-4M12 12v8"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   };
   const PRI = { 4: '#ff6b78', 3: '#ffa24a', 2: '#ffcf6a', 1: '#14d3c0' };
@@ -84,7 +85,7 @@
     const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done || t.final)).length;
     return head(chip, !sync || L.stale(sync.at), null, '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>') +
       '<div class="scroll">' + nbCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
-      `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SEND TODAY'S NOTES</button>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
+      `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button><button class="btn g plb" data-act="plists">${IC.box.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN LIST <small>PARTS &amp; GEAR</small></button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SEND TODAY'S NOTES</button>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
   }
   // screens that cover the whole app (notebook, photo markup) carry their own copy of the moving background
   const bgLayer = (variant) => (prefs.bg === false || !window.SCOUTBG ? '' : '<div class="nbbg" aria-hidden="true">' + window.SCOUTAI.trails(Math.min(window.innerWidth || 412, 560), window.innerHeight || 860, variant) + '</div>');
@@ -115,7 +116,7 @@
     ['Meet Scout', 'The field kit for Sidekick. When a ticket needs a visit, Scout is where you capture what you do on site: notes, voice, photos.', '<img class="icon-hero" src="icons/icon-512.png" alt="">'],
     ['Send a ticket from Sidekick', 'On your PC, tap the scout icon next to the eye on a ticket. Add where it is, then tap SHOW QR.', '<svg viewBox="0 0 120 120"><rect x="14" y="20" width="92" height="64" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><circle cx="60" cy="52" r="6" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M45 37a21 21 0 000 30M75 37a21 21 0 010 30" fill="none" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/><path d="M40 100h40" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/></svg>'],
     ['Scan it here', 'Open Scout on your phone and tap SCAN SIDEKICK. Point it at the code. Your tickets are on your phone. Scan again any time to bring them up to date.', '<svg viewBox="0 0 120 120"><path d="M20 44V26a6 6 0 016-6h18M76 20h18a6 6 0 016 6v18M100 76v18a6 6 0 01-6 6H76M44 100H26a6 6 0 01-6-6V76" fill="none" stroke="#14d3c0" stroke-width="4" stroke-linecap="round"/><rect x="40" y="40" width="16" height="16" fill="#14d3c0"/><rect x="64" y="40" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="40" y="64" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="64" y="64" width="16" height="16" fill="#14d3c0"/></svg>'],
-    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. The NOTEBOOK card at the top of your list keeps commands, IPs and photos, and the book icon opens it from anywhere. Tap SCAN TAG to read a barcode on a sticker. Tap A.I. to clean your notes and write the final note, LISTS for repeat jobs, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
+    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. The NOTEBOOK card at the top of your list keeps commands, IPs and photos, and the book icon opens it from anywhere. Tap SCAN TAG to read a barcode on a sticker, and PARTS to scan a pile of parts with counts (SCAN LIST on the home screen does the same with no ticket). Tap A.I. to clean your notes and write the final note, LISTS for repeat jobs, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
   ];
   let obI = 0;
   function onboard() {
@@ -144,6 +145,7 @@
     if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="pw"><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><button type="button" class="mkb" data-act="mark" data-id="${e.id}" aria-label="Mark up this photo">${IC.pen} MARK UP</button>${e.ph0 ? '<span class="mkd">MARKED</span>' : ''}</div><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act"><button data-act="nbsave" data-id="' + e.id + '" class="nbs2">TO NOTEBOOK</button>' + (e.ph0 ? '<button data-act="unmark" data-id="' + e.id + '">ORIGINAL</button>' : '') + '<button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
     if (e.k === 'check') { const its = e.items || [], dn = its.filter((i) => i.d).length;
       return `<div class="hud ev chk${open ? ' open' : ''}${its.length && dn === its.length && flashKey && flashKey.startsWith(e.id + ':') ? ' alldone' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:#ffcf6a" data-ev="${e.id}"><div class="t">CHECKLIST<i>· ${esc(e.x)}</i><em>${dn}/${its.length}</em></div><div class="cl">${its.map((i, n) => `<button type="button" class="ci${i.d ? ' on' : ''}${flashKey && flashKey.split(',').includes(e.id + ':' + n) ? ' just' : ''}" data-act="tick" data-id="${e.id}" data-i="${n}"><span class="bx"></span><span>${esc(i.x)}</span></button>`).join('')}</div>${open ? `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO NOTEBOOK</button><button data-act="savelist" data-id="${e.id}" class="ai">SAVE AS MY LIST</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`; }
+    if (e.k === 'parts') { const its = e.items || []; return `<div class="hud ev prt${open ? ' open' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:#14d3c0" data-ev="${e.id}"><div class="t">PARTS<i>· ${its.length} ${its.length === 1 ? 'ITEM' : 'ITEMS'}</i><em>${time}</em></div><div class="prl">${L.partsLines(its).map((x) => '<div>' + esc(x) + '</div>').join('')}</div>${open ? `<div class="act"><button data-act="parts">SCAN MORE</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`; }
     const label = (e.ai ? 'A.I. NOTE' : e.k === 'voice' ? 'VOICE' : 'TYPED') + (e.cleaned ? ' <i>· cleaned</i>' : '');
     const menu2 = `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO NOTEBOOK</button><button data-act="clean" data-id="${e.id}" class="ai">${e.busy ? 'CLEANING…' : 'CLEAN UP'}</button>${e.orig != null ? `<button data-act="unclean" data-id="${e.id}">ORIGINAL</button>` : ''}<button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     return `<div class="hud ev${open ? ' open' : ''}${e.busy ? ' busyn' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:${e.ai ? '#b9a8ff' : KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu2 : ''}`}</div>`;
@@ -154,9 +156,10 @@
     const lists = `<button class="clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}<span>LISTS</span></button>`;
     const opts = `<button class="go${showDet ? ' open' : ''}" data-act="det" aria-label="Ticket options" aria-expanded="${showDet}">${IC.opts}<span>OPTIONS</span><i>${showDet ? '▴' : '▾'}</i></button>`;
     const tag = `<button class="scb" data-act="tag" aria-label="Scan a barcode">${IC.bar}<span>SCAN TAG</span></button>`;
+    const pn = (((t.entries || []).find((x) => x.k === 'parts') || {}).items || []).length, parts = `<button class="prb${pn ? ' has' : ''}" data-act="parts" aria-label="Scan parts">${IC.box}<span>PARTS</span>${pn ? '<em class="pc">' + pn + '</em>' : ''}</button>`;
     let h;
-    if (fold) h = `<div class="hud tkh strip fold" style="--c:${col}" data-act="hfold"><i class="pri"></i><div class="r1"><span class="n">${esc((t.f || '').toUpperCase() || t.n)}</span><span class="id">${esc(t.n)}</span>${due ? '<span class="due">' + due.replace(/^DUE /, '') + '</span>' : ''}<div class="mini">${t.c ? `<a class="mb" href="tel:${esc(t.c)}" data-stop aria-label="Call">${IC.tel}</a>` : ''}<button class="mb scb" data-act="tag" aria-label="Scan a barcode">${IC.bar}</button><button class="mb clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}</button><button class="mb go${showDet ? ' open' : ''}" data-act="det" aria-label="Ticket options">${IC.opts}</button></div></div></div>`;
-    else h = `<div class="hud tkh strip" style="--c:${col}"><i class="pri"></i><div class="r1" data-act="hfold"><span class="n">${esc((t.f || '').toUpperCase() || t.n)}</span><span class="id">${esc(t.n)}</span>${due ? '<span class="due">' + due + '</span>' : ''}<span class="fd2" aria-hidden="true">▴</span></div>${t.i ? `<div class="iss2" data-act="iss">${esc(t.i)}</div>` : ''}${t.w ? `<div class="where">${IC.pin}<span>${esc(t.w)}</span></div>` : ''}${t.c ? `<div class="tel"><span class="num">${esc(fmtPhone(t.c))}</span><a href="tel:${esc(t.c)}" data-stop>CALL</a><a href="sms:${esc(t.c)}" data-stop>TEXT</a></div>` : ''}<div class="acts2">${lists}${tag}${opts}</div></div>`;
+    if (fold) h = `<div class="hud tkh strip fold" style="--c:${col}" data-act="hfold"><i class="pri"></i><div class="r1"><span class="n">${esc((t.f || '').toUpperCase() || t.n)}</span><span class="id">${esc(t.n)}</span>${due ? '<span class="due">' + due.replace(/^DUE /, '') + '</span>' : ''}<div class="mini">${t.c ? `<a class="mb" href="tel:${esc(t.c)}" data-stop aria-label="Call">${IC.tel}</a>` : ''}<button class="mb scb" data-act="tag" aria-label="Scan a barcode">${IC.bar}</button><button class="mb prb" data-act="parts" aria-label="Scan parts">${IC.box}</button><button class="mb clb${prefs.seenCl ? '' : ' new'}" data-act="cl" aria-label="Checklists">${IC.list}</button><button class="mb go${showDet ? ' open' : ''}" data-act="det" aria-label="Ticket options">${IC.opts}</button></div></div></div>`;
+    else h = `<div class="hud tkh strip" style="--c:${col}"><i class="pri"></i><div class="r1" data-act="hfold"><span class="n">${esc((t.f || '').toUpperCase() || t.n)}</span><span class="id">${esc(t.n)}</span>${due ? '<span class="due">' + due + '</span>' : ''}<span class="fd2" aria-hidden="true">▴</span></div>${t.i ? `<div class="iss2" data-act="iss">${esc(t.i)}</div>` : ''}${t.w ? `<div class="where">${IC.pin}<span>${esc(t.w)}</span></div>` : ''}${t.c ? `<div class="tel"><span class="num">${esc(fmtPhone(t.c))}</span><a href="tel:${esc(t.c)}" data-stop>CALL</a><a href="sms:${esc(t.c)}" data-stop>TEXT</a></div>` : ''}<div class="acts2">${lists}${tag}${parts}${opts}</div></div>`;
     if (showDet) h += `<div class="hud opts">${t.practice ? '' : `<button data-act="send">SEND NOTES</button>`}<button data-act="done">${t.done ? 'REOPEN' : 'MARK DONE ✓'}</button>${t.practice ? '' : '<button data-act="editwc">EDIT WHERE / NUMBER</button>'}${t.practice ? '<button class="dg" data-act="rmpractice">REMOVE PRACTICE</button>' : '<button class="dg" data-act="rmticket">REMOVE FROM PHONE</button>'}</div>`;
     return h;
   }
@@ -384,6 +387,117 @@
       if (tagOn) setTimeout(tick, 180);
     };
     tick();
+  }
+
+
+  // ---------- PARTS: scan parts and gear with the camera, keep counts. In a ticket (rides in the email) or as a stand-alone scan list ----------
+  let ps = null, psStream = null, psOn = false, psLast = '', psNone = 0, psTyping = false, psAudio = null, psNoDet = false;
+  const psName = (c) => (prefs.pn && prefs.pn[c]) || '';
+  const psList = () => (ps && ps.mode === 'list' ? (prefs.scanLists || []).find((x) => x.id === ps.lid) : null);
+  function psItems() {
+    if (!ps) return [];
+    if (ps.mode === 'ticket') { const t = byN(ps.tn), e = t && (t.entries || []).find((x) => x.k === 'parts'); return e ? e.items : []; }
+    const l = psList(); return l ? l.items : [];
+  }
+  async function psPut(items) {
+    if (ps.mode === 'ticket') {
+      const t = byN(ps.tn); if (!t) return; t.entries = t.entries || []; const e = t.entries.find((x) => x.k === 'parts');
+      if (!items.length) { if (e) t.entries = t.entries.filter((x) => x !== e); } else if (e) e.items = items; else t.entries.push({ id: rid(), t: Date.now(), k: 'parts', x: 'Parts', items });
+      await saveT(t);
+    } else { const l = psList(); if (l) { l.items = items; l.at = Date.now(); } await saveMeta(); }
+  }
+  function psBeep() {
+    if (prefs.psSnd === false) return;
+    try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; psAudio = psAudio || new A(); if (psAudio.state === 'suspended') psAudio.resume(); const o = psAudio.createOscillator(), g = psAudio.createGain(); o.type = 'square'; o.frequency.value = 1500; g.gain.value = 0.04; o.connect(g); g.connect(psAudio.destination); o.start(); o.stop(psAudio.currentTime + 0.07); } catch (e) { /* no sound here */ }
+  }
+  async function psAdd(code) {
+    code = String(code || '').trim().slice(0, 80); if (!code || !ps) return;
+    const items = psItems().slice(), i = items.findIndex((x) => x.c === code); let it;
+    if (i >= 0) { it = Object.assign({}, items[i], { q: items[i].q + 1 }); items.splice(i, 1); } else it = { c: code, n: psName(code), q: 1 };
+    items.unshift(it); ps.last = code; ps.flash = Date.now();
+    await psPut(items); psBeep(); buzz(25); psPaint();
+  }
+  const psTotals = () => { const its = psItems(); return { items: its.length, pcs: its.reduce((a, i) => a + i.q, 0) }; };
+  function psRows() {
+    const its = psItems();
+    if (!its.length) return '<div class="psempty">Nothing scanned yet. Point the camera at a barcode, or tap TYPE IT.</div>';
+    return its.map((it, i) => `<div class="psr${ps.flash && ps.last === it.c && Date.now() - ps.flash < 1200 ? ' new' : ''}"><button type="button" class="psn" data-act="psname" data-i="${i}"><b class="${it.n ? '' : 'un'}">${it.n ? esc(it.n) : 'NEW CODE · TAP TO NAME'}</b><small>${esc(it.c)}</small></button><div class="pspm"><button type="button" data-act="psdec" data-i="${i}" aria-label="One less">−</button><button type="button" data-act="psinc" data-i="${i}" aria-label="One more">+</button></div><span class="psq">×${it.q}</span></div>`).join('');
+  }
+  function psPaint() { // update the counts and the list without touching the camera
+    const hit = $('#pshit'), box = $('#psl'), st = $('#psst'); if (!box) return;
+    box.innerHTML = psRows(); const tt = psTotals(); if (st) st.innerHTML = (ps.mode === 'list' ? tt.pcs + (tt.pcs === 1 ? ' SCAN · ' : ' SCANS · ') : '') + tt.items + (tt.items === 1 ? ' ITEM' : ' ITEMS') + (ps.mode === 'ticket' ? ' · ' + tt.pcs + ' PCS' : '');
+    if (hit && ps.last) { hit.hidden = false; hit.classList.remove('pop'); void hit.offsetWidth; hit.classList.add('pop'); hit.innerHTML = '<b>✓ ADDED</b><span>' + esc(ps.last) + '</span>'; }
+  }
+  function psStop() { psOn = false; if (psStream) { psStream.getTracks().forEach((x) => x.stop()); psStream = null; } }
+  async function psCam() {
+    psStop(); if (!ps || ps.view !== 'scan' || psTyping) return;
+    if (!('BarcodeDetector' in window)) { psNoDet = true; psTyping = true; psRender(); return; }
+    let det; try { const want = ['code_128', 'code_39', 'code_93', 'codabar', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'qr_code', 'data_matrix', 'pdf417'], have = await window.BarcodeDetector.getSupportedFormats(); det = new window.BarcodeDetector({ formats: want.filter((f) => !have.length || have.includes(f)) }); } catch (e) { psNoDet = true; psTyping = true; psRender(); return; }
+    let s; try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false }); } catch (e) { toast('Scout needs the camera to scan. Allow it in your browser settings, or tap TYPE IT.'); psTyping = true; psRender(); return; }
+    const v = $('#pso video'); if (!ps || !v || psTyping) { s.getTracks().forEach((x) => x.stop()); return; }
+    psStream = s; v.srcObject = s; await v.play().catch(() => {}); psOn = true; psLast = ''; psNone = 0;
+    const tick = async () => {
+      if (!psOn) return; let found = '';
+      try { if (v.videoWidth) { const r = await det.detect(v); if (r && r[0] && r[0].rawValue) found = String(r[0].rawValue).trim(); } } catch (e) { /* try the next frame */ }
+      if (!psOn) return;
+      if (found) { const fresh = found !== psLast || (psNone && Date.now() - psNone > 600); psNone = 0; if (fresh) { psLast = found; await psAdd(found); } } // holding on one code counts once; look away and back to count it again
+      else if (!psNone) psNone = Date.now();
+      if (psOn) setTimeout(tick, 120);
+    };
+    tick();
+  }
+  function psShow(o) {
+    ps = Object.assign({ view: 'scan', last: '', flash: 0 }, o); psTyping = false; psNoDet = false;
+    if (ps.mode === 'list' && !ps.lid) ps.view = 'index';
+    try { const A = window.AudioContext || window.webkitAudioContext; if (A && !psAudio) psAudio = new A(); } catch (e) { /* no sound here */ }
+    let o2 = $('#pso'); if (!o2) { o2 = document.createElement('div'); o2.id = 'pso'; document.body.appendChild(o2); }
+    psRender();
+  }
+  function psRender() {
+    const o = $('#pso'); if (!o || !ps) return; psStop();
+    const t = ps.mode === 'ticket' ? byN(ps.tn) : null, l = psList(), snd = prefs.psSnd !== false;
+    const title = ps.view === 'index' ? 'SCAN LISTS' : ps.mode === 'ticket' ? 'PARTS · ' + esc(ps.tn) : esc((l ? l.name : 'SCAN LIST').toUpperCase());
+    const back = ps.mode === 'list' && ps.view === 'scan' ? `<button class="ib" data-act="psback" aria-label="Back to my lists">${IC.back}</button>` : `<div class="aiav">${IC.box}</div>`;
+    const hd = `<div class="nbh">${back}<div class="wm" style="font-size:16px;letter-spacing:.2em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div>${ps.view === 'scan' ? `<button class="ib${snd ? '' : ' off'}" style="margin-left:auto" data-act="pssnd" aria-label="Beep on or off">${snd ? '🔔' : '🔕'}</button>` : '<span style="margin-left:auto"></span>'}<button class="ib" data-act="psx" aria-label="Close">${IC.x}</button></div>`;
+    let body;
+    if (ps.view === 'index') {
+      const ls = (prefs.scanLists || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+      body = `<div class="nbscroll"><div class="sub" style="margin:2px 0 12px">Scan a pile of parts or gear. Counts add up. Copy it as text or save a spreadsheet file. Lists stay on this phone.</div><div class="hud fo nw"><input id="psnn" class="fin" type="text" maxlength="30" autocomplete="off" placeholder="NAME: RECEIVING DOCK, CART 3…"><button class="lxb" data-act="psnew">START</button></div>${ls.map((x) => { const q = x.items.reduce((a, i) => a + i.q, 0); return `<div class="hud fo" data-act="psopen" data-id="${x.id}" role="button" tabindex="0"><div class="fi">${IC.box}</div><div class="fnm">${esc(x.name.toUpperCase())}</div><em>${x.items.length} ITEMS · ${q} SCANS</em><button type="button" class="psdl" data-act="psdel" data-id="${x.id}" aria-label="Delete list">${IC.x}</button></div>`; }).join('') || '<div class="psempty">No lists yet. Name one above and start scanning.</div>'}</div>`;
+    } else {
+      const cam = psTyping ? `<div class="pstype">${psNoDet ? '<div class="sub" style="margin-bottom:8px">This phone cannot read barcodes in the browser. Type the code from the sticker. One line per part.</div>' : ''}<div style="display:flex;gap:8px"><input id="psx" class="fin" style="text-transform:uppercase" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="TYPE A CODE, ENTER" maxlength="80" enterkeyhint="done"><button class="lxb" style="height:36px" data-act="psadd">ADD</button></div></div>`
+        : '<div class="pscam"><video playsinline muted></video><i></i><i></i><i></i><i></i><div class="sweep"></div><b>KEEP SCANNING · BEEP + BUZZ PER HIT</b></div>';
+      body = `${cam}<div id="pshit" class="pshit" hidden></div><div class="pssec"><span>${ps.mode === 'ticket' ? 'THIS VISIT' : 'SCANNED'}</span><em id="psst"></em></div><div class="nbscroll" id="psl"></div><div class="psb"><button type="button" data-act="pstype">${psTyping ? (psNoDet ? 'TYPE IT' : 'SCAN') : 'TYPE IT'}</button><button type="button" data-act="pscopy">COPY TEXT</button><button type="button" class="${ps.mode === 'list' ? 'on' : ''}" data-act="pscsv">SAVE .CSV</button></div>`;
+    }
+    o.innerHTML = `<div class="psp">${bgLayer(5)}${hd}${body}</div>`;
+    if (ps.view === 'scan') { psPaint(); if (!psTyping) psCam(); else setTimeout(() => { const x = $('#psx'); if (x && !psNoDet) x.focus(); }, 60); }
+  }
+  function psClose() { psStop(); const o = $('#pso'); if (o) o.remove(); const was = ps; ps = null; psTyping = false; if (was && was.mode === 'ticket') render(); }
+  async function psCopy() {
+    const tx = L.partsLines(psItems()).join('\n'); if (!tx) { toast('Nothing to copy yet.'); return; }
+    try { await navigator.clipboard.writeText(tx); toast('Copied ' + psItems().length + ' lines.'); } catch (e) { toast('Could not copy. Use SAVE .CSV instead.'); }
+  }
+  function psCsv() {
+    const its = psItems(); if (!its.length) { toast('Nothing to save yet.'); return; }
+    const l = psList(), nm = (l ? L.slug(l.name, 24) : L.slug(ps.tn || 'parts', 24)) || 'parts', d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const url = URL.createObjectURL(new Blob([L.partsCsv(its)], { type: 'text/csv' })), a = document.createElement('a'); a.href = url; a.download = 'scout-' + nm + '-' + stamp + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast('Saved ' + a.download);
+  }
+  async function psAct(a, b) {
+    const its = () => psItems().slice(), i = +b.dataset.i;
+    if (a === 'parts') psShow({ mode: 'ticket', tn: cur });
+    else if (a === 'plists') psShow({ mode: 'list' });
+    else if (a === 'psx') psClose();
+    else if (a === 'psback') { psStop(); ps.view = 'index'; ps.lid = ''; psRender(); }
+    else if (a === 'pssnd') { prefs.psSnd = prefs.psSnd === false; await saveMeta(); psRender(); }
+    else if (a === 'pstype') { psTyping = !psTyping; psNoDet = psNoDet && psTyping; psRender(); }
+    else if (a === 'psadd') { const x = $('#psx'), v = x ? x.value.trim() : ''; if (!v) { toast('Type the code first.'); return; } x.value = ''; await psAdd(v.toUpperCase()); const y = $('#psx'); if (y) y.focus(); }
+    else if (a === 'psinc' || a === 'psdec') { const l = its(), it = l[i]; if (!it) return; if (a === 'psinc') l[i] = Object.assign({}, it, { q: it.q + 1 }); else if (it.q > 1) l[i] = Object.assign({}, it, { q: it.q - 1 }); else l.splice(i, 1); await psPut(l); buzz(12); psPaint(); }
+    else if (a === 'psname') { const it = psItems()[i]; if (!it) return; ps.nm = it.c; sheet(`<h3>Name this part</h3><div class="tagv">${esc(it.c)}</div><div class="sub">Type it once. Scout remembers the name for this code.</div><input id="psnv" class="txt" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Dell 65W charger" value="${esc(it.n || '')}"><div style="height:12px"></div><button class="btn fill" data-act="psnsave">SAVE NAME</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`); setTimeout(() => { const x = $('#psnv'); if (x) { x.focus(); x.select(); } }, 80); }
+    else if (a === 'psnsave') { const v = (($('#psnv') || {}).value || '').trim().slice(0, 60), c = ps && ps.nm; if (!c) return; prefs.pn = prefs.pn || {}; if (v) prefs.pn[c] = v; else delete prefs.pn[c]; const l = its().map((x) => (x.c === c ? Object.assign({}, x, { n: v }) : x)); closeSheet(); await psPut(l); await saveMeta(); psPaint(); }
+    else if (a === 'pscopy') await psCopy();
+    else if (a === 'pscsv') psCsv();
+    else if (a === 'psnew') { const x = $('#psnn'), d = new Date(), nm = ((x && x.value) || '').trim().slice(0, 30) || 'List ' + (d.getMonth() + 1) + '/' + d.getDate(); const l = { id: rid(), name: nm, at: Date.now(), items: [] }; prefs.scanLists = (prefs.scanLists || []).concat([l]); await saveMeta(); ps.lid = l.id; ps.view = 'scan'; ps.last = ''; psRender(); }
+    else if (a === 'psopen') { ps.lid = b.dataset.id; ps.view = 'scan'; ps.last = ''; psRender(); }
+    else if (a === 'psdel') { const l = (prefs.scanLists || []).find((x) => x.id === b.dataset.id); if (l && confirm('Delete the list "' + l.name + '"?')) { prefs.scanLists = prefs.scanLists.filter((x) => x !== l); await saveMeta(); psRender(); } }
   }
 
 
@@ -665,6 +779,7 @@
       case 'nbimportb': { let i = $('#nbimp'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'nbimp'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; closeSheet(); if (f) await nbImport(f); }); document.body.appendChild(i); } i.click(); break; }
       case 'nbphoto': { let i = $('#nbcam'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'nbcam'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; if (!f || !nbEdit) return; try { const blob = await shrink(f), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob)); nbEdit.ph = id; nbEdit.copyPh = null; const l = $('#nbphl'); if (l) l.textContent = 'PHOTO ADDED ✓'; } catch (err) { toast('That photo could not be saved.'); } }); document.body.appendChild(i); } i.click(); break; }
       case 'nbmic': nbMic(); break;
+      case 'parts': case 'plists': case 'psx': case 'psback': case 'pssnd': case 'pstype': case 'psadd': case 'psinc': case 'psdec': case 'psname': case 'psnsave': case 'pscopy': case 'pscsv': case 'psnew': case 'psopen': case 'psdel': await psAct(a, b); break;
       case 'tag': startTag(); break;
       case 'tagx': stopTag(); break;
       case 'tagadd': { const v = (b.dataset.v || (($('#tagx') || {}).value) || '').trim().toUpperCase(); if (!v) { toast('Type the tag first.'); break; } closeSheet(); await addEntry('type', 'Service tag: ' + v); break; }
@@ -694,11 +809,12 @@
   // While anything can be backed out of (a sheet, the scanner, the notebook, a ticket...), the browser history holds one extra step.
   // The back gesture then lands on the step before it and Scout closes the top layer instead of leaving. On the home list there is no extra step, so back leaves as usual.
   let bkGuard = false, bkIgnore = 0, bkT = 0;
-  const backable = () => !!($('.sheet') || $('.scan') || $('.mk') || nbOpen || screen === 'ai' || screen === 'bench' || (!prefs.onboarded && obI > 0));
+  const backable = () => !!($('.sheet') || $('#pso') || $('.scan') || $('.mk') || nbOpen || screen === 'ai' || screen === 'bench' || (!prefs.onboarded && obI > 0));
   async function goHome() { if (listening) await stopVoice(); composing = false; screen = 'list'; cur = null; render(); }
   async function backTop() { // returns true if it closed or stepped back out of something
     if ($('.sheet')) { closeSheet(); return true; }
     if ($('.scan')) { stopScan(); stopTag(); return true; }
+    if ($('#pso')) { if (ps && ps.mode === 'list' && ps.view === 'scan') { psStop(); ps.view = 'index'; ps.lid = ''; psRender(); } else psClose(); return true; }
     if ($('.mk')) { $('.mk').remove(); return true; }
     if (nbOpen) { if (nbView === 'entry') { nbView = 'list'; nbSel = null; } else if (nbF || nbCreating || nbRenaming) { nbF = ''; nbCreating = false; nbRenaming = false; nbQ = ''; } else { nbClose(); return true; } nbRender(); return true; }
     if (screen === 'ai') { if (aiRec) { try { aiRec.stop(); } catch (err) { /* stopped */ } } screen = 'bench'; render(); setTimeout(scrollEnd, 30); return true; }
@@ -727,7 +843,8 @@
   document.addEventListener('focusout', () => { setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('kb'); }, 60);
    setTimeout(() => { if (!(document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea'))) document.body.classList.remove('typing'); }, 60); });
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'nbq') { nbQ = e.target.value; const l = $('#nblist'); if (l) l.innerHTML = nbListInner(); } });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target.id === 'nbfn' || e.target.id === 'nbfr' || e.target.id === 'nbnf')) { e.preventDefault(); const bt = document.querySelector(e.target.id === 'nbfn' ? '[data-act="nbfmake"]' : e.target.id === 'nbfr' ? '[data-act="nbfrensave"]' : '[data-act="nbfnewok"]'); if (bt) bt.click(); return; } if (e.key === 'Enter' && e.target.id === 'aix') { e.preventDefault(); if (aiBusy) { toast('One second, A.I. is still answering.'); return; } const v = e.target.value; e.target.value = ''; aiSend(v); return; } if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target.id === 'psx' || e.target.id === 'psnn')) { e.preventDefault(); const bt = document.querySelector(e.target.id === 'psx' ? '[data-act="psadd"]' : '[data-act="psnew"]'); if (bt) bt.click(); return; }
+  if (e.key === 'Enter' && (e.target.id === 'nbfn' || e.target.id === 'nbfr' || e.target.id === 'nbnf')) { e.preventDefault(); const bt = document.querySelector(e.target.id === 'nbfn' ? '[data-act="nbfmake"]' : e.target.id === 'nbfr' ? '[data-act="nbfrensave"]' : '[data-act="nbfnewok"]'); if (bt) bt.click(); return; } if (e.key === 'Enter' && e.target.id === 'aix') { e.preventDefault(); if (aiBusy) { toast('One second, A.I. is still answering.'); return; } const v = e.target.value; e.target.value = ''; aiSend(v); return; } if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cap]')) { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('change', async (e) => { const c = e.target.closest && e.target.closest('[data-cap]'); if (!c) return; const t = byN(cur), en = t && t.entries.find((x) => x.id === c.dataset.cap); if (en) { en.cap = c.value.trim(); await saveT(t); } });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
   async function fromAddress() { // a code scanned with the phone's camera app opens this page with the list after the #

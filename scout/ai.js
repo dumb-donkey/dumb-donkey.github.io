@@ -55,6 +55,7 @@
     ev.forEach((e) => {
       if (e.k === 'step') L.push('- ' + clock(e.t) + ' step: ' + e.x);
       else if (e.k === 'check') L.push('- ' + clock(e.t) + ' checklist "' + tk.red(e.x) + '": ' + (e.items || []).map((i, n) => (n + 1) + '. [' + (i.d ? 'x' : ' ') + '] ' + tk.red(i.x)).join('; '));
+      else if (e.k === 'parts') L.push('- ' + clock(e.t) + ' parts scanned: ' + (e.items || []).map((i) => i.q + 'x ' + (i.n || i.c)).join('; '));
       else if (e.k === 'photo') L.push('- ' + clock(e.t) + ' photo' + (e.cap ? ': ' + tk.red(e.cap) : ''));
       else if (e.x) L.push('- ' + clock(e.t) + ' ' + (e.k === 'voice' ? 'voice note' : 'typed note') + ': ' + tk.red(e.x));
     });
