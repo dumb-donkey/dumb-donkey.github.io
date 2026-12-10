@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.2';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.3';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -66,8 +66,8 @@
   const counts = (t) => { const e = t.entries || []; return { notes: e.filter((x) => x.k === 'type' || x.k === 'voice').length, photos: e.filter((x) => x.k === 'photo').length, steps: e.filter((x) => x.k === 'step').length }; };
 
   // ---------- screens ----------
-  function head(chip, am, left, right) {
-    return '<div class="top">' + (left || '<div class="logo">S</div><div class="wm">SCOUT<small>SIDEKICK FIELD KIT</small></div>') + (chip ? '<div class="chip' + (am ? ' am' : '') + '">' + (/^SYNCED/.test(chip) ? '<i class="lv' + (am ? ' am' : '') + '"></i>' : '') + chip + '</div>' : '') + (right || '') + '<button type="button" class="bk" data-act="nbopen" aria-label="Open your notebook">' + IC.book + '</button></div>';
+  function head(chip, am, left, right, noBook) {
+    return '<div class="top">' + (left || '<div class="logo">S</div><div class="wm">SCOUT<small>SIDEKICK FIELD KIT</small></div>') + (chip ? '<div class="chip' + (am ? ' am' : '') + '">' + (/^SYNCED/.test(chip) ? '<i class="lv' + (am ? ' am' : '') + '"></i>' : '') + chip + '</div>' : '') + (right || '') + (noBook ? '' : '<button type="button" class="bk" data-act="nbopen" aria-label="Open your notebook">' + IC.book + '</button>') + '</div>';
   }
   function card(t) {
     const c = counts(t), prog = [c.notes ? '<span>' + c.notes + (c.notes === 1 ? ' NOTE' : ' NOTES') + '</span>' : '', c.photos ? '<span>' + c.photos + (c.photos === 1 ? ' PHOTO' : ' PHOTOS') + '</span>' : '', c.steps ? '<span>' + c.steps + (c.steps === 1 ? ' STEP' : ' STEPS') + '</span>' : ''].join('') || '<span>NOT STARTED</span>';
@@ -83,7 +83,8 @@
     const act = tickets.filter((t) => !t.done && !t.closed), cl = tickets.filter((t) => !t.done && t.closed), dn = tickets.filter((t) => t.done);
     const chip = sync ? 'SYNCED ' + L.clock(sync.at) + ' · ' + tickets.filter((t) => !t.practice).length : 'NOT SYNCED';
     const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done || t.final)).length;
-    return head(chip, !sync || L.stale(sync.at), null, '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>') +
+    return head(chip, !sync || L.stale(sync.at), null, '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>', true) + // the home screen has the NOTEBOOK card, so no second way in up here
+     
       '<div class="scroll">' + nbCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
       `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button><div class="frow"><button class="btn g plb" data-act="plists">${IC.box.replace('<svg', '<svg width="17" height="17" stroke="currentColor" fill="none" stroke-width="2"')} SCAN LIST</button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="17" height="17" stroke="currentColor" fill="none" stroke-width="2"')} SEND NOTES</button>` : ''}</div><div class="ver">SCOUT ${VERSION}</div></div>`;
   }
