@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.4';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.9.5';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -85,8 +85,8 @@
     const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done || t.final)).length;
     return head(chip, !sync || L.stale(sync.at), null, '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>', true) + // the home screen has the NOTEBOOK card, so no second way in up here
      
-      '<div class="scroll">' + nbCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
-      `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button><div class="frow"><button class="btn g plb" data-act="plists">${IC.box.replace('<svg', '<svg width="17" height="17" stroke="currentColor" fill="none" stroke-width="2"')} SCAN LIST</button>${sendable ? `<button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="17" height="17" stroke="currentColor" fill="none" stroke-width="2"')} SEND NOTES</button>` : ''}</div><div class="ver">SCOUT ${VERSION}</div></div>`;
+      '<div class="scroll">' + nbCard() + scanCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
+      `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<div class="frow"><button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="17" height="17" stroke="currentColor" fill="none" stroke-width="2"')} SEND NOTES</button></div>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
   }
   // screens that cover the whole app (notebook, photo markup) carry their own copy of the moving background
   const bgLayer = (variant) => (prefs.bg === false || !window.SCOUTBG ? '' : '<div class="nbbg" aria-hidden="true">' + window.SCOUTAI.trails(Math.min(window.innerWidth || 412, 560), window.innerHeight || 860, variant) + '</div>');
@@ -519,6 +519,11 @@
   const isCode = (x) => /\n/.test(x || '') || /^(ipconfig|ping|nslookup|netsh|sudo|get-|set-|net |dsregcmd|gpupdate|reg |cmd|powershell|ssh |telnet|tracert|arp|route)/i.test((x || '').trim());
   async function nbUrls() { for (const e of nb.entries) if (e.ph && !urls.has(e.ph)) { const p = await DB.get('photos', e.ph); if (p) urls.set(e.ph, URL.createObjectURL(p.blob)); } }
   let nbShown = null;
+  function scanCard() { // the SCAN LIST card on the home screen: tap it for lists and scanning (no ticket needed)
+    const ls = (prefs.scanLists || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0)), n = ls.length;
+    const line = n ? ls.slice(0, 2).map((l) => '<span>' + esc(l.name) + ' · ' + l.items.reduce((a, i) => a + i.q, 0) + ' scans</span>').join('') : '<span class="none">Scan parts and gear with counts. No ticket needed. Tap to open.</span>';
+    return `<button type="button" class="hud nbk sck" data-act="plists"><div class="h"><div class="ic">${IC.box}</div><b>SCAN LIST</b><em>${String(n).padStart(2, '0')} ${n === 1 ? 'LIST' : 'LISTS'}</em></div><div class="recent">${line}</div></button>`;
+  }
   function nbCard() { // the permanent NOTEBOOK card at the top of the ticket list
     const n = nb.entries.length, bump = nbShown !== null && nbShown !== n; nbShown = n; const bumpT = bump ? ' bump' : '';
     const fo = nb.folders.length, rec = nb.entries.slice().sort((a, b) => b.at - a.at).slice(0, 2);
