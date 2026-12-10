@@ -337,3 +337,12 @@ body.kb .psp .nbbg *{animation-play-state:paused!important}
 .nbk.sck .h .ic{border-color:rgba(88,177,228,.6);background:rgba(88,177,228,.09);color:#58b1e4}
 .nbk.sck .h em{color:#58b1e4}
 .nbk.sck .recent{border-top-color:rgba(88,177,228,.28)}.nbk.sck .recent span:before{color:#58b1e4}
+
+/* ===== 0.10.0 ticket page: the top is the ticket (info + OPTIONS), the tools are in the bottom row ===== */
+.where.wrow{margin-top:8px;min-height:32px}.wrow>span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.go.sm{margin-left:auto;flex:none;height:32px;padding:0 10px;border-radius:8px;border:1px solid #2b333b;background:#1a1f25;color:#cfd8e1;font:700 10px 'CP';letter-spacing:.1em;display:flex;align-items:center;gap:6px}
+.go.sm i{font-style:normal;font-size:10px;color:#7d8b99}.go.sm.open{border-color:rgba(20,211,192,.6);color:#7dffe0}
+.dock.d6{grid-template-columns:repeat(6,1fr);gap:5px;padding:7px}.dock.d6 button{letter-spacing:.05em;font-size:9px;padding:0 2px;min-width:0}
+.dock button.sc{border-color:rgba(20,211,192,.6);background:rgba(20,211,192,.1);color:#7dffe0}
+.dock button.nw{position:relative}.dock button.nw:after{content:'NEW';position:absolute;right:-3px;top:-8px;padding:1px 5px;border-radius:4px;background:#ffcf6a;color:#241a00;font:700 7.5px 'CP';letter-spacing:.08em}
+.sheet .chips.cls button.mk2{border-color:rgba(185,168,255,.55);background:rgba(185,168,255,.08);color:#d6c8ff}
