@@ -308,3 +308,10 @@ body.kb .psp .nbbg *{animation-play-state:paused!important}
 .acts2 .prb.has{border-color:rgba(20,211,192,.9);background:rgba(20,211,192,.16);color:#7dffe0}
 .prb .pc{position:absolute;right:-4px;top:-9px;padding:1px 6px;border-radius:4px;background:#14d3c0;color:#021311;font:700 9px 'CP';font-style:normal;letter-spacing:.04em}
 @media (max-width:399px){.acts2 .prb svg{display:none}}
+
+/* ===== 0.9.1 calmer bottom buttons on the home screen: shorter, sharp corners, two small ones side by side ===== */
+.foot{gap:7px;padding:6px 14px 12px}
+.foot .btn{height:44px;border-radius:8px;font-size:12.5px;letter-spacing:.14em}
+.foot .btn.fill{background:#14d3c0}
+.foot .frow{display:flex;gap:7px}.foot .frow .btn{flex:1;min-width:0;height:38px;font-size:11px;letter-spacing:.1em;gap:7px}
+.foot .frow .btn.g{background:rgba(26,31,37,.9)}
