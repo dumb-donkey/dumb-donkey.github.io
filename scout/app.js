@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.12.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.12.1';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -439,19 +439,24 @@
     else if (hit) hit.hidden = true;
   }
   function psStop() { psOn = false; if (psStream) { psStream.getTracks().forEach((x) => x.stop()); psStream = null; } }
+  // a barcode only counts when the camera reads the SAME value on 3 frames in a row, and a UPC/EAN must pass its own check digit (stops flickering misreads)
+  const psOkSum = (c, f) => { const n = { ean_13: 13, upc_a: 12, ean_8: 8 }[f]; if (!n) return true; if (!/^\d+$/.test(c) || c.length !== n) return false; const d = c.split('').map(Number), k = d.pop(); let t = 0; d.reverse().forEach((x, i) => { t += x * (i % 2 === 0 ? 3 : 1); }); return (10 - (t % 10)) % 10 === k; };
   async function psCam() {
     psStop(); if (!ps || ps.view !== 'scan' || psTyping) return;
     if (!('BarcodeDetector' in window)) { psNoDet = true; psTyping = true; psRender(); return; }
     let det; try { const want = ['code_128', 'code_39', 'code_93', 'codabar', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'qr_code', 'data_matrix', 'pdf417'], have = await window.BarcodeDetector.getSupportedFormats(); det = new window.BarcodeDetector({ formats: want.filter((f) => !have.length || have.includes(f)) }); } catch (e) { psNoDet = true; psTyping = true; psRender(); return; }
     let s; try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false }); } catch (e) { toast('Scout needs the camera to scan. Allow it in your browser settings, or tap TYPE IT.'); psTyping = true; psRender(); return; }
     const v = $('#pso video'); if (!ps || !v || psTyping) { s.getTracks().forEach((x) => x.stop()); return; }
-    psStream = s; v.srcObject = s; await v.play().catch(() => {}); psOn = true; psLast = ''; psNone = 0;
+    psStream = s; v.srcObject = s; await v.play().catch(() => {}); psOn = true; psLast = ''; psNone = 0; let cand = '', candN = 0, rearm = false;
     const tick = async () => {
       if (!psOn) return; let found = '';
-      try { if (v.videoWidth) { const r = await det.detect(v); if (r && r[0] && r[0].rawValue) found = String(r[0].rawValue).trim(); } } catch (e) { /* try the next frame */ }
+      try { if (v.videoWidth) { const r = await det.detect(v); if (r && r[0] && r[0].rawValue) { const c0 = String(r[0].rawValue).trim(); if (psOkSum(c0, r[0].format)) found = c0; } } } catch (e) { /* try the next frame */ }
       if (!psOn) return;
-      if (found) { const fresh = found !== psLast || (psNone && Date.now() - psNone > 600); psNone = 0; if (fresh) { psLast = found; await psAdd(found); } } // holding on one code counts once; look away and back to count it again
-      else if (!psNone) psNone = Date.now();
+      if (found) {
+        if (psNone && Date.now() - psNone > 600) rearm = true; psNone = 0; // the camera looked away long enough: the same code may count again
+        if (found === cand) candN++; else { cand = found; candN = 1; }
+        if (candN >= 3 && (found !== psLast || rearm)) { psLast = found; rearm = false; await psAdd(found); } // holding on one code counts once, and a one-frame misread never counts
+      } else { cand = ''; candN = 0; if (!psNone) psNone = Date.now(); }
       if (psOn) setTimeout(tick, 120);
     };
     tick();
