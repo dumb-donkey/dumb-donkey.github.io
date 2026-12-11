@@ -365,3 +365,5 @@ body.kb .psp .nbbg *{animation-play-state:paused!important}
 .pshit{align-items:center}.pshit button{height:28px;padding:0 10px;border:1px solid currentColor;border-radius:6px;background:none;color:inherit;font:700 10px 'CP';letter-spacing:.08em;flex:none}
 .pshit.dup{border-color:rgba(255,207,106,.75);background:rgba(255,207,106,.12);color:#ffcf6a}.pshit.dup span{color:#ffdf8a}
 .psn .psm{display:block;margin-top:2px;color:#ffcf6a;font:500 11.5px 'CP';letter-spacing:.02em}
+/* 0.13.0 SCAN LISTS lives inside the Notebook */
+.fo.sl{border-color:rgba(88,177,228,.4)}.fo.sl .fi{border-color:rgba(88,177,228,.6);background:rgba(88,177,228,.08);color:#58b1e4}.fo.sl em{color:#58b1e4}

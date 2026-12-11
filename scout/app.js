@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.12.1';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.13.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -93,7 +93,7 @@
     const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done || t.final)).length;
     return head(chip, !sync || L.stale(sync.at), null, bkBtn() + '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>', true) + // the home screen has the NOTEBOOK card, so no second way in up here
      
-      '<div class="scroll">' + nbCard() + scanCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
+      '<div class="scroll">' + nbCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
       `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<div class="frow"><button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="17" height="17" stroke="currentColor" fill="none" stroke-width="2"')} SEND NOTES</button></div>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
   }
   // screens that cover the whole app (notebook, photo markup) carry their own copy of the moving background
@@ -125,7 +125,7 @@
     ['Meet Scout', 'The field kit for Sidekick. When a ticket needs a visit, Scout is where you capture what you do on site: notes, voice, photos.', '<img class="icon-hero" src="icons/icon-512.png" alt="">'],
     ['Send a ticket from Sidekick', 'On your PC, tap the scout icon next to the eye on a ticket. Add where it is, then tap SHOW QR.', '<svg viewBox="0 0 120 120"><rect x="14" y="20" width="92" height="64" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><circle cx="60" cy="52" r="6" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M45 37a21 21 0 000 30M75 37a21 21 0 010 30" fill="none" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/><path d="M40 100h40" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/></svg>'],
     ['Scan it here', 'Open Scout on your phone and tap SCAN SIDEKICK. Point it at the code. Your tickets are on your phone. Scan again any time to bring them up to date.', '<svg viewBox="0 0 120 120"><path d="M20 44V26a6 6 0 016-6h18M76 20h18a6 6 0 016 6v18M100 76v18a6 6 0 01-6 6H76M44 100H26a6 6 0 01-6-6V76" fill="none" stroke="#14d3c0" stroke-width="4" stroke-linecap="round"/><rect x="40" y="40" width="16" height="16" fill="#14d3c0"/><rect x="64" y="40" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="40" y="64" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="64" y="64" width="16" height="16" fill="#14d3c0"/></svg>'],
-    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. The NOTEBOOK card at the top of your list keeps commands, IPs and photos, and the book icon opens it from anywhere. SCAN in the bottom row reads a serial number or barcode (SCAN LIST on the home screen counts a pile of parts with no ticket). Tap STEP for steps and checklists. Tap A.I. to clean your notes and write the final note, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
+    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. The NOTEBOOK card at the top of your list keeps commands, IPs and photos, and the book icon opens it from anywhere. SCAN in the bottom row reads a serial number or barcode (SCAN LISTS inside the NOTEBOOK count a pile of parts with no ticket). Tap STEP for steps and checklists. Tap A.I. to clean your notes and write the final note, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
   ];
   let obI = 0;
   function onboard() {
@@ -486,7 +486,7 @@
     o.innerHTML = `<div class="psp">${bgLayer(5)}${hd}${body}</div>`;
     if (ps.view === 'scan') { psPaint(); if (!psTyping) psCam(); else setTimeout(() => { const x = $('#psx'); if (x && !psNoDet) x.focus(); }, 60); }
   }
-  function psClose() { psStop(); const o = $('#pso'); if (o) o.remove(); const was = ps; ps = null; psTyping = false; if (was && was.mode === 'ticket') render(); }
+  function psClose() { psStop(); const o = $('#pso'); if (o) o.remove(); const was = ps; ps = null; psTyping = false; if (was && was.mode === 'ticket') render(); if (was && was.fromNb) nbShow(nbFull); }
   async function psCopy() {
     const tx = L.partsLines(psItems()).join('\n'); if (!tx) { toast('Nothing to copy yet.'); return; }
     try { await navigator.clipboard.writeText(tx); toast('Copied ' + psItems().length + ' lines.'); } catch (e) { toast('Could not copy. Use SAVE .CSV instead.'); }
@@ -610,7 +610,7 @@
     const n = nb.entries.length, bump = nbShown !== null && nbShown !== n; nbShown = n; const bumpT = bump ? ' bump' : '';
     const fo = nb.folders.length, rec = nb.entries.slice().sort((a, b) => b.at - a.at).slice(0, 2);
     return `<button type="button" class="hud nbk" data-act="nbfull"><div class="h"><div class="ic">${IC.book}</div><b>NOTEBOOK</b><em class="${bumpT.trim()}">${String(n).padStart(2, '0')} ${n === 1 ? 'FILE' : 'FILES'}</em></div>` +
-      (n ? `<div class="recent">${rec.map((e) => '<span>' + esc(e.t || 'Untitled') + '</span>').join('')}</div><div class="meta2"><span><b>${fo}</b> ${fo === 1 ? 'FOLDER' : 'FOLDERS'}</span><span>·</span><span>TAP TO OPEN</span></div>` : `<div class="recent"><span class="none">${fo ? fo + (fo === 1 ? ' folder' : ' folders') + ', no files yet.' : 'Your own folders for fixes, commands, IPs and photos.'} Tap to open.</span></div>`) + '</button>';
+      (n ? `<div class="recent">${rec.map((e) => '<span>' + esc(e.t || 'Untitled') + '</span>').join('')}</div><div class="meta2"><span><b>${fo}</b> ${fo === 1 ? 'FOLDER' : 'FOLDERS'}</span>${(prefs.scanLists || []).length ? '<span>·</span><span><b>' + prefs.scanLists.length + '</b> ' + (prefs.scanLists.length === 1 ? 'SCAN LIST' : 'SCAN LISTS') + '</span>' : ''}<span>·</span><span>TAP TO OPEN</span></div>` : `<div class="recent"><span class="none">${fo ? fo + (fo === 1 ? ' folder' : ' folders') + ', no files yet.' : 'Fixes, commands, IPs, photos and SCAN LISTS for counting parts.'} Tap to open.</span></div>`) + '</button>';
   }
   function nbShow(full) {
     nbOpen = true; nbFull = !!full; nbView = 'list'; nbSel = null; nbF = ''; nbQ = ''; nbCreating = false; nbRenaming = false; let o = $('#nbo'); if (!o) { o = document.createElement('div'); o.id = 'nbo'; document.body.appendChild(o); }
@@ -630,7 +630,9 @@
     const q = nbQ.trim(), fo = nbSorted();
     if (q) { const m = nbMatches(); return `<div class="lxs">${m.length} ${m.length === 1 ? 'MATCH' : 'MATCHES'}</div>` + (m.length ? m.map((e) => nbCardHTML(e, true)).join('') : '<div class="empty"><b>NO MATCH</b>Try another word.</div>'); }
     const loose = nb.entries.filter((e) => !e.fid).sort((a, b) => b.at - a.at);
-    let h = `<div class="lxs"><span>FOLDERS · ${fo.length}</span><button class="lxb" data-act="nbfnew">+ FOLDER</button></div>`;
+    const nsl = (prefs.scanLists || []).length;
+    let h = `<button type="button" class="hud fo sl" data-act="nbscan"><span class="fi">${IC.box}</span><span class="fnm">SCAN LISTS</span><em>${nsl ? String(nsl).padStart(2, '0') + (nsl === 1 ? ' LIST' : ' LISTS') : 'COUNT PARTS'}</em><i>›</i></button>`;
+    h += `<div class="lxs"><span>FOLDERS · ${fo.length}</span><button class="lxb" data-act="nbfnew">+ FOLDER</button></div>`;
     if (nbCreating) h += `<div class="hud fo nw"><span class="fi">${FOLD}</span><input id="nbfn" class="fin" type="text" maxlength="24" placeholder="FOLDER NAME" autocomplete="off" enterkeyhint="done"><button class="lxb" data-act="nbfmake">CREATE</button></div>`;
     h += fo.map((f) => `<button type="button" class="hud fo" data-act="nbfopen" data-id="${f.id}"><span class="fi">${FOLD}</span><span class="fnm">${esc(f.name.toUpperCase())}</span><em>${String(nbCount(f.id)).padStart(2, '0')} ${nbCount(f.id) === 1 ? 'FILE' : 'FILES'}</em><i>›</i></button>`).join('');
     if (!fo.length && !nbCreating) h += '<div class="empty"><b>NO FOLDERS OF YOUR OWN YET</b>Tap <b style="display:inline;font-size:14px">+ FOLDER</b> to make one (PRINTERS, VPN, EPIC...), then add files to it.</div>';
@@ -844,6 +846,7 @@
       case 'cl': listSheet(); render(); break;
       case 'nbopen': nbShow(false); break;
       case 'nbfull': nbShow(true); break;
+      case 'nbscan': nbClose(); psShow({ mode: 'list', fromNb: true }); break;
       case 'nbclose': nbClose(); break;
       case 'nbback': nbView = 'list'; nbSel = null; nbRender(); break;
       case 'nbup': nbF = ''; nbQ = ''; nbRenaming = false; nbCreating = false; nbRender(); break;
