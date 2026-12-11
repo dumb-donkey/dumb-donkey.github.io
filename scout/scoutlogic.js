@@ -33,9 +33,9 @@
     return names;
   }
   // scanned parts: one line per part, "3x Cat6 patch 3ft  [CAT6-3-BL]" (just the code when it has no name yet)
-  const partsLines = (items) => (items || []).filter((i) => i && i.c && i.q > 0).map((i) => i.q + 'x ' + (i.n ? i.n + '  [' + i.c + ']' : i.c));
+  const partsLines = (items) => (items || []).filter((i) => i && i.c && i.q > 0).map((i) => i.q + 'x ' + (i.n ? i.n + '  [' + i.c + ']' : i.c) + (i.m ? '  - ' + i.m : ''));
   const csvCell = (v) => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  const partsCsv = (items) => ['code,name,qty'].concat((items || []).filter((i) => i && i.c && i.q > 0).map((i) => [csvCell(i.c), csvCell(i.n), i.q].join(','))).join('\r\n') + '\r\n';
+  const partsCsv = (items) => { const ok = (items || []).filter((i) => i && i.c && i.q > 0), nt = ok.some((i) => i.m); return [nt ? 'code,name,qty,note' : 'code,name,qty'].concat(ok.map((i) => [csvCell(i.c), csvCell(i.n), i.q].concat(nt ? [csvCell(i.m)] : []).join(','))).join('\r\n') + '\r\n'; };
   const partsBlock = (t) => { const L = []; (t.entries || []).filter((e) => e.k === 'parts').forEach((e) => { const ls = partsLines(e.items); if (ls.length) { if (L.length) L.push(''); L.push('PARTS USED'); ls.forEach((x) => L.push(x)); } }); return L; };
   // the text for one ticket, ready to paste into the Freshservice note
   function pasteBlock(t, o) {

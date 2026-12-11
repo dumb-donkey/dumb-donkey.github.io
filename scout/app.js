@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.11.1';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.12.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -413,27 +413,30 @@
       await saveT(t);
     } else { const l = psList(); if (l) { l.items = items; l.at = Date.now(); } await saveMeta(); }
   }
-  function psBeep() {
+  function psBeep(dup) {
     if (prefs.psSnd === false) return;
-    try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; psAudio = psAudio || new A(); if (psAudio.state === 'suspended') psAudio.resume(); const o = psAudio.createOscillator(), g = psAudio.createGain(); o.type = 'square'; o.frequency.value = 1500; g.gain.value = 0.04; o.connect(g); g.connect(psAudio.destination); o.start(); o.stop(psAudio.currentTime + 0.07); } catch (e) { /* no sound here */ }
+    try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; psAudio = psAudio || new A(); if (psAudio.state === 'suspended') psAudio.resume(); const o = psAudio.createOscillator(), g = psAudio.createGain(); o.type = 'square'; o.frequency.value = dup ? 700 : 1500; g.gain.value = 0.04; o.connect(g); g.connect(psAudio.destination); o.start(); o.stop(psAudio.currentTime + (dup ? 0.2 : 0.07)); } catch (e) { /* no sound here */ }
   }
   async function psAdd(code) {
     code = String(code || '').trim().slice(0, 80); if (!code || !ps) return;
     const items = psItems().slice(), i = items.findIndex((x) => x.c === code); let it;
+    ps.prev = items.map((x) => Object.assign({}, x)); // one step back, for UNDO
     if (i >= 0) { it = Object.assign({}, items[i], { q: items[i].q + 1 }); items.splice(i, 1); } else it = { c: code, n: psName(code), q: 1 };
+    ps.dup = it.q === 2; // the SECOND scan of a code gets an amber warning (3rd, 4th... are plain counting)
     items.unshift(it); ps.last = code; ps.flash = Date.now();
-    await psPut(items); psBeep(); buzz(25); psPaint();
+    await psPut(items); psBeep(ps.dup); buzz(ps.dup ? [60, 50, 60] : 25); psPaint();
   }
   const psTotals = () => { const its = psItems(); return { items: its.length, pcs: its.reduce((a, i) => a + i.q, 0) }; };
   function psRows() {
     const its = psItems();
     if (!its.length) return '<div class="psempty">Nothing scanned yet. Point the camera at a barcode, or tap TYPE IT.</div>';
-    return its.map((it, i) => `<div class="psr${ps.flash && ps.last === it.c && Date.now() - ps.flash < 1200 ? ' new' : ''}"><button type="button" class="psn" data-act="psname" data-i="${i}"><b class="${it.n ? '' : 'un'}">${it.n ? esc(it.n) : 'NEW CODE · TAP TO NAME'}</b><small>${esc(it.c)}</small></button><div class="pspm"><button type="button" data-act="psdec" data-i="${i}" aria-label="One less">−</button><button type="button" data-act="psinc" data-i="${i}" aria-label="One more">+</button></div><span class="psq">×${it.q}</span></div>`).join('');
+    return its.map((it, i) => `<div class="psr${ps.flash && ps.last === it.c && Date.now() - ps.flash < 1200 ? ' new' : ''}"><button type="button" class="psn" data-act="psname" data-i="${i}"><b class="${it.n ? '' : 'un'}">${it.n ? esc(it.n) : 'NEW CODE · TAP TO NAME'}</b><small>${esc(it.c)}</small>${it.m ? '<small class="psm">▸ ' + esc(it.m) + '</small>' : ''}</button><div class="pspm"><button type="button" data-act="psdec" data-i="${i}" aria-label="One less">−</button><button type="button" data-act="psinc" data-i="${i}" aria-label="One more">+</button></div><span class="psq">×${it.q}</span></div>`).join('');
   }
   function psPaint() { // update the counts and the list without touching the camera
     const hit = $('#pshit'), box = $('#psl'), st = $('#psst'); if (!box) return;
     box.innerHTML = psRows(); const tt = psTotals(); if (st) st.innerHTML = (ps.mode === 'list' ? tt.pcs + (tt.pcs === 1 ? ' SCAN · ' : ' SCANS · ') : '') + tt.items + (tt.items === 1 ? ' ITEM' : ' ITEMS') + (ps.mode === 'ticket' ? ' · ' + tt.pcs + ' PCS' : '');
-    if (hit && ps.last) { hit.hidden = false; hit.classList.remove('pop'); void hit.offsetWidth; hit.classList.add('pop'); hit.innerHTML = '<b>✓ ADDED</b><span>' + esc(ps.last) + '</span>'; }
+    if (hit && ps.last) { const q = (psItems()[0] || {}).q || 1; hit.hidden = false; hit.classList.toggle('dup', !!ps.dup); hit.classList.remove('pop'); void hit.offsetWidth; hit.classList.add('pop'); hit.innerHTML = (ps.dup ? '<b>⚠ AGAIN ×' + q + '</b>' : '<b>✓ ADDED</b>') + '<span>' + esc(ps.last) + '</span><button type="button" data-act="psname" data-i="0">NOTE</button><button type="button" data-act="psundo">UNDO</button>'; }
+    else if (hit) hit.hidden = true;
   }
   function psStop() { psOn = false; if (psStream) { psStream.getTracks().forEach((x) => x.stop()); psStream = null; } }
   async function psCam() {
@@ -473,7 +476,7 @@
     } else {
       const cam = psTyping ? `<div class="pstype">${psNoDet ? '<div class="sub" style="margin-bottom:8px">This phone cannot read barcodes in the browser. Type the code from the sticker. One line per part.</div>' : ''}<div style="display:flex;gap:8px"><input id="psx" class="fin" style="text-transform:uppercase" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="TYPE A CODE, ENTER" maxlength="80" enterkeyhint="done"><button class="lxb" style="height:36px" data-act="psadd">ADD</button></div></div>`
         : '<div class="pscam"><video playsinline muted></video><i></i><i></i><i></i><i></i><div class="sweep"></div><b>KEEP SCANNING · BEEP + BUZZ PER HIT</b></div>';
-      body = `${cam}<div id="pshit" class="pshit" hidden></div><div class="pssec"><span>${ps.mode === 'ticket' ? 'THIS VISIT' : 'SCANNED'}</span><em id="psst"></em></div><div class="nbscroll" id="psl"></div><div class="psb"><button type="button" data-act="pstype">${psTyping ? (psNoDet ? 'TYPE IT' : 'SCAN') : 'TYPE IT'}</button><button type="button" data-act="pscopy">COPY TEXT</button><button type="button" class="${ps.mode === 'list' ? 'on' : ''}" data-act="pscsv">SAVE .CSV</button></div>`;
+      body = `${cam}<div id="pshit" class="pshit" hidden></div><div class="pssec"><span>${ps.mode === 'ticket' ? 'THIS VISIT' : 'SCANNED'}</span><em id="psst"></em></div><div class="nbscroll" id="psl"></div><div class="psb"><button type="button" data-act="pstype">${psTyping ? (psNoDet ? 'TYPE IT' : 'SCAN') : 'TYPE IT'}</button><button type="button" data-act="pscopy">COPY TEXT</button><button type="button" class="${ps.mode === 'list' ? 'on' : ''}" data-act="pscsv">SHARE FILE</button></div>`;
     }
     o.innerHTML = `<div class="psp">${bgLayer(5)}${hd}${body}</div>`;
     if (ps.view === 'scan') { psPaint(); if (!psTyping) psCam(); else setTimeout(() => { const x = $('#psx'); if (x && !psNoDet) x.focus(); }, 60); }
@@ -483,10 +486,12 @@
     const tx = L.partsLines(psItems()).join('\n'); if (!tx) { toast('Nothing to copy yet.'); return; }
     try { await navigator.clipboard.writeText(tx); toast('Copied ' + psItems().length + ' lines.'); } catch (e) { toast('Could not copy. Use SAVE .CSV instead.'); }
   }
-  function psCsv() {
+  async function psCsv() {
     const its = psItems(); if (!its.length) { toast('Nothing to save yet.'); return; }
     const l = psList(), nm = (l ? L.slug(l.name, 24) : L.slug(ps.tn || 'parts', 24)) || 'parts', d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const url = URL.createObjectURL(new Blob([L.partsCsv(its)], { type: 'text/csv' })), a = document.createElement('a'); a.href = url; a.download = 'scout-' + nm + '-' + stamp + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast('Saved ' + a.download);
+    const fn = 'scout-' + nm + '-' + stamp + '.csv', f = new File([L.partsCsv(its)], fn, { type: 'text/csv' });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: l ? l.name : 'Scout list' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast('Saved ' + a.download);
   }
   async function psAct(a, b) {
     const its = () => psItems().slice(), i = +b.dataset.i;
@@ -497,9 +502,10 @@
     else if (a === 'pssnd') { prefs.psSnd = prefs.psSnd === false; await saveMeta(); psRender(); }
     else if (a === 'pstype') { psTyping = !psTyping; psNoDet = psNoDet && psTyping; psRender(); }
     else if (a === 'psadd') { const x = $('#psx'), v = x ? x.value.trim() : ''; if (!v) { toast('Type the code first.'); return; } x.value = ''; await psAdd(v.toUpperCase()); const y = $('#psx'); if (y) y.focus(); }
-    else if (a === 'psinc' || a === 'psdec') { const l = its(), it = l[i]; if (!it) return; if (a === 'psinc') l[i] = Object.assign({}, it, { q: it.q + 1 }); else if (it.q > 1) l[i] = Object.assign({}, it, { q: it.q - 1 }); else l.splice(i, 1); await psPut(l); buzz(12); psPaint(); }
-    else if (a === 'psname') { const it = psItems()[i]; if (!it) return; ps.nm = it.c; sheet(`<h3>Name this part</h3><div class="tagv">${esc(it.c)}</div><div class="sub">Type it once. Scout remembers the name for this code.</div><input id="psnv" class="txt" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Dell 65W charger" value="${esc(it.n || '')}"><div style="height:12px"></div><button class="btn fill" data-act="psnsave">SAVE NAME</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`); setTimeout(() => { const x = $('#psnv'); if (x) { x.focus(); x.select(); } }, 80); }
-    else if (a === 'psnsave') { const v = (($('#psnv') || {}).value || '').trim().slice(0, 60), c = ps && ps.nm; if (!c) return; prefs.pn = prefs.pn || {}; if (v) prefs.pn[c] = v; else delete prefs.pn[c]; const l = its().map((x) => (x.c === c ? Object.assign({}, x, { n: v }) : x)); closeSheet(); await psPut(l); await saveMeta(); psPaint(); }
+    else if (a === 'psinc' || a === 'psdec') { const l = its(), it = l[i]; if (!it) return; if (a === 'psinc') l[i] = Object.assign({}, it, { q: it.q + 1 }); else if (it.q > 1) l[i] = Object.assign({}, it, { q: it.q - 1 }); else l.splice(i, 1); ps.prev = null; ps.last = ''; ps.dup = false; await psPut(l); buzz(12); psPaint(); }
+    else if (a === 'psname') { const it = psItems()[i]; if (!it) return; ps.nm = it.c; sheet(`<h3>Name and note</h3><div class="tagv">${esc(it.c)}</div><div class="sub">The name is remembered for this code. The note is only for this list.</div><input id="psnv" class="txt" type="text" maxlength="60" autocomplete="off" placeholder="Name, e.g. Dell 65W charger" value="${esc(it.n || '')}"><div style="height:8px"></div><input id="psnm" class="txt" type="text" maxlength="80" autocomplete="off" placeholder="Note (optional): damaged, box 3…" value="${esc(it.m || '')}"><div style="height:12px"></div><button class="btn fill" data-act="psnsave">SAVE</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`); setTimeout(() => { const x = $(it.n ? '#psnm' : '#psnv'); if (x) { x.focus(); x.select(); } }, 80); }
+    else if (a === 'psnsave') { const v = (($('#psnv') || {}).value || '').trim().slice(0, 60), c = ps && ps.nm; if (!c) return; prefs.pn = prefs.pn || {}; if (v) prefs.pn[c] = v; else delete prefs.pn[c]; const m = (($('#psnm') || {}).value || '').trim().slice(0, 80), l = its().map((x) => { if (x.c !== c) return x; const y = Object.assign({}, x, { n: v }); if (m) y.m = m; else delete y.m; return y; }); closeSheet(); ps.prev = null; ps.last = ''; ps.dup = false; await psPut(l); await saveMeta(); psPaint(); }
+    else if (a === 'psundo') { if (ps.prev) { const back = ps.prev; ps.prev = null; ps.last = ''; ps.dup = false; psLast = ''; await psPut(back); psPaint(); toast('Last scan undone.'); } }
     else if (a === 'pscopy') await psCopy();
     else if (a === 'pscsv') psCsv();
     else if (a === 'psnew') { const x = $('#psnn'), d = new Date(), nm = ((x && x.value) || '').trim().slice(0, 30) || 'List ' + (d.getMonth() + 1) + '/' + d.getDate(); const l = { id: rid(), name: nm, at: Date.now(), items: [] }; prefs.scanLists = (prefs.scanLists || []).concat([l]); await saveMeta(); ps.lid = l.id; ps.view = 'scan'; ps.last = ''; psRender(); }
@@ -862,7 +868,7 @@
       case 'nbimportb': { let i = $('#nbimp'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'nbimp'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; closeSheet(); if (f) await nbImport(f); }); document.body.appendChild(i); } i.click(); break; }
       case 'nbphoto': { let i = $('#nbcam'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'nbcam'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; if (!f || !nbEdit) return; try { const blob = await shrink(f), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob)); nbEdit.ph = id; nbEdit.copyPh = null; const l = $('#nbphl'); if (l) l.textContent = 'PHOTO ADDED ✓'; } catch (err) { toast('That photo could not be saved.'); } }); document.body.appendChild(i); } i.click(); break; }
       case 'nbmic': nbMic(); break;
-      case 'parts': case 'plists': case 'psx': case 'psback': case 'pssnd': case 'pstype': case 'psadd': case 'psinc': case 'psdec': case 'psname': case 'psnsave': case 'pscopy': case 'pscsv': case 'psnew': case 'psopen': case 'psdel': await psAct(a, b); break;
+      case 'parts': case 'plists': case 'psx': case 'psback': case 'pssnd': case 'pstype': case 'psadd': case 'psinc': case 'psdec': case 'psname': case 'psundo': case 'psnsave': case 'pscopy': case 'pscsv': case 'psnew': case 'psopen': case 'psdel': await psAct(a, b); break;
       case 'tag': startTag(); break;
       case 'tagx': stopTag(); break;
       case 'tagadd': { const v = (b.dataset.v || (($('#tagx') || {}).value) || '').trim().toUpperCase(); if (!v) { toast('Type the tag first.'); break; } closeSheet(); await addEntry('type', 'Service tag: ' + v); break; }
