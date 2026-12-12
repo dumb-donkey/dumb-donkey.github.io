@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.14.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.14.1';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -583,8 +583,9 @@
     prefs.lastBackup = Date.now(); await saveMeta(); render(); toast('Backup saved. Keep that file safe.');
   }
   async function bkRestore(file) {
-    let j; try { j = JSON.parse(await file.text()); } catch (e) { toast('That file is not a Scout backup.'); return; }
-    if (!j || j.app !== 'scout-backup' || !Array.isArray(j.tickets)) { toast('That file is not a Scout backup.'); return; }
+    let j; try { j = JSON.parse(await file.text()); } catch (e) { toast('That file is not a Scout backup or a Library file.'); return; }
+    if (j && (j.app === 'dd-library' || j.app === 'scout-notebook' || j.app === 'sidekick-backup')) { await nbImport(file); return; } // a Library file from the PC: one way in, same check-first screen
+    if (!j || j.app !== 'scout-backup' || !Array.isArray(j.tickets)) { toast('That file is not a Scout backup or a Library file.'); return; }
     toast('Restoring…'); let nt = 0, ne = 0;
     for (const q of j.photos || []) { if (!q || !q.id || !q.d) continue; if (await DB.get('photos', q.id)) continue; try { await DB.put('photos', { id: q.id, blob: await (await fetch(q.d)).blob() }); } catch (e) { /* skip that picture */ } }
     for (const bt of j.tickets) {
