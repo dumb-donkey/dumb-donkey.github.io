@@ -375,3 +375,5 @@ body.kb .psp .nbbg *{animation-play-state:paused!important}
 .syst{display:flex;align-items:center;gap:8px;margin-top:12px;font:700 10.5px 'CP';letter-spacing:.1em;color:#6d7f8d}.syst i{width:8px;height:8px;border-radius:50%;background:currentColor}.syst.ok{color:#2fe48a}.syst.warn{color:#ffcf6a}.syst.bad{color:#ff7b86}
 .okbar{border:1px solid rgba(111,227,166,.45);color:#6fe3a6;background:rgba(111,227,166,.06);padding:10px 12px;font:700 11px 'CP';letter-spacing:.1em;margin:10px 0}
 .oc{font:700 9px 'CP';letter-spacing:.14em;color:#e6eef5;border:1px solid #e6eef5;padding:1px 4px;margin-left:8px;vertical-align:middle}
+.ib.bki.none{border-color:rgba(159,176,191,.4);color:#9fb0bf;background:rgba(159,176,191,.05)}
+.bkb.none{border-color:rgba(159,176,191,.4);color:#9fb0bf;background:rgba(159,176,191,.05)}

@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.14.2';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.15.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -540,10 +540,9 @@
   let bkPh = true;
   const bkDays = () => (prefs.lastBackup ? Math.floor((Date.now() - prefs.lastBackup) / 86400000) : null);
   const bkHas = () => tickets.some((t) => !t.practice) || nb.entries.length > 0 || (prefs.scanLists || []).length > 0 || (prefs.lists || []).length > 0;
-  const bkMsg = () => { const d = bkDays(); return d === null ? 'NOT BACKED UP YET' : d === 0 ? 'SAFE · BACKED UP TODAY' : d < 3 ? 'SAFE · BACKED UP ' + d + (d === 1 ? ' DAY' : ' DAYS') + ' AGO' : 'BACKED UP ' + d + ' DAYS AGO'; };
+  const bkMsg = () => { const d = bkDays(); if (!bkHas()) return 'NOTHING TO BACK UP YET'; return d === null ? 'NOT BACKED UP YET' : d === 0 ? 'SAFE · BACKED UP TODAY' : d < 3 ? 'SAFE · BACKED UP ' + d + (d === 1 ? ' DAY' : ' DAYS') + ' AGO' : 'BACKED UP ' + d + ' DAYS AGO'; };
   function bkBtn() { // ONE small floppy disk in the header, the same one Sidekick uses (next to settings): green = safe, amber = time to back up, red = a long time. Tap it for the backup sheet.
-    if (!bkHas()) return '';
-    const d = bkDays(), cl = d !== null && d < 3 ? '' : d !== null && d >= 14 ? ' old' : ' late', m = bkMsg();
+    const has = bkHas(), d = bkDays(), cl = !has ? ' none' : d !== null && d < 3 ? '' : d !== null && d >= 14 ? ' old' : ' late', m = bkMsg(); // always there, so a brand-new phone can RESTORE too
     return `<button type="button" class="ib bki${cl}" data-act="bkopen" aria-label="Backup: ${m}" title="${m}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h8V3M7 21v-7h10v7"/></svg></button>`;
   }
   const bkRead = (blob) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(blob); });
@@ -553,14 +552,14 @@
     const notes = ev.filter((e) => e.k === 'type' || e.k === 'voice').length, photos = ev.filter((e) => e.k === 'photo' && e.ph).length + nb.entries.filter((e) => e.ph).length;
     const sl = prefs.scanLists || [], items = sl.reduce((a, l) => a + (l.items || []).length, 0);
     let bytes = 0; try { (await DB.all('photos')).forEach((p) => { bytes += (p.blob && p.blob.size) || 0; }); } catch (e) { /* the size is only a hint */ }
-    const row = (a, b) => `<div class="bkrow"><span>${a}</span><b>${b}</b></div>`, withSz = bkMB(bytes * 1.37 + 40000), noSz = bkMB(40000 + JSON.stringify(tk).length + JSON.stringify(nb).length);
-    const d0 = bkDays(), cl0 = d0 !== null && d0 < 3 ? '' : d0 !== null && d0 >= 14 ? ' old' : ' late';
-    sheet(`<h3>Back up everything</h3><div class="bkb${cl0}"><i></i><span>${bkMsg()}</span></div><div class="sub">One file with all of this. Save it to Drive, email it to yourself, or keep it on the phone.</div>
-      ${row('Tickets, steps and times', '✓ ' + tk.length)}${row('Typed and voice notes', '✓ ' + notes)}${row('Photos and drawings', '✓ ' + photos)}${row('Scan lists and part names', '✓ ' + sl.length + ' · ' + items)}${row('Library and folders', '✓ ' + nb.entries.length)}${row('Checklists and settings', '✓')}
-      <div class="sub" style="margin:8px 0 0">Your A.I. key is never saved in the file.</div>
-      <div class="bktog"><button type="button" class="${bkPh ? 'on' : ''}" data-act="bkwith">WITH PHOTOS · ${withSz}</button><button type="button" class="${bkPh ? '' : 'on'}" data-act="bkwithout">NO PHOTOS · ${noSz}</button></div>
-      <button class="btn fill" data-act="bksave">SAVE BACKUP FILE</button><div style="height:8px"></div><button class="btn g" data-act="bkrestore">RESTORE FROM A FILE</button>
-      <div class="sub" style="margin:10px 0 0;text-align:center">Restore only ADDS to what is on this phone. It never deletes anything.</div>`);
+    const withSz = bkMB(bytes * 1.37 + 40000), noSz = bkMB(40000 + JSON.stringify(tk).length + JSON.stringify(nb).length);
+    const d0 = bkDays(), cl0 = !bkHas() ? ' none' : d0 !== null && d0 < 3 ? '' : d0 !== null && d0 >= 14 ? ' old' : ' late', u = await DB.get('meta', 'libundo');
+    sheet(`<h3>Back up</h3><div class="bkb${cl0}"><i></i><span>${bkMsg()}</span></div>
+      ${bkHas() ? `<button class="sybig" data-act="bksave"><i>▲</i><span><b>SAVE A BACKUP</b><small>tickets, notes, photos, scan lists and your Library: one file</small></span></button>
+      <div class="bktog"><button type="button" class="${bkPh ? 'on' : ''}" data-act="bkwith">WITH PHOTOS · ${withSz}</button><button type="button" class="${bkPh ? '' : 'on'}" data-act="bkwithout">NO PHOTOS · ${noSz}</button></div>` : ''}
+      <button class="sybig g" data-act="bkrestore"><i>▼</i><span><b>RESTORE FROM A FILE</b><small>a Scout or Sidekick backup. Only ADDS, never deletes.</small></span></button>
+      ${u && u.v && u.v.snap ? '<button class="btn g" style="height:40px;font-size:11px;margin-top:10px" data-act="nbundo">UNDO LAST LIBRARY RESTORE</button>' : ''}
+      <div class="sub" style="margin:10px 0 0;text-align:center">Your A.I. key is never saved in the file. A Sidekick backup only brings back your Library here.</div>`);
   }
   async function bkSave() {
     toast('Packing your backup…');
@@ -651,7 +650,7 @@
     const o = $('#nbo'); if (!o || !nbOpen) return; o.hidden = false;
     const f = nbF ? nbFolder(nbF) : null; if (nbF && !f) nbF = '';
     const e = nbView === 'entry' ? nb.entries.find((x) => x.id === nbSel) : null, back = e ? 'nbback' : (f ? 'nbup' : '');
-    const hd = `<div class="nbh">${back ? `<button class="ib" data-act="${back}" aria-label="Back">${IC.back}</button>` : `<div class="aiav">${IC.book}</div>`}<div class="wm" style="font-size:16px;letter-spacing:.2em">LIBRARY${f && !e ? `<small style="display:block;font-size:9px;letter-spacing:.16em;color:#ffcf6a">/ ${esc(f.name.toUpperCase())}</small>` : ''}</div><button class="synb ${syDot()}" style="margin-left:auto" data-act="nbmenu" aria-label="Sync your Library">⇅ SYNC<i></i></button><button class="ib" data-act="nbclose" aria-label="Close">${IC.x}</button></div>`;
+    const hd = `<div class="nbh">${back ? `<button class="ib" data-act="${back}" aria-label="Back">${IC.back}</button>` : `<div class="aiav">${IC.book}</div>`}<div class="wm" style="font-size:16px;letter-spacing:.2em">LIBRARY${f && !e ? `<small style="display:block;font-size:9px;letter-spacing:.16em;color:#ffcf6a">/ ${esc(f.name.toUpperCase())}</small>` : ''}</div><button class="ib" data-act="nbclose" aria-label="Close">${IC.x}</button></div>`;
     let body;
     if (e) { const ins = canIns(), fn = nbFName(e.fid);
       body = `<div class="nbscroll"><div class="hud nbc dtl"><div class="nt" style="font-size:20px">${badge(e)}${esc(e.t || 'Untitled')}${e.oc ? '<span class="oc">OLDER COPY</span>' : ''}</div>${fn ? `<span class="tag">${esc(fn.toUpperCase())}</span>` : ''}${e.x ? (isCode(e.x) ? `<div class="code big">${esc(e.x)}</div>` : `<p class="full">${esc(e.x)}</p>`) : ''}${e.l ? `<p class="full">${esc(e.l)}</p>` : ''}${e.c ? `<div class="src">CLOSE CODE · ${esc(e.c)}</div>` : ''}${e.ph && urls.get(e.ph) ? `<img class="thumb big" src="${urls.get(e.ph)}" alt="">` : ''}<div class="src">${e.from ? 'SAVED FROM ' + esc(e.from) + ' · ' : ''}${new Date(e.at).toLocaleDateString([], { month: 'short', day: 'numeric' }).toUpperCase()}</div></div>
@@ -711,16 +710,14 @@
   const SYT = { resolution: 'FIX', reply: 'MSG', howto: 'HOW', kb: 'URL', note: 'NOTE' };
   const nbNormOne = (e) => ({ id: e.id, t: e.t || '', x: e.x || '', ty: nbType(e), fid: nbFolder(e.fid) ? e.fid : '', tags: e.tags || [], link: e.l || '', code: e.c || '', pin: !!e.pin, at: e.at || 0, upd: e.upd || e.at || 0, bh: e.bh || '', al: e.al || [], oc: !!e.oc, from: e.from || '' });
   const nbNorm = () => ({ folders: nb.folders.map((f) => ({ id: f.id, name: f.name })), entries: nb.entries.map(nbNormOne) });
-  const syDot = () => { const d = prefs.lastSync ? (Date.now() - prefs.lastSync) / 864e5 : -1; return d < 0 ? 'none' : d < 3 ? 'ok' : d < 14 ? 'warn' : 'bad'; };
-  const syAgo = () => { if (!prefs.lastSync) return 'NEVER SYNCED'; const m = Math.round((Date.now() - prefs.lastSync) / 6e4); return m < 2 ? 'LAST SYNC: JUST NOW' : m < 60 ? 'LAST SYNC: ' + m + ' MIN AGO' : m < 1440 ? 'LAST SYNC: ' + Math.round(m / 60) + ' H AGO' : 'LAST SYNC: ' + Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? ' DAY AGO' : ' DAYS AGO'); };
   function nbToDD(j) { // any file that carries a Library: Scout, a Library file, or a Sidekick backup
     if (!j || typeof j !== 'object') return null;
     if (j.app === 'scout-backup') return j.nb || null;
     if (j.app === 'dd-library' || j.app === 'scout-notebook') return j;
     if (j.app === 'sidekick-backup' && j.library && Array.isArray(j.library.entries)) {
-      const L = j.library, ents = L.entries.filter((e) => e && e.id && !e.starter && e.src !== 'shot'), fo = (Array.isArray(L.folders) ? L.folders : []).filter((f) => f && f.id && f.name).map((f) => ({ id: f.id, name: f.name }));
+      const L = j.library, shots = (j.data && j.data.sk_shots) || {}, ents = L.entries.filter((e) => e && e.id && !e.starter && (e.src !== 'shot' || shots[e.id])), fo = (Array.isArray(L.folders) ? L.folders : []).filter((f) => f && f.id && f.name).map((f) => ({ id: f.id, name: f.name }));
       if (ents.some((e) => e.folder === 'inbox')) fo.unshift({ id: 'inbox', name: 'Inbox' });
-      return { app: 'dd-library', folders: fo, entries: ents.map((e) => ({ id: e.id, t: e.title, x: e.text, ty: SYT[e.type] || 'FIX', fid: e.folder || '', tags: e.tags, link: e.link, code: e.code, pin: e.pinned, at: e.created, upd: e.updated })) };
+      return { app: 'dd-library', folders: fo, entries: ents.map((e) => ({ id: e.id, t: e.title, x: e.text, ty: SYT[e.type] || 'FIX', fid: e.folder || '', tags: e.tags, link: e.link, code: e.code, pin: e.pinned, at: e.created, upd: e.updated, photo: e.src === 'shot' ? shots[e.id] : '' })) };
     }
     return null;
   }
@@ -739,13 +736,6 @@
     if (opts && opts.dry) return r;
     await DB.put('meta', { k: 'libundo', v: { at: Date.now(), snap: nbSnap() } });
     await nbApplyRes(res); prefs.lastSync = Date.now(); await saveNb(); await saveMeta(); await nbUrls(); if (nbOpen) nbRender(); render(); return r;
-  }
-  async function nbExport() { // SEND MY LIBRARY: a file for the PC. Photos stay on the phone.
-    const n = nbNorm(), file = SKSYNC.make('scout', n.folders, n.entries), f = new File([JSON.stringify(file)], 'library-phone-' + new Date().toISOString().slice(0, 10) + '.json', { type: 'application/json' });
-    let sent = false;
-    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Scout library' }); sent = true; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    if (!sent) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
-    nb.entries.forEach((e) => { e.bh = SKSYNC.hashOf(nbNormOne(e), nbFName(e.fid)); }); prefs.lastSync = Date.now(); await saveNb(); await saveMeta(); render(); toast('Library file ready: ' + n.entries.length + (n.entries.length === 1 ? ' file' : ' files') + '.');
   }
   let nbPend = null;
   async function nbImport(file) { // GET LIBRARY FROM A FILE: read it, show what it will add, change nothing until you tap ADD THEM
@@ -914,14 +904,8 @@
       case 'nbins': await nbInsert(b.dataset.id); break;
       case 'nbaskgo': { const vals = nbVals(); closeSheet(); if (b.dataset.mode === 'ins') await nbInsert(b.dataset.id, vals); else await nbCopy(b.dataset.id, vals); break; }
       case 'nbdel': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e && confirm('Delete "' + (e.t || 'this file') + '" from your Library?')) { if (e.ph) await DB.del('photos', e.ph); nb.entries = nb.entries.filter((x) => x !== e); await saveNb(); nbView = 'list'; nbSel = null; nbRender(); render(); } break; }
-      case 'nbmenu': { const n = nb.entries.length, fo = nb.folders.length, u = await DB.get('meta', 'libundo'); sheet(`<h3>Sync your Library</h3><div class="sub">Move your whole Library between phone and PC. It only ADDS. It never deletes anything.</div>
-        <button class="sybig" data-act="nbexport"><i>▲</i><span><b>SEND MY LIBRARY</b><small>${n} ${n === 1 ? 'file' : 'files'} · ${fo} ${fo === 1 ? 'folder' : 'folders'} → a file you send to the PC</small></span></button>
-        <button class="sybig g" data-act="nbimportb"><i>▼</i><span><b>GET LIBRARY FROM A FILE</b><small>pick the file that came from the PC (or a Sidekick backup)</small></span></button>
-        <div class="syst ${syDot()}"><i></i>${syAgo()}</div>${u && u.v && u.v.snap ? '<button class="btn g" style="height:40px;font-size:11px;margin-top:10px" data-act="nbundo">UNDO LAST SYNC</button>' : ''}
-        <div class="sub" style="margin:10px 0 0;text-align:center">Send the file by Drive, email or Nearby Share. Then tap GET on the other side. Photos stay on the phone.</div>`); break; }
       case 'nbsyncgo': await nbSyncGo(); break;
       case 'nbundo': await nbUndo(); break;
-      case 'nbexport': closeSheet(); await nbExport(); break;
       case 'nbimportb': { let i = $('#nbimp'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'nbimp'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; closeSheet(); if (f) await nbImport(f); }); document.body.appendChild(i); } i.click(); break; }
       case 'nbphoto': { let i = $('#nbcam'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'nbcam'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; if (!f || !nbEdit) return; try { const blob = await shrink(f), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob)); nbEdit.ph = id; nbEdit.copyPh = null; const l = $('#nbphl'); if (l) l.textContent = 'PHOTO ADDED ✓'; } catch (err) { toast('That photo could not be saved.'); } }); document.body.appendChild(i); } i.click(); break; }
       case 'nbmic': nbMic(); break;
@@ -968,20 +952,21 @@
     if (!prefs.onboarded && obI > 0) { obI--; render(); return true; }
     return false;
   }
-  function syncGuard() {
+  function syncGuard(n) {
     clearTimeout(bkT); bkT = setTimeout(() => {
+      if (bkIgnore > 0) { if ((n || 0) < 20) { syncGuard((n || 0) + 1); return; } bkIgnore = 0; } // a step back is still on its way: wait for it, so two quick changes never pop the page itself
       const need = backable();
       if (need && !bkGuard) { try { history.pushState({ sg: 1 }, ''); bkGuard = true; } catch (e) { /* no history here */ } }
       else if (!need && bkGuard) { bkGuard = false; bkIgnore++; history.back(); }
-    }, 0);
+    }, n ? 50 : 0);
   }
   try { history.replaceState({ sg: 0 }, ''); } catch (e) { /* no history here */ }
   window.addEventListener('popstate', async () => {
-    if (bkIgnore > 0) { bkIgnore--; return; }
+    if (bkIgnore > 0) { bkIgnore--; syncGuard(); return; }
     if (!bkGuard) return;
     bkGuard = false; await backTop(); syncGuard();
   });
-  new MutationObserver(syncGuard).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => syncGuard()).observe(document.body, { childList: true, subtree: true });
   window.SCOUTBACK = { backTop, backable, guard: () => bkGuard };
 
   document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input,textarea')) document.body.classList.add('kb');
