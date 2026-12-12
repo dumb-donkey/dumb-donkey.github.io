@@ -60,7 +60,7 @@
       const same = entries.find((e) => e.id === i.id || (e.al || []).indexOf(i.id) >= 0);
       if (same) {
         const hl = hashOf(same, fname(same.fid));
-        if (hl === hi) { rep.skipped++; same.bh = hl; return; }
+        if (hl === hi) { rep.skipped++; same.bh = hl; if (i.photo && !same.photo) same.photo = i.photo; return; }
         const localChanged = !same.bh || same.bh !== hl, incChanged = !i.bh || i.bh !== hi;
         if (!localChanged) { Object.assign(same, { t: i.t, x: i.x, ty: i.ty, fid: i.fid, tags: i.tags, link: i.link, code: i.code, pin: i.pin, upd: stamp(i) }); if (i.photo) same.photo = i.photo; same.oc = false; same.bh = hi; rep.updated++; return; }
         if (!incChanged) { rep.skipped++; return; }
