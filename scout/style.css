@@ -367,3 +367,11 @@ body.kb .psp .nbbg *{animation-play-state:paused!important}
 .psn .psm{display:block;margin-top:2px;color:#ffcf6a;font:500 11.5px 'CP';letter-spacing:.02em}
 /* 0.13.0 SCAN LISTS lives inside the Notebook */
 .fo.sl{border-color:rgba(88,177,228,.4)}.fo.sl .fi{border-color:rgba(88,177,228,.6);background:rgba(88,177,228,.08);color:#58b1e4}.fo.sl em{color:#58b1e4}
+
+/* 0.14.0 Library sync with the PC */
+.synb{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.04);color:#cfd9e2;font:700 10px 'CP';letter-spacing:.12em;border-radius:10px}.synb i{width:7px;height:7px;border-radius:50%;background:#6d7f8d}.synb.ok i{background:#2fe48a;box-shadow:0 0 6px #2fe48a}.synb.warn i{background:#ffcf6a;box-shadow:0 0 6px #ffcf6a}.synb.bad i{background:#ff7b86;box-shadow:0 0 6px #ff7b86}
+.nbh .synb{margin-right:8px}
+.sybig{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:8px;padding:14px;border:1px solid rgba(20,211,192,.65);background:rgba(20,211,192,.08);color:#e6eef5;font:inherit;border-radius:0}.sybig i{font:700 20px 'CP';font-style:normal;color:#14d3c0}.sybig b{display:block;font:700 13px 'CP';letter-spacing:.1em}.sybig small{display:block;font:500 11.5px 'CP';color:#9fb0bf;margin-top:2px}.sybig.g{border-color:rgba(255,207,106,.6);background:rgba(255,207,106,.06)}.sybig.g i{color:#ffcf6a}
+.syst{display:flex;align-items:center;gap:8px;margin-top:12px;font:700 10.5px 'CP';letter-spacing:.1em;color:#6d7f8d}.syst i{width:8px;height:8px;border-radius:50%;background:currentColor}.syst.ok{color:#2fe48a}.syst.warn{color:#ffcf6a}.syst.bad{color:#ff7b86}
+.okbar{border:1px solid rgba(111,227,166,.45);color:#6fe3a6;background:rgba(111,227,166,.06);padding:10px 12px;font:700 11px 'CP';letter-spacing:.1em;margin:10px 0}
+.oc{font:700 9px 'CP';letter-spacing:.14em;color:#e6eef5;border:1px solid #e6eef5;padding:1px 4px;margin-left:8px;vertical-align:middle}

@@ -1,7 +1,7 @@
 // Scout: the field kit for Sidekick. Everything stays on this phone (IndexedDB). No account, no server.
 (() => {
   'use strict';
-  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.13.0';
+  const L = window.SCOUTLOGIC, C = window.SKSCOUT, AI = window.SCOUTAI, VERSION = '0.14.0';
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = $('#app');
@@ -75,7 +75,7 @@
 
   // ---------- screens ----------
   function head(chip, am, left, right, noBook) {
-    return '<div class="top">' + (left || '<div class="logo">S</div><div class="wm">SCOUT<small>SIDEKICK FIELD KIT</small></div>') + (chip ? '<div class="chip' + (am ? ' am' : '') + '">' + (/^SYNCED/.test(chip) ? '<i class="lv' + (am ? ' am' : '') + '"></i>' : '') + chip + '</div>' : '') + (right || '') + (noBook ? '' : '<button type="button" class="bk" data-act="nbopen" aria-label="Open your notebook">' + IC.book + '</button>') + '</div>';
+    return '<div class="top">' + (left || '<div class="logo">S</div><div class="wm">SCOUT<small>SIDEKICK FIELD KIT</small></div>') + (chip ? '<div class="chip' + (am ? ' am' : '') + '">' + (/^SYNCED/.test(chip) ? '<i class="lv' + (am ? ' am' : '') + '"></i>' : '') + chip + '</div>' : '') + (right || '') + (noBook ? '' : '<button type="button" class="bk" data-act="nbopen" aria-label="Open your Library">' + IC.book + '</button>') + '</div>';
   }
   function card(t) {
     const c = counts(t), prog = [c.notes ? '<span>' + c.notes + (c.notes === 1 ? ' NOTE' : ' NOTES') + '</span>' : '', c.photos ? '<span>' + c.photos + (c.photos === 1 ? ' PHOTO' : ' PHOTOS') + '</span>' : '', c.steps ? '<span>' + c.steps + (c.steps === 1 ? ' STEP' : ' STEPS') + '</span>' : ''].join('') || '<span>NOT STARTED</span>';
@@ -91,7 +91,7 @@
     const act = tickets.filter((t) => !t.done && !t.closed), cl = tickets.filter((t) => !t.done && t.closed), dn = tickets.filter((t) => t.done);
     const chip = sync ? 'SYNCED ' + L.clock(sync.at) + ' · ' + tickets.filter((t) => !t.practice).length : 'NOT SYNCED';
     const sendable = tickets.filter((t) => !t.practice && ((t.entries && t.entries.length) || t.done || t.final)).length;
-    return head(chip, !sync || L.stale(sync.at), null, bkBtn() + '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>', true) + // the home screen has the NOTEBOOK card, so no second way in up here
+    return head(chip, !sync || L.stale(sync.at), null, bkBtn() + '<button class="ib" data-act="gear" aria-label="Settings">' + IC.gear + '</button>', true) + // the home screen has the LIBRARY card, so no second way in up here
      
       '<div class="scroll">' + nbCard() + (tickets.length ? act.concat(cl, dn).map(card).join('') : `<div class="empty"><b>No tickets yet</b>In Sidekick, tap the scout icon on a ticket, then <b style="display:inline;font-size:14px">SHOW QR</b>. Then tap Scan here.</div>`) + '</div>' +
       `<div class="foot"><button class="btn fill" data-act="scan">${IC.scan.replace('<svg', '<svg width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"')} SCAN SIDEKICK</button>${sendable ? `<div class="frow"><button class="btn" data-act="send">${IC.mail.replace('<svg', '<svg width="17" height="17" stroke="currentColor" fill="none" stroke-width="2"')} SEND NOTES</button></div>` : ''}<div class="ver">SCOUT ${VERSION}</div></div>`;
@@ -125,7 +125,7 @@
     ['Meet Scout', 'The field kit for Sidekick. When a ticket needs a visit, Scout is where you capture what you do on site: notes, voice, photos.', '<img class="icon-hero" src="icons/icon-512.png" alt="">'],
     ['Send a ticket from Sidekick', 'On your PC, tap the scout icon next to the eye on a ticket. Add where it is, then tap SHOW QR.', '<svg viewBox="0 0 120 120"><rect x="14" y="20" width="92" height="64" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><circle cx="60" cy="52" r="6" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M45 37a21 21 0 000 30M75 37a21 21 0 010 30" fill="none" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/><path d="M40 100h40" stroke="#14d3c0" stroke-width="3" stroke-linecap="round"/></svg>'],
     ['Scan it here', 'Open Scout on your phone and tap SCAN SIDEKICK. Point it at the code. Your tickets are on your phone. Scan again any time to bring them up to date.', '<svg viewBox="0 0 120 120"><path d="M20 44V26a6 6 0 016-6h18M76 20h18a6 6 0 016 6v18M100 76v18a6 6 0 01-6 6H76M44 100H26a6 6 0 01-6-6V76" fill="none" stroke="#14d3c0" stroke-width="4" stroke-linecap="round"/><rect x="40" y="40" width="16" height="16" fill="#14d3c0"/><rect x="64" y="40" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="40" y="64" width="16" height="16" fill="#14d3c0" opacity=".6"/><rect x="64" y="64" width="16" height="16" fill="#14d3c0"/></svg>'],
-    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. The NOTEBOOK card at the top of your list keeps commands, IPs and photos, and the book icon opens it from anywhere. SCAN in the bottom row reads a serial number or barcode (SCAN LISTS inside the NOTEBOOK count a pile of parts with no ticket). Tap STEP for steps and checklists. Tap A.I. to clean your notes and write the final note, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
+    ['Capture as you work', 'Type, talk or take photos, with a caption on each. Tap STEP to stamp the time: Arrived, Found it, Fixed it. The LIBRARY card at the top of your list keeps commands, IPs and photos, and the book icon opens it from anywhere. SCAN in the bottom row reads a serial number or barcode (SCAN LISTS inside the LIBRARY count a pile of parts with no ticket). Tap STEP for steps and checklists. Tap A.I. to clean your notes and write the final note, and MARK UP on a photo to draw arrows. At the end of the day, one tap sends one tidy email with everything.', '<svg viewBox="0 0 120 120"><rect x="14" y="30" width="92" height="60" rx="8" fill="none" stroke="#14d3c0" stroke-width="3"/><path d="M28 50h64M28 62h44M28 74h30" stroke="#14d3c0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'],
   ];
   let obI = 0;
   function onboard() {
@@ -151,12 +151,12 @@
     const menu = `<div class="act"><button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     if (e.k === 'step') return `<div class="hud ev step${open ? ' open' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:${KC.step}" data-ev="${e.id}"><b>▸ ${esc(e.x).toUpperCase()}</b><em>${time}</em>${open ? `<div class="act"><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`;
     if (e.k === 'photo' && e.pending) return `<div class="hud ev${freshIds.has(e.id) ? ' new' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="saving"><i></i>Saving photo…</div></div>`;
-    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="pw"><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><button type="button" class="mkb" data-act="mark" data-id="${e.id}" aria-label="Mark up this photo">${IC.pen} MARK UP</button>${e.ph0 ? '<span class="mkd">MARKED</span>' : ''}</div><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act"><button data-act="nbsave" data-id="' + e.id + '" class="nbs2">TO NOTEBOOK</button>' + (e.ph0 ? '<button data-act="unmark" data-id="' + e.id + '">ORIGINAL</button>' : '') + '<button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
+    if (e.k === 'photo') return `<div class="hud ev${open ? ' open' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:${KC.photo}" data-ev="${e.id}"><div class="t">PHOTO<em>${time}</em></div><div class="pw"><img src="${urls.get(e.ph) || ''}" alt="" data-ev="${e.id}"><button type="button" class="mkb" data-act="mark" data-id="${e.id}" aria-label="Mark up this photo">${IC.pen} MARK UP</button>${e.ph0 ? '<span class="mkd">MARKED</span>' : ''}</div><input class="cap" data-cap="${e.id}" value="${esc(e.cap || '')}" placeholder="Add a caption (optional)" maxlength="80" enterkeyhint="done">${e.dbg ? '<div class="dbg">' + esc(e.dbg) + '</div>' : ''}${open ? '<div class="act"><button data-act="nbsave" data-id="' + e.id + '" class="nbs2">TO LIBRARY</button>' + (e.ph0 ? '<button data-act="unmark" data-id="' + e.id + '">ORIGINAL</button>' : '') + '<button class="rm" data-act="del" data-id="' + e.id + '">DELETE PHOTO</button></div>' : ''}</div>`;
     if (e.k === 'check') { const its = e.items || [], dn = its.filter((i) => i.d).length;
-      return `<div class="hud ev chk${open ? ' open' : ''}${its.length && dn === its.length && flashKey && flashKey.startsWith(e.id + ':') ? ' alldone' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:#ffcf6a" data-ev="${e.id}"><div class="t">CHECKLIST<i>· ${esc(e.x)}</i><em>${dn}/${its.length}</em></div><div class="cl">${its.map((i, n) => `<button type="button" class="ci${i.d ? ' on' : ''}${flashKey && flashKey.split(',').includes(e.id + ':' + n) ? ' just' : ''}" data-act="tick" data-id="${e.id}" data-i="${n}"><span class="bx"></span><span>${esc(i.x)}</span></button>`).join('')}</div>${open ? `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO NOTEBOOK</button><button data-act="savelist" data-id="${e.id}" class="ai">SAVE AS MY LIST</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`; }
+      return `<div class="hud ev chk${open ? ' open' : ''}${its.length && dn === its.length && flashKey && flashKey.startsWith(e.id + ':') ? ' alldone' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:#ffcf6a" data-ev="${e.id}"><div class="t">CHECKLIST<i>· ${esc(e.x)}</i><em>${dn}/${its.length}</em></div><div class="cl">${its.map((i, n) => `<button type="button" class="ci${i.d ? ' on' : ''}${flashKey && flashKey.split(',').includes(e.id + ':' + n) ? ' just' : ''}" data-act="tick" data-id="${e.id}" data-i="${n}"><span class="bx"></span><span>${esc(i.x)}</span></button>`).join('')}</div>${open ? `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO LIBRARY</button><button data-act="savelist" data-id="${e.id}" class="ai">SAVE AS MY LIST</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`; }
     if (e.k === 'parts') { const its = e.items || []; return `<div class="hud ev prt${open ? ' open' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:#14d3c0" data-ev="${e.id}"><div class="t">PARTS<i>· ${its.length} ${its.length === 1 ? 'ITEM' : 'ITEMS'}</i><em>${time}</em></div><div class="prl">${L.partsLines(its).map((x) => '<div>' + esc(x) + '</div>').join('')}</div>${open ? `<div class="act"><button data-act="parts">SCAN MORE</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>` : ''}</div>`; }
     const label = (e.ai ? 'A.I. NOTE' : e.k === 'voice' ? 'VOICE' : 'TYPED') + (e.cleaned ? ' <i>· cleaned</i>' : '');
-    const menu2 = `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO NOTEBOOK</button><button data-act="clean" data-id="${e.id}" class="ai">${e.busy ? 'CLEANING…' : 'CLEAN UP'}</button>${e.orig != null ? `<button data-act="unclean" data-id="${e.id}">ORIGINAL</button>` : ''}<button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
+    const menu2 = `<div class="act"><button data-act="nbsave" data-id="${e.id}" class="nbs2">TO LIBRARY</button><button data-act="clean" data-id="${e.id}" class="ai">${e.busy ? 'CLEANING…' : 'CLEAN UP'}</button>${e.orig != null ? `<button data-act="unclean" data-id="${e.id}">ORIGINAL</button>` : ''}<button data-act="edit" data-id="${e.id}">EDIT</button><button class="rm" data-act="del" data-id="${e.id}">DELETE</button></div>`;
     return `<div class="hud ev${open ? ' open' : ''}${e.busy ? ' busyn' : ''}${freshIds.has(e.id) ? ' new' : ''}" style="--k:${e.ai ? '#b9a8ff' : KC[e.k]}" data-ev="${e.id}"><div class="t">${label}<em>${time}</em></div>${e.editing ? `<textarea class="ed" data-ed="${e.id}">${esc(e.x)}</textarea><div class="act" style="display:flex"><button data-act="saveed" data-id="${e.id}">SAVE</button></div>` : `<p>${esc(e.x)}</p>${open ? menu2 : ''}`}</div>`;
   }
   // the ticket header: everything about the ticket, always visible (tap it to fold it down to one line)
@@ -262,7 +262,7 @@
       : '<div class="b sc"><small>A.I.</small>Hey! I\'m here for ' + esc(t.n) + '. Tell me what\'s going on and I\'ll help.</div>';
     box.innerHTML = hello + chat.map((m, i) => m.r === 'u'
       ? '<div class="b me"><small>YOU</small>' + aiText(m.x) + '</div>'
-      : '<div class="b sc' + (m.err ? ' er' : '') + '" data-mi="' + i + '"><small>A.I.</small><span class="tx">' + (aiAnim && aiAnim.i === i ? aiText(m.x.slice(0, aiAnim.n)) + '<span class="cur"></span>' : aiText(m.x)) + '</span>' + (aiAnim && aiAnim.i === i ? '' : (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : d.k === 'check' ? 'Put a checklist on the timeline' : d.k === 'nb' ? 'Saved to your Notebook' : d.k === 'tick' ? 'Ticked' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : (d.k === 'final' ? ' <button data-act="aicopy" data-i="' + i + '" data-j="' + j + '">COPY</button>' : '') + ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x || (m.did && m.did.length) ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>')) + '</div>').join('') +
+      : '<div class="b sc' + (m.err ? ' er' : '') + '" data-mi="' + i + '"><small>A.I.</small><span class="tx">' + (aiAnim && aiAnim.i === i ? aiText(m.x.slice(0, aiAnim.n)) + '<span class="cur"></span>' : aiText(m.x)) + '</span>' + (aiAnim && aiAnim.i === i ? '' : (m.did || []).map((d, j) => '<div class="did' + (d.undone ? ' un' : '') + '">' + (d.undone ? 'Undone: ' : '✓ ') + (d.k === 'note' ? 'Added to the timeline' : d.k === 'step' ? 'Stamped step' : d.k === 'check' ? 'Put a checklist on the timeline' : d.k === 'nb' ? 'Saved to your Library' : d.k === 'tick' ? 'Ticked' : 'Saved as the final note') + ': <b>' + esc(d.x) + '</b>' + (d.undone ? '' : (d.k === 'final' ? ' <button data-act="aicopy" data-i="' + i + '" data-j="' + j + '">COPY</button>' : '') + ' <button data-act="aiundo" data-i="' + i + '" data-j="' + j + '">UNDO</button>') + '</div>').join('') + (m.err || !m.x || (m.did && m.did.length) ? '' : '<div class="acts"><button data-act="aicopy" data-i="' + i + '">COPY</button></div>')) + '</div>').join('') +
       (aiBusy ? '<div class="b sc"><small>A.I.</small><span class="dots"><i></i><i></i><i></i></span></div>' : '');
     box.scrollTop = box.scrollHeight;
   }
@@ -519,7 +519,7 @@
   }
 
 
-  // ---------- NOTEBOOK: your own folders and entries, kept for good (commands, IPs, steps, photos) ----------
+  // ---------- LIBRARY: your own folders and entries, kept for good (commands, IPs, steps, photos) ----------
   const saveNb = () => DB.put('meta', { k: 'nb', v: nb });
   const nbFolder = (id) => nb.folders.find((f) => f.id === id);
   const nbFName = (id) => { const f = nbFolder(id); return f ? f.name : ''; };
@@ -556,7 +556,7 @@
     const row = (a, b) => `<div class="bkrow"><span>${a}</span><b>${b}</b></div>`, withSz = bkMB(bytes * 1.37 + 40000), noSz = bkMB(40000 + JSON.stringify(tk).length + JSON.stringify(nb).length);
     const d0 = bkDays(), cl0 = d0 !== null && d0 < 3 ? '' : d0 !== null && d0 >= 14 ? ' old' : ' late';
     sheet(`<h3>Back up everything</h3><div class="bkb${cl0}"><i></i><span>${bkMsg()}</span></div><div class="sub">One file with all of this. Save it to Drive, email it to yourself, or keep it on the phone.</div>
-      ${row('Tickets, steps and times', '✓ ' + tk.length)}${row('Typed and voice notes', '✓ ' + notes)}${row('Photos and drawings', '✓ ' + photos)}${row('Scan lists and part names', '✓ ' + sl.length + ' · ' + items)}${row('Notebook and folders', '✓ ' + nb.entries.length)}${row('Checklists and settings', '✓')}
+      ${row('Tickets, steps and times', '✓ ' + tk.length)}${row('Typed and voice notes', '✓ ' + notes)}${row('Photos and drawings', '✓ ' + photos)}${row('Scan lists and part names', '✓ ' + sl.length + ' · ' + items)}${row('Library and folders', '✓ ' + nb.entries.length)}${row('Checklists and settings', '✓')}
       <div class="sub" style="margin:8px 0 0">Your A.I. key is never saved in the file.</div>
       <div class="bktog"><button type="button" class="${bkPh ? 'on' : ''}" data-act="bkwith">WITH PHOTOS · ${withSz}</button><button type="button" class="${bkPh ? '' : 'on'}" data-act="bkwithout">NO PHOTOS · ${noSz}</button></div>
       <button class="btn fill" data-act="bksave">SAVE BACKUP FILE</button><div style="height:8px"></div><button class="btn g" data-act="bkrestore">RESTORE FROM A FILE</button>
@@ -574,7 +574,7 @@
     }
     for (const id of need) { const rec = await DB.get('photos', id); const d = rec && await bkRead(rec.blob); if (d) out.photos.push({ id, d }); }
     const nbo = { app: 'scout-notebook', v: 2, exported: out.exported, folders: nb.folders.map((f) => ({ id: f.id, name: f.name })), entries: [] };
-    for (const e of nb.entries) { const o = { id: e.id, t: e.t, x: e.x, fid: e.fid || '', ty: nbType(e), at: e.at, from: e.from || '' }; if (bkPh && e.ph) { const rec = await DB.get('photos', e.ph); const d = rec && await bkRead(rec.blob); if (d) o.photo = d; } nbo.entries.push(o); }
+    for (const e of nb.entries) { const o = nbNormOne(e); if (bkPh && e.ph) { const rec = await DB.get('photos', e.ph); const d = rec && await bkRead(rec.blob); if (d) o.photo = d; } nbo.entries.push(o); }
     out.nb = nbo;
     const f = new File([JSON.stringify(out)], 'scout-backup-' + new Date().toISOString().slice(0, 10) + '.json', { type: 'application/json' });
     let done = false;
@@ -598,7 +598,7 @@
     Object.keys(bp).forEach((k) => { if (['scanLists', 'pn', 'lists', 'onboarded', 'email'].includes(k)) return; if (prefs[k] === undefined) prefs[k] = bp[k]; });
     if (!prefs.email && bp.email) prefs.email = bp.email; prefs.onboarded = prefs.onboarded || !!bp.onboarded;
     await saveMeta();
-    if (j.nb && Array.isArray(j.nb.entries)) await nbImport(new File([JSON.stringify(j.nb)], 'nb.json', { type: 'application/json' }));
+    if (j.nb && Array.isArray(j.nb.entries)) { const pp = SKSYNC.parse(j.nb); if (pp && !pp.error) await nbMerge(pp); }
     await load(); render(); toast('Restored: ' + nt + (nt === 1 ? ' ticket' : ' tickets') + ', ' + ne + (ne === 1 ? ' item' : ' items') + ' added.');
   }
   function scanCard() { // the SCAN LIST card on the home screen: tap it for lists and scanning (no ticket needed)
@@ -606,10 +606,10 @@
     const line = n ? ls.slice(0, 2).map((l) => '<span>' + esc(l.name) + ' · ' + l.items.reduce((a, i) => a + i.q, 0) + ' scans</span>').join('') : '<span class="none">Scan parts and gear with counts. No ticket needed. Tap to open.</span>';
     return `<button type="button" class="hud nbk sck" data-act="plists"><div class="h"><div class="ic">${IC.box}</div><b>SCAN LIST</b><em>${String(n).padStart(2, '0')} ${n === 1 ? 'LIST' : 'LISTS'}</em></div><div class="recent">${line}</div></button>`;
   }
-  function nbCard() { // the permanent NOTEBOOK card at the top of the ticket list
+  function nbCard() { // the permanent LIBRARY card at the top of the ticket list
     const n = nb.entries.length, bump = nbShown !== null && nbShown !== n; nbShown = n; const bumpT = bump ? ' bump' : '';
     const fo = nb.folders.length, rec = nb.entries.slice().sort((a, b) => b.at - a.at).slice(0, 2);
-    return `<button type="button" class="hud nbk" data-act="nbfull"><div class="h"><div class="ic">${IC.book}</div><b>NOTEBOOK</b><em class="${bumpT.trim()}">${String(n).padStart(2, '0')} ${n === 1 ? 'FILE' : 'FILES'}</em></div>` +
+    return `<button type="button" class="hud nbk" data-act="nbfull"><div class="h"><div class="ic">${IC.book}</div><b>LIBRARY</b><em class="${bumpT.trim()}">${String(n).padStart(2, '0')} ${n === 1 ? 'FILE' : 'FILES'}</em></div>` +
       (n ? `<div class="recent">${rec.map((e) => '<span>' + esc(e.t || 'Untitled') + '</span>').join('')}</div><div class="meta2"><span><b>${fo}</b> ${fo === 1 ? 'FOLDER' : 'FOLDERS'}</span>${(prefs.scanLists || []).length ? '<span>·</span><span><b>' + prefs.scanLists.length + '</b> ' + (prefs.scanLists.length === 1 ? 'SCAN LIST' : 'SCAN LISTS') + '</span>' : ''}<span>·</span><span>TAP TO OPEN</span></div>` : `<div class="recent"><span class="none">${fo ? fo + (fo === 1 ? ' folder' : ' folders') + ', no files yet.' : 'Fixes, commands, IPs, photos and SCAN LISTS for counting parts.'} Tap to open.</span></div>`) + '</button>';
   }
   function nbShow(full) {
@@ -620,9 +620,9 @@
   function nbMatches() { const q = nbQ.trim().toLowerCase(); return nb.entries.filter((e) => (!nbF || (e.fid || '') === nbF) && (!q || ((e.t || '') + ' ' + nbFName(e.fid) + ' ' + (e.x || '')).toLowerCase().includes(q))).sort((a, b) => b.at - a.at); }
   function nbCardHTML(e, showFolder) {
     const ins = canIns(), fn = nbFName(e.fid), body = e.x ? (isCode(e.x) ? `<div class="code">${esc(e.x.split('\n').slice(0, 5).join('\n'))}</div>` : `<p>${esc(e.x)}</p>`) : '';
-    return `<div class="hud nbc" data-act="nbentry" data-id="${e.id}"><div class="nt">${badge(e)}${esc(e.t || 'Untitled')}</div>${showFolder && fn ? `<span class="tag">${esc(fn.toUpperCase())}</span>` : ''}${body}${e.ph && urls.get(e.ph) ? `<img class="thumb" src="${urls.get(e.ph)}" alt="">` : ''}<div class="row"><button data-act="nbcopy" data-id="${e.id}">COPY</button>${ins ? `<button class="ins" data-act="nbins" data-id="${e.id}">INSERT INTO TICKET</button>` : ''}</div></div>`;
+    return `<div class="hud nbc" data-act="nbentry" data-id="${e.id}"><div class="nt">${badge(e)}${esc(e.t || 'Untitled')}${e.oc ? '<span class="oc">OLDER COPY</span>' : ''}</div>${showFolder && fn ? `<span class="tag">${esc(fn.toUpperCase())}</span>` : ''}${body}${e.ph && urls.get(e.ph) ? `<img class="thumb" src="${urls.get(e.ph)}" alt="">` : ''}<div class="row"><button data-act="nbcopy" data-id="${e.id}">COPY</button>${ins ? `<button class="ins" data-act="nbins" data-id="${e.id}">INSERT INTO TICKET</button>` : ''}</div></div>`;
   }
-  const NBT = ['FIX', 'MSG', 'HOW', 'URL'], NBTC = { FIX: '#2de6d2', MSG: '#ffcf6a', HOW: '#9fb0bf', URL: '#7db8ff' };
+  const NBT = ['FIX', 'MSG', 'HOW', 'URL', 'NOTE'], NBTC = { FIX: '#2de6d2', MSG: '#ffcf6a', HOW: '#9fb0bf', URL: '#7db8ff', NOTE: '#dfe7ef' };
   const nbType = (e) => (NBT.includes(e.ty) ? e.ty : (/^https?:\/\//i.test((e.x || '').trim()) ? 'URL' : 'FIX'));
   const badge = (e) => `<span class="bdg" style="--b:${NBTC[nbType(e)]}">.${nbType(e)}</span>`;
   const FOLD = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>';
@@ -650,10 +650,10 @@
     const o = $('#nbo'); if (!o || !nbOpen) return; o.hidden = false;
     const f = nbF ? nbFolder(nbF) : null; if (nbF && !f) nbF = '';
     const e = nbView === 'entry' ? nb.entries.find((x) => x.id === nbSel) : null, back = e ? 'nbback' : (f ? 'nbup' : '');
-    const hd = `<div class="nbh">${back ? `<button class="ib" data-act="${back}" aria-label="Back">${IC.back}</button>` : `<div class="aiav">${IC.book}</div>`}<div class="wm" style="font-size:16px;letter-spacing:.2em">NOTEBOOK${f && !e ? `<small style="display:block;font-size:9px;letter-spacing:.16em;color:#ffcf6a">/ ${esc(f.name.toUpperCase())}</small>` : ''}</div><button class="ib" style="margin-left:auto" data-act="nbmenu" aria-label="Backup">${IC.more}</button><button class="ib" data-act="nbclose" aria-label="Close">${IC.x}</button></div>`;
+    const hd = `<div class="nbh">${back ? `<button class="ib" data-act="${back}" aria-label="Back">${IC.back}</button>` : `<div class="aiav">${IC.book}</div>`}<div class="wm" style="font-size:16px;letter-spacing:.2em">LIBRARY${f && !e ? `<small style="display:block;font-size:9px;letter-spacing:.16em;color:#ffcf6a">/ ${esc(f.name.toUpperCase())}</small>` : ''}</div><button class="synb ${syDot()}" style="margin-left:auto" data-act="nbmenu" aria-label="Sync your Library">⇅ SYNC<i></i></button><button class="ib" data-act="nbclose" aria-label="Close">${IC.x}</button></div>`;
     let body;
     if (e) { const ins = canIns(), fn = nbFName(e.fid);
-      body = `<div class="nbscroll"><div class="hud nbc dtl"><div class="nt" style="font-size:20px">${badge(e)}${esc(e.t || 'Untitled')}</div>${fn ? `<span class="tag">${esc(fn.toUpperCase())}</span>` : ''}${e.x ? (isCode(e.x) ? `<div class="code big">${esc(e.x)}</div>` : `<p class="full">${esc(e.x)}</p>`) : ''}${e.ph && urls.get(e.ph) ? `<img class="thumb big" src="${urls.get(e.ph)}" alt="">` : ''}<div class="src">${e.from ? 'SAVED FROM ' + esc(e.from) + ' · ' : ''}${new Date(e.at).toLocaleDateString([], { month: 'short', day: 'numeric' }).toUpperCase()}</div></div>
+      body = `<div class="nbscroll"><div class="hud nbc dtl"><div class="nt" style="font-size:20px">${badge(e)}${esc(e.t || 'Untitled')}${e.oc ? '<span class="oc">OLDER COPY</span>' : ''}</div>${fn ? `<span class="tag">${esc(fn.toUpperCase())}</span>` : ''}${e.x ? (isCode(e.x) ? `<div class="code big">${esc(e.x)}</div>` : `<p class="full">${esc(e.x)}</p>`) : ''}${e.l ? `<p class="full">${esc(e.l)}</p>` : ''}${e.c ? `<div class="src">CLOSE CODE · ${esc(e.c)}</div>` : ''}${e.ph && urls.get(e.ph) ? `<img class="thumb big" src="${urls.get(e.ph)}" alt="">` : ''}<div class="src">${e.from ? 'SAVED FROM ' + esc(e.from) + ' · ' : ''}${new Date(e.at).toLocaleDateString([], { month: 'short', day: 'numeric' }).toUpperCase()}</div></div>
         <div class="nbb"><button class="btn fill" data-act="nbcopy" data-id="${e.id}">COPY</button>${ins ? `<button class="btn" data-act="nbins" data-id="${e.id}">INSERT INTO TICKET NOTE</button>` : ''}<div style="display:flex;gap:8px"><button class="btn g" style="flex:1;height:44px;font-size:12px" data-act="nbedit" data-id="${e.id}">EDIT</button><button class="btn dg" style="flex:1;height:44px;font-size:12px" data-act="nbdel" data-id="${e.id}">DELETE</button></div></div></div>`;
     } else body = `<div class="srch">${IC.search}<input id="nbq" type="search" placeholder="${f ? 'search in ' + esc(f.name.toLowerCase()) + '…' : 'search all files…'}" value="${esc(nbQ)}" autocomplete="off" enterkeyhint="search"></div><div class="nbscroll" id="nblist">${nbListInner()}</div><button class="newb" data-act="nbnew">+ FILE</button>`;
     o.innerHTML = `<div class="nbs" data-act="nbclose"></div><div class="nbp${nbFull ? ' full' : ''}">${bgLayer(3)}<div class="grab"></div>${hd}${body}</div>`;
@@ -674,14 +674,14 @@
     if (!t && !x && !nbEdit.ph) { toast('Add a title or a note first.'); return; }
     let ph = nbEdit.ph; if (nbEdit.copyPh) { const rec = await DB.get('photos', nbEdit.copyPh); if (rec) { ph = rid(); await DB.put('photos', { id: ph, blob: rec.blob }); } }
     const title = t || x.split('\n')[0].slice(0, 40) || 'Photo', fid = nbFolder(nbEdit.fid) ? nbEdit.fid : '', ty = NBT.includes(nbEdit.ty) ? nbEdit.ty : 'FIX';
-    if (nbEdit.id) { const e = nb.entries.find((y) => y.id === nbEdit.id); if (e) { e.t = title; e.x = x; e.fid = fid; e.ty = ty; e.ph = ph || e.ph; } }
-    else nb.entries.push({ id: rid(), t: title, x, fid, ty, ph: ph || null, at: Date.now(), from: nbEdit.from || '' });
-    await saveNb(); nbEdit = null; closeSheet(); await nbUrls(); if (nbOpen) nbRender(); render(); toast('Saved to your Notebook.');
+    if (nbEdit.id) { const e = nb.entries.find((y) => y.id === nbEdit.id); if (e) { e.t = title; e.x = x; e.fid = fid; e.ty = ty; e.ph = ph || e.ph; e.upd = Date.now(); e.oc = false; } }
+    else nb.entries.push({ id: rid(), t: title, x, fid, ty, ph: ph || null, at: Date.now(), upd: Date.now(), from: nbEdit.from || '' });
+    await saveNb(); nbEdit = null; closeSheet(); await nbUrls(); if (nbOpen) nbRender(); render(); toast('Saved to your Library.');
   }
   const NBBL = /\{([a-zA-Z][a-zA-Z0-9 _-]{0,24})\}/g;
   let nbLast = {};
   const nbBlanks = (e) => [...new Set([...String(e.x || '').matchAll(NBBL)].map((m) => m[1]))];
-  const nbFilled = (e, vals) => String(e.x || e.t || '').replace(NBBL, (m, n) => (vals[n] != null && vals[n] !== '' ? vals[n] : m));
+  const nbFilled = (e, vals) => String(nbType(e) === 'URL' && e.l ? e.l : (e.x || e.t || '')).replace(NBBL, (m, n) => (vals[n] != null && vals[n] !== '' ? vals[n] : m));
   function nbAsk(e, mode) { // a file with {blanks}: ask for the values first, then copy or insert (same as the Library)
     const bl = nbBlanks(e); sheet(`<h3>Fill in the blanks</h3><div class="sub">${esc(e.t || '')}</div>${bl.map((n, i) => `<label class="lab" for="nbb${i}">${esc(n.toUpperCase())}</label><input class="txt nbbi" id="nbb${i}" data-bl="${esc(n)}" type="text" value="${esc(nbLast[n] || '')}" autocomplete="off"${i === 0 ? ' data-first' : ''}>`).join('')}<div style="height:12px"></div><button class="btn fill" data-act="nbaskgo" data-id="${e.id}" data-mode="${mode}">${mode === 'ins' ? 'INSERT INTO TICKET' : 'COPY'}</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CANCEL</button>`);
     setTimeout(() => { const f = $('.nbbi[data-first]'); if (f) f.focus(); }, 80);
@@ -695,7 +695,7 @@
     if (e.ph) { const rec = await DB.get('photos', e.ph); if (rec) { const nid = rid(); await DB.put('photos', { id: nid, blob: rec.blob }); urls.set(nid, URL.createObjectURL(rec.blob)); t.entries.push({ id: rid(), t: Date.now(), k: 'photo', x: '', ph: nid, cap: e.t || '' }); await saveT(t); render(); scrollEnd(); } }
     nbClose(); toast('Inserted into ' + t.n + '.');
   }
-  function nbFromEntry(id) { // TO NOTEBOOK on a timeline entry
+  function nbFromEntry(id) { // TO LIBRARY on a timeline entry
     const t = byN(cur), e = t && (t.entries || []).find((x) => x.id === id); if (!e) return;
     if (e.k === 'photo') nbEditor({ t: e.cap || 'Photo', copyPh: e.ph, ph: e.ph, from: t.n });
     else if (e.k === 'check') nbEditor({ t: e.x, x: (e.items || []).map((i) => (i.d ? '[x] ' : '[ ] ') + i.x).join('\n'), from: t.n });
@@ -706,21 +706,63 @@
     const w = String(q || '').toLowerCase().split(/[^a-z0-9.]+/).filter((x) => x.length > 2 && !stop.has(x)); if (!w.length || !nb.entries.length) return [];
     return nb.entries.map((e) => { const hay = ((e.t || '') + ' ' + nbFName(e.fid) + ' ' + (e.x || '')).toLowerCase(); let sc = 0; w.forEach((k) => { if (hay.includes(k)) sc++; }); return { e, sc }; }).filter((o) => o.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 4).map((o) => ({ title: o.e.t, folder: nbFName(o.e.fid), text: String(o.e.x || '').slice(0, 500) }));
   };
-  async function nbExport() {
-    const out = { app: 'scout-notebook', v: 2, exported: new Date().toISOString(), folders: nb.folders.map((f) => ({ id: f.id, name: f.name })), entries: [] };
-    for (const e of nb.entries) { const o = { id: e.id, t: e.t, x: e.x, fid: e.fid || '', ty: nbType(e), at: e.at, from: e.from || '' }; if (e.ph) { const p = await DB.get('photos', e.ph); if (p) o.photo = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(p.blob); }); } out.entries.push(o); }
-    const f = new File([JSON.stringify(out)], 'scout-notebook-' + new Date().toISOString().slice(0, 10) + '.json', { type: 'application/json' });
-    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Scout notebook' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  // ---- LIBRARY SYNC: one file each way with Sidekick on the PC (the rules are in libsync.js). It only ADDS: nothing is ever deleted. ----
+  const SYT = { resolution: 'FIX', reply: 'MSG', howto: 'HOW', kb: 'URL', note: 'NOTE' };
+  const nbNormOne = (e) => ({ id: e.id, t: e.t || '', x: e.x || '', ty: nbType(e), fid: nbFolder(e.fid) ? e.fid : '', tags: e.tags || [], link: e.l || '', code: e.c || '', pin: !!e.pin, at: e.at || 0, upd: e.upd || e.at || 0, bh: e.bh || '', al: e.al || [], oc: !!e.oc, from: e.from || '' });
+  const nbNorm = () => ({ folders: nb.folders.map((f) => ({ id: f.id, name: f.name })), entries: nb.entries.map(nbNormOne) });
+  const syDot = () => { const d = prefs.lastSync ? (Date.now() - prefs.lastSync) / 864e5 : -1; return d < 0 ? 'none' : d < 3 ? 'ok' : d < 14 ? 'warn' : 'bad'; };
+  const syAgo = () => { if (!prefs.lastSync) return 'NEVER SYNCED'; const m = Math.round((Date.now() - prefs.lastSync) / 6e4); return m < 2 ? 'LAST SYNC: JUST NOW' : m < 60 ? 'LAST SYNC: ' + m + ' MIN AGO' : m < 1440 ? 'LAST SYNC: ' + Math.round(m / 60) + ' H AGO' : 'LAST SYNC: ' + Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? ' DAY AGO' : ' DAYS AGO'); };
+  function nbToDD(j) { // any file that carries a Library: Scout, a Library file, or a Sidekick backup
+    if (!j || typeof j !== 'object') return null;
+    if (j.app === 'scout-backup') return j.nb || null;
+    if (j.app === 'dd-library' || j.app === 'scout-notebook') return j;
+    if (j.app === 'sidekick-backup' && j.library && Array.isArray(j.library.entries)) {
+      const L = j.library, ents = L.entries.filter((e) => e && e.id && !e.starter && e.src !== 'shot'), fo = (Array.isArray(L.folders) ? L.folders : []).filter((f) => f && f.id && f.name).map((f) => ({ id: f.id, name: f.name }));
+      if (ents.some((e) => e.folder === 'inbox')) fo.unshift({ id: 'inbox', name: 'Inbox' });
+      return { app: 'dd-library', folders: fo, entries: ents.map((e) => ({ id: e.id, t: e.title, x: e.text, ty: SYT[e.type] || 'FIX', fid: e.folder || '', tags: e.tags, link: e.link, code: e.code, pin: e.pinned, at: e.created, upd: e.updated })) };
+    }
+    return null;
   }
-  async function nbImport(file) {
-    let j; try { j = JSON.parse(await file.text()); } catch (e) { toast('That file is not a Scout notebook.'); return; }
-    if (!j || j.app !== 'scout-notebook' || !Array.isArray(j.entries)) { toast('That file is not a Scout notebook.'); return; }
-    const map = {}; (j.folders || []).forEach((f) => { const m = nbMake(f && f.name); if (m && f.id) map[f.id] = m.id; });
-    (j.entries || []).forEach((o) => { const n = String(o.f || '').trim(); if (n && !o.fid) { const m = nbMake(n); if (m) map['n:' + n] = m.id; } });
-    const have = new Set(nb.entries.map((e) => e.id)); let n = 0;
-    for (const o of j.entries) { if (!o || !o.id || have.has(o.id)) continue; let ph = null; if (o.photo) { try { const blob = await (await fetch(o.photo)).blob(); ph = rid(); await DB.put('photos', { id: ph, blob }); } catch (e) { /* skip the picture */ } } nb.entries.push({ id: o.id, t: String(o.t || ''), x: String(o.x || ''), ty: NBT.includes(o.ty) ? o.ty : 'FIX', fid: map[o.fid] || map['n:' + String(o.f || '').trim()] || '', ph, at: +o.at || Date.now(), from: String(o.from || '') }); n++; }
-    await saveNb(); await nbUrls(); if (nbOpen) nbRender(); render(); toast(n ? 'Added ' + n + (n === 1 ? ' file.' : ' files.') : 'Nothing new in that file.');
+  const nbSnap = () => JSON.stringify({ folders: nb.folders, entries: nb.entries });
+  async function nbApplyRes(res) {
+    const fids = new Set(nb.folders.map((f) => f.id)); res.folders.forEach((f) => { if (!fids.has(f.id)) { nb.folders.push({ id: f.id, name: String(f.name).slice(0, 30) }); fids.add(f.id); } });
+    const by = new Map(nb.entries.map((e) => [e.id, e]));
+    for (const n of res.entries) {
+      const f = { t: n.t, x: n.x, ty: n.ty, fid: fids.has(n.fid) ? n.fid : '', tags: n.tags || [], l: n.link || '', c: n.code || '', pin: !!n.pin, upd: n.upd || Date.now(), bh: n.bh || '', al: n.al || [], oc: !!n.oc }, cur = by.get(n.id);
+      let ph = cur ? cur.ph : null; if (n.photo && !ph) { try { const blob = await (await fetch(n.photo)).blob(); ph = rid(); await DB.put('photos', { id: ph, blob }); } catch (e) { /* skip the picture */ } }
+      if (cur) Object.assign(cur, f, { ph: ph || null }); else nb.entries.push(Object.assign({ id: n.id, at: n.at || Date.now(), from: n.from || '', ph: ph || null }, f));
+    }
+  }
+  async function nbMerge(p, opts) { // check, save a safety copy, then add. opts.silent: no sheet (a restore from a backup)
+    const L = nbNorm(), res = SKSYNC.merge(L, p), r = res.report;
+    if (opts && opts.dry) return r;
+    await DB.put('meta', { k: 'libundo', v: { at: Date.now(), snap: nbSnap() } });
+    await nbApplyRes(res); prefs.lastSync = Date.now(); await saveNb(); await saveMeta(); await nbUrls(); if (nbOpen) nbRender(); render(); return r;
+  }
+  async function nbExport() { // SEND MY LIBRARY: a file for the PC. Photos stay on the phone.
+    const n = nbNorm(), file = SKSYNC.make('scout', n.folders, n.entries), f = new File([JSON.stringify(file)], 'library-phone-' + new Date().toISOString().slice(0, 10) + '.json', { type: 'application/json' });
+    let sent = false;
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Scout library' }); sent = true; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (!sent) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+    nb.entries.forEach((e) => { e.bh = SKSYNC.hashOf(nbNormOne(e), nbFName(e.fid)); }); prefs.lastSync = Date.now(); await saveNb(); await saveMeta(); render(); toast('Library file ready: ' + n.entries.length + (n.entries.length === 1 ? ' file' : ' files') + '.');
+  }
+  let nbPend = null;
+  async function nbImport(file) { // GET LIBRARY FROM A FILE: read it, show what it will add, change nothing until you tap ADD THEM
+    let j; try { j = JSON.parse(await file.text()); } catch (e) { toast('That file is not a Library file.'); return; }
+    const dd = nbToDD(j), p = dd && SKSYNC.parse(dd); if (!p || p.error) { toast('That file is not a Library file.'); return; }
+    const r = await nbMerge(p, { dry: true }), none = !(r.added || r.copies || r.updated); nbPend = { p, name: file.name };
+    const row = (a, b) => `<div class="bkrow"><span>${a}</span><b>${b}</b></div>`;
+    sheet(`<h3>${none ? 'Nothing new in that file' : 'Ready to add'}</h3><div class="sub">From “${esc(file.name)}”. Nothing has changed yet.</div>${row('New files added', '+ ' + r.added)}${row('Folders joined (same name)', r.joined)}${row('New folders', r.newFolders)}${row('Updated (edited there)', r.updated)}${row('Already here, skipped', r.skipped)}${row('Same name, different text: both kept', r.copies)}${row('Anything deleted', 0)}
+      <div class="okbar">✓ A SAFETY COPY IS SAVED FIRST · UNDO ANY TIME</div>${none ? '' : '<button class="btn fill" data-act="nbsyncgo">ADD THEM</button><div style="height:8px"></div>'}<button class="btn g" data-act="closesheet">${none ? 'CLOSE' : 'CANCEL'}</button>`);
+  }
+  async function nbSyncGo() {
+    if (!nbPend) return; const p = nbPend.p; nbPend = null; const r = await nbMerge(p);
+    sheet(`<h3>Library synced</h3><div class="okbar">✓ ADDED ${r.added} · ${r.copies} KEPT AS OLDER COPIES${r.updated ? ' · ' + r.updated + ' UPDATED' : ''}</div><div class="sub" style="margin-top:10px">Nothing was deleted. A safety copy was saved.</div><button class="btn g" data-act="nbundo">UNDO THIS SYNC</button><div style="height:8px"></div><button class="btn fill" data-act="closesheet">DONE</button>`);
+  }
+  async function nbUndo() { // puts the Library back exactly as it was before the last sync (and keeps what you have now, so it can be undone again)
+    const m = await DB.get('meta', 'libundo'); if (!m || !m.v || !m.v.snap) { toast('Nothing to undo.'); return; }
+    const was = nbSnap(), s = JSON.parse(m.v.snap); nb.folders = s.folders || []; nb.entries = s.entries || [];
+    await DB.put('meta', { k: 'libundo', v: { at: Date.now(), snap: was } }); await saveNb(); await nbUrls(); closeSheet(); if (nbOpen) nbRender(); render(); toast('Undone. Your Library is back as it was.');
   }
   function nbMic() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, x = $('#nbx'), b = $('#nbmicb');
@@ -870,8 +912,14 @@
       case 'nbcopy': await nbCopy(b.dataset.id); break;
       case 'nbins': await nbInsert(b.dataset.id); break;
       case 'nbaskgo': { const vals = nbVals(); closeSheet(); if (b.dataset.mode === 'ins') await nbInsert(b.dataset.id, vals); else await nbCopy(b.dataset.id, vals); break; }
-      case 'nbdel': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e && confirm('Delete "' + (e.t || 'this file') + '" from your notebook?')) { if (e.ph) await DB.del('photos', e.ph); nb.entries = nb.entries.filter((x) => x !== e); await saveNb(); nbView = 'list'; nbSel = null; nbRender(); render(); } break; }
-      case 'nbmenu': sheet(`<h3>Notebook backup</h3><div class="sub">Your notebook lives on this phone only. Export it to a file you can keep or send to yourself, and import it on a new phone.</div><button class="btn fill" data-act="nbexport">EXPORT NOTEBOOK</button><div style="height:8px"></div><button class="btn g" data-act="nbimportb">IMPORT A NOTEBOOK FILE</button><div style="height:8px"></div><button class="btn g" data-act="closesheet">CLOSE</button>`); break;
+      case 'nbdel': { const e = nb.entries.find((x) => x.id === b.dataset.id); if (e && confirm('Delete "' + (e.t || 'this file') + '" from your Library?')) { if (e.ph) await DB.del('photos', e.ph); nb.entries = nb.entries.filter((x) => x !== e); await saveNb(); nbView = 'list'; nbSel = null; nbRender(); render(); } break; }
+      case 'nbmenu': { const n = nb.entries.length, fo = nb.folders.length, u = await DB.get('meta', 'libundo'); sheet(`<h3>Sync your Library</h3><div class="sub">Move your whole Library between phone and PC. It only ADDS. It never deletes anything.</div>
+        <button class="sybig" data-act="nbexport"><i>▲</i><span><b>SEND MY LIBRARY</b><small>${n} ${n === 1 ? 'file' : 'files'} · ${fo} ${fo === 1 ? 'folder' : 'folders'} → a file you send to the PC</small></span></button>
+        <button class="sybig g" data-act="nbimportb"><i>▼</i><span><b>GET LIBRARY FROM A FILE</b><small>pick the file that came from the PC (or a Sidekick backup)</small></span></button>
+        <div class="syst ${syDot()}"><i></i>${syAgo()}</div>${u && u.v && u.v.snap ? '<button class="btn g" style="height:40px;font-size:11px;margin-top:10px" data-act="nbundo">UNDO LAST SYNC</button>' : ''}
+        <div class="sub" style="margin:10px 0 0;text-align:center">Send the file by Drive, email or Nearby Share. Then tap GET on the other side. Photos stay on the phone.</div>`); break; }
+      case 'nbsyncgo': await nbSyncGo(); break;
+      case 'nbundo': await nbUndo(); break;
       case 'nbexport': closeSheet(); await nbExport(); break;
       case 'nbimportb': { let i = $('#nbimp'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'nbimp'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; closeSheet(); if (f) await nbImport(f); }); document.body.appendChild(i); } i.click(); break; }
       case 'nbphoto': { let i = $('#nbcam'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'nbcam'; i.hidden = true; i.addEventListener('change', async () => { const f = i.files && i.files[0]; i.value = ''; if (!f || !nbEdit) return; try { const blob = await shrink(f), id = rid(); await DB.put('photos', { id, blob }); urls.set(id, URL.createObjectURL(blob)); nbEdit.ph = id; nbEdit.copyPh = null; const l = $('#nbphl'); if (l) l.textContent = 'PHOTO ADDED ✓'; } catch (err) { toast('That photo could not be saved.'); } }); document.body.appendChild(i); } i.click(); break; }
