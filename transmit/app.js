@@ -18934,7 +18934,7 @@ zoo`.split("\n");
     const password = typeof opts === "string" ? opts : opts.password;
     const snap = await snapshot();
     if (!snap.id) throw new Error("No account to back up yet.");
-    const text = JSON.stringify(snap), counts = { contacts: snap.contacts.length, msgs: snap.msgs.length };
+    const text = JSON.stringify(snap), counts = { contacts: snap.contacts.length, msgs: snap.msgs.length, pics: snap.msgs.filter((m) => m.kind === "img" && m.data).length, voice: snap.msgs.filter((m) => m.kind === "voice" && m.audio).length, files: snap.msgs.filter((m) => m.kind === "file" && m.data).length };
     if (!password) return { bytes: enc.encode(text), counts };
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(password, salt, ["encrypt"]), enc.encode(text)));
@@ -19021,9 +19021,14 @@ zoo`.split("\n");
       } else if (h.status === "unknown" && c.status === "known") add2.push({ ...h, name: c.name, status: "known", pin: h.pin || c.pin });
     }
     await bulk("contacts", add2);
-    let newM = 0;
-    for (const m of snap.msgs) if (await msgAdd(m)) newM++;
-    return { newC, newM };
+    let newM = 0, pics = 0, voice = 0, files = 0;
+    for (const m of snap.msgs) if (await msgAdd(m)) {
+      newM++;
+      if (m.kind === "img" && m.data) pics++;
+      if (m.kind === "voice" && m.audio) voice++;
+      if (m.kind === "file" && m.data) files++;
+    }
+    return { newC, newM, pics, voice, files };
   }
   function download(bytes, name) {
     const a = document.createElement("a");
@@ -20788,8 +20793,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxot1n8w" : "dev";
-  var VERSION = true ? "0.11.3" : "";
+  var BUILD = true ? "mxotvghf" : "dev";
+  var VERSION = true ? "0.11.4" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21935,7 +21940,7 @@ ${inviteLink()}`;
   setTimeout(bkTick, 8e3);
   function bkText() {
     const st = ledState(bkStat, bkFolder), c = bkStat?.counts;
-    return `<div class="bkst ${st.c}"><b>${esc(bkStat?.at ? st.t : "NOT BACKED UP YET")}</b>${bkDir ? `Folder: ${esc(bkDir.name)}${bkFolder === "lapsed" ? " (needs permission)" : ""}` : "No automatic backup folder yet"}${c ? `<br>${c.contacts} chats \xB7 ${c.msgs} messages` : ""}${bkStat?.err ? `<br><span class="bad">Problem: ${esc(bkStat.err)}</span>` : ""}</div>`;
+    return `<div class="bkst ${st.c}"><b>${esc(bkStat?.at ? st.t : "NOT BACKED UP YET")}</b>${bkDir ? `Folder: ${esc(bkDir.name)}${bkFolder === "lapsed" ? " (needs permission)" : ""}` : "No automatic backup folder yet"}${c ? `<br>${c.contacts} chats \xB7 ${c.msgs} messages${c.pics !== void 0 ? ` \xB7 ${c.pics} pictures \xB7 ${c.voice} voice memos \xB7 ${c.files} files` : ""}` : ""}${bkStat?.err ? `<br><span class="bad">Problem: ${esc(bkStat.err)}</span>` : ""}</div>`;
   }
   async function bkSaveFile() {
     const { bytes, counts } = await makeBackup({ password: await metaGet("bkpw") }), name = fileName();
@@ -22759,7 +22764,7 @@ ${inviteLink()}`;
       const r = await restoreMerge(snap);
       await loadData();
       all();
-      pan(`<h3>Restored</h3><div class="bkst g"><b>NOTHING WAS DELETED</b>${r.newC} chats and ${r.newM} messages added<br>A safety copy was saved first</div><br><span class="pb g" data-act="closepan">Close</span>`);
+      pan(`<h3>Restored</h3><div class="bkst g"><b>NOTHING WAS DELETED</b>${r.newC} chats and ${r.newM} messages added<br>${r.pics} pictures \xB7 ${r.voice} voice memos \xB7 ${r.files} files<br>A safety copy was saved first</div><br><span class="pb g" data-act="closepan">Close</span>`);
     } catch (e) {
       pan(`<h3>Could not restore</h3><div class="warn">${esc(e.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
     }
