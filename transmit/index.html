@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>Transmit</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a111b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Transmit"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon48.png"><link rel="stylesheet" href="app.css"></head><body>
+<div class="app" id="app">
+ <div class="top">
+  <span class="brand">TRANSMIT</span>
+  <button type="button" class="btn pri" id="upd" data-act="updapp" hidden>Update ready: tap to refresh</button>
+  <span class="conn warn" id="conn"><i></i><span id="connt">Connecting…</span></span>
+  <button type="button" class="dnd" id="dnd" data-act="dndopen" hidden></button>
+  <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="fq" placeholder="Search chats and messages" autocomplete="off"></label>
+  <button type="button" class="btn pri" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button>
+  <button type="button" class="btn hide-n" id="set" title="Settings and backup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+ </div>
+ <div class="main">
+  <div class="list">
+   <div class="tabs"><button type="button" class="tab on" id="tabAll" data-t="all">All chats</button><button type="button" class="tab" id="tabUn" data-t="un">Unread <b id="ucount">0</b></button><button type="button" class="tab" id="tabArch" data-t="arch" hidden>Archived <b id="acount">0</b></button><button type="button" class="tab" id="tabGrp" data-t="grp">Groups</button><button type="button" class="tab mk" id="markall" data-act="markall" hidden>Mark all read</button></div>
+   <div id="req"></div>
+   <div class="rows" id="dir"></div>
+  </div>
+  <div class="chat" id="chat">
+   <div class="ch" id="chhead"></div>
+   <div class="log" id="log"></div>
+   <div class="ctxbar" id="ctxbar" hidden></div>
+   <div class="comp" id="comp">
+    <button type="button" class="cb mic" id="mic" title="Hold to talk"><span class="ic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span id="miclbl">Hold to talk</span></button>
+    <button type="button" class="cb att" id="att" title="Send a picture or file (or paste a screenshot)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-8-7.6l9-9a3.7 3.7 0 0 1 5.3 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg></span><span>Attach</span></button>
+    <button type="button" class="cb emo" id="emo" title="Emoji"><span class="ic">☺</span><span>Emoji</span></button>
+    <div class="box"><input id="inp" autocomplete="off" placeholder="Pick a chat to write" disabled></div>
+    <button type="button" class="cb send" id="go" title="Send"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></span><span>Send</span></button>
+   </div>
+  </div>
+  <aside class="info" id="info"></aside>
+ </div>
+ <div class="tabbar" id="tabbar">
+  <button type="button" data-tb="chats" class="on"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Chats<b id="tbbadge"></b></button>
+  <button type="button" data-tb="unread"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg>Unread</button>
+  <button type="button" data-tb="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New</button>
+  <button type="button" data-tb="groups"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 1.5 6 5"/></svg>Groups</button>
+  <button type="button" data-tb="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Settings</button>
+ </div>
+</div>
+<div class="pgbn" id="pgbn"></div>
+<div class="pan" id="pan"></div>
+<div class="onb" id="onb"></div>
+<input type="file" id="rfile" hidden>
+<input type="file" id="afile" hidden>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script><script src="app.js?v=mxo6f12r"></script></body></html>
