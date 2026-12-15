@@ -18138,7 +18138,10 @@ zoo`.split("\n");
       this.pk = getPublicKey(sk);
       this.npub = npubOf(this.pk);
       this.words = words;
+      metaSet("acct", this.npub).catch(() => {
+      });
     }
+    // remembered so backup files can say whose they are
     async activate(words) {
       words = words.trim().toLowerCase().replace(/\s+/g, " ");
       if (!validateWords(words)) throw new Error("Those words are not valid.");
@@ -18890,6 +18893,7 @@ zoo`.split("\n");
   var backup_exports = {};
   __export(backup_exports, {
     _makeLegacy: () => _makeLegacy,
+    acctTag: () => acctTag,
     download: () => download,
     fileName: () => fileName,
     findBackups: () => findBackups,
@@ -18911,7 +18915,9 @@ zoo`.split("\n");
   var MAGIC = [84, 88, 66, 75];
   var enc = new TextEncoder();
   var dec = new TextDecoder();
-  var DATED = /^transmit-backup-\d{4}-\d\d-\d\d\.json$/;
+  var DATED = /^transmit-backup-(?:[a-z0-9]{6,12}-)?\d{4}-\d\d-\d\d\.json$/;
+  var acctTag = (npub) => npub ? String(npub).slice(5, 13) : "";
+  var tagOfName = (n) => (n.match(/^transmit-backup-([a-z0-9]{6,12})-\d{4}-/) || [])[1] || "";
   var b642 = (u8) => {
     let s = "";
     for (let i4 = 0; i4 < u8.length; i4 += 32768) s += String.fromCharCode(...u8.subarray(i4, i4 + 32768));
@@ -18927,7 +18933,8 @@ zoo`.split("\n");
   var integrity = (contacts, msgs) => sha(JSON.stringify([contacts, msgs]));
   async function snapshot() {
     const [id, settings, lastSync, contacts, msgs, profile, tomb, guideMade] = await Promise.all([metaGet("id"), metaGet("settings"), metaGet("lastSync"), contactsAll(), msgsAll(), metaGet("profile"), metaGet("tomb"), metaGet("guideMade")]);
-    return { app: "transmit", v: 4, at: Math.floor(Date.now() / 1e3), id, settings: settings || {}, lastSync: lastSync || 0, profile: profile || null, tomb: tomb || {}, guideMade: !!guideMade, contacts, msgs, check: await integrity(contacts, msgs) };
+    const acct = await metaGet("acct") || null;
+    return { app: "transmit", v: 4, acct, at: Math.floor(Date.now() / 1e3), id, settings: settings || {}, lastSync: lastSync || 0, profile: profile || null, tomb: tomb || {}, guideMade: !!guideMade, contacts, msgs, check: await integrity(contacts, msgs) };
   }
   function peek(bytes) {
     bytes = new Uint8Array(bytes);
@@ -19056,16 +19063,27 @@ zoo`.split("\n");
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
   }
-  var fileName = (d = /* @__PURE__ */ new Date()) => `transmit-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+  var fileName = (d = /* @__PURE__ */ new Date(), tag = "") => `transmit-backup-${tag ? tag + "-" : ""}${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+  async function ownedBy(dir, n, tag, myId) {
+    const t = tagOfName(n);
+    if (t) return t === tag;
+    try {
+      const f = await (await dir.getFileHandle(n)).getFile();
+      if (peek(new Uint8Array(await f.slice(0, 400).arrayBuffer())) !== "plain") return false;
+      return JSON.stringify(JSON.parse(await f.text()).id) === JSON.stringify(myId);
+    } catch (e) {
+      return false;
+    }
+  }
   async function writeToFolder(dir, password, keep = KEEP) {
     const { bytes, counts } = await makeBackup({ password });
-    const name = fileName(), fh = await dir.getFileHandle(name, { create: true });
+    const tag = acctTag(await metaGet("acct")), name = fileName(/* @__PURE__ */ new Date(), tag), fh = await dir.getFileHandle(name, { create: true });
     const w = await fh.createWritable();
     await w.write(bytes);
     await w.close();
-    const names = [];
-    for await (const [n] of dir.entries()) if (DATED.test(n)) names.push(n);
-    names.sort().reverse();
+    const names = [], myId = await metaGet("id"), dateOf = (n) => (n.match(/(\d{4}-\d\d-\d\d)\.json$/) || [])[1] || "";
+    for await (const [n] of dir.entries()) if (DATED.test(n) && await ownedBy(dir, n, tag, myId)) names.push(n);
+    names.sort((x, y) => dateOf(y).localeCompare(dateOf(x)) || (y < x ? -1 : 1));
     for (const n of names.slice(keep)) {
       try {
         await dir.removeEntry(n);
@@ -19118,7 +19136,7 @@ zoo`.split("\n");
         if (f.size < 200 || f.size > 4e8) continue;
         const kind = peek(new Uint8Array(await f.slice(0, 400).arrayBuffer()));
         if (!kind || kind === "unsupported") continue;
-        out.push({ name, file: f, kind, at: f.lastModified, size: f.size });
+        out.push({ name, file: f, kind, at: f.lastModified, size: f.size, acct: tagOfName(name) });
       } catch (e) {
       }
     }
@@ -20810,8 +20828,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxovch1g" : "dev";
-  var VERSION = true ? "0.12.0" : "";
+  var BUILD = true ? "mxp260p0" : "dev";
+  var VERSION = true ? "0.12.1" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21960,7 +21978,7 @@ ${inviteLink()}`;
     return `<div class="bkst ${st.c}"><b>${esc(bkStat?.at ? st.t : "NOT BACKED UP YET")}</b>${bkDir ? `Folder: ${esc(bkDir.name)}${bkFolder === "lapsed" ? " (needs permission)" : ""}` : "No automatic backup folder yet"}${c ? `<br>${c.contacts} chats \xB7 ${c.msgs} messages${c.pics !== void 0 ? ` \xB7 ${c.pics} pictures \xB7 ${c.voice} voice memos \xB7 ${c.files} files` : ""}` : ""}${bkStat?.err ? `<br><span class="bad">Problem: ${esc(bkStat.err)}</span>` : ""}</div>`;
   }
   async function bkSaveFile() {
-    const { bytes, counts } = await makeBackup({ password: await metaGet("bkpw") }), name = fileName();
+    const { bytes, counts } = await makeBackup({ password: await metaGet("bkpw") }), name = fileName(/* @__PURE__ */ new Date(), acctTag(eng.npub));
     download(bytes, name);
     bkStat = { ...bkStat || {}, at: now3(), name, counts, err: void 0, manual: true };
     await metaSet("bkstat", bkStat);
@@ -21990,7 +22008,7 @@ ${inviteLink()}`;
     const el = $("#onb");
     el.classList.add("on");
     if (step === "welcome") el.innerHTML = `<div class="box2"><h2>TRANSMIT</h2><p>Private messaging with no accounts and no server of ours. Everything you do is saved on this device.</p><span class="pb" data-act="onbnew">New</span><span class="pb g" data-act="onbrbk">Restore</span></div>`;
-    if (step === "rbk") el.innerHTML = `<div class="box2"><h2>RESTORE</h2><p>${window.showDirectoryPicker ? "Click the folder where your backups are saved. Transmit finds the newest backup by itself and brings everything back." : "Pick your backup file below."}</p>${window.showDirectoryPicker ? '<span class="pb on" data-act="pickfolder">Choose my backup folder</span><div id="found"></div>' : ""}<details style="margin-top:12px" ${window.showDirectoryPicker ? "" : "open"}><summary style="color:var(--mu);cursor:pointer;font-size:13px">Or pick a single backup file</summary><div id="drop" class="drop">Drop the backup file here</div><input type="file" id="bkf" style="color:var(--tx);margin:8px 0"></details><div id="rsec" style="display:none"><div class="msgline" id="rsecl" style="color:var(--al)"></div><input type="password" id="rw" placeholder="PIN" style="width:100%;background:var(--bg);border:1px solid var(--bd2);color:var(--tx);border-radius:10px;padding:9px 12px;margin-top:4px"><br><span class="pb on" data-act="onbrbkgo">Restore</span></div><div class="msgline bad" id="rerr"></div><span class="pb g" data-act="onbback">Back</span></div>`;
+    if (step === "rbk") el.innerHTML = `<div class="box2"><h2>RESTORE</h2><p>${window.showDirectoryPicker ? "Click the folder where your backups are saved. Transmit finds the newest backup by itself and brings everything back." : "Pick your backup file below."}</p>${window.showDirectoryPicker ? '<span class="pb on" data-act="pickfolder">Choose my backup folder</span><div id="found"></div>' : ""}<div id="rprev"></div><details style="margin-top:12px" ${window.showDirectoryPicker ? "" : "open"}><summary style="color:var(--mu);cursor:pointer;font-size:13px">Or pick a single backup file</summary><div id="drop" class="drop">Drop the backup file here</div><input type="file" id="bkf" style="color:var(--tx);margin:8px 0"></details><div id="rsec" style="display:none"><div class="msgline" id="rsecl" style="color:var(--al)"></div><input type="password" id="rw" placeholder="PIN" style="width:100%;background:var(--bg);border:1px solid var(--bd2);color:var(--tx);border-radius:10px;padding:9px 12px;margin-top:4px"><br><span class="pb on" data-act="onbrbkgo">Restore</span></div><div class="msgline bad" id="rerr"></div><span class="pb g" data-act="onbback">Back</span></div>`;
   }
   async function activated() {
     $("#onb").classList.remove("on");
@@ -22028,6 +22046,23 @@ ${inviteLink()}`;
       err.textContent = e.message;
     }
   }
+  async function previewRestore(bytes, secret) {
+    const err = $("#rerr"), box = $("#rprev");
+    if (!box) return;
+    try {
+      const snap = await readBackup(bytes, secret);
+      onb.bytes = bytes;
+      onb.secret = secret;
+      const cnt = (k, f) => snap.msgs.filter((m) => m.kind === k && m[f]).length, when = new Date((snap.at || 0) * 1e3).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+      const name = snap.profile && snap.profile.name || "no name saved", addr = snap.acct ? snap.acct.slice(0, 16) + "\u2026" : onb.pick && onb.pick.acct ? "npub1" + onb.pick.acct + "\u2026" : "not recorded (older file)";
+      err.textContent = "";
+      err.style.color = "";
+      box.innerHTML = `<div class="bkst g" style="margin-top:12px"><b>THIS BACKUP IS FOR: ${esc(name.toUpperCase())}</b>Address ${esc(addr)}<br>Saved ${esc(when)}<br>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${cnt("img", "data")} pictures \xB7 ${cnt("voice", "audio")} voice memos \xB7 ${cnt("file", "data")} files${snap.check ? "<br>Checksum verified" : ""}</div><p class="warn" style="color:var(--tx)">After restoring, this device becomes that account.</p><span class="pb on" data-act="rgo">Restore this</span><span class="pb g" data-act="rcancel">Choose a different one</span>`;
+    } catch (e) {
+      err.style.color = "";
+      err.textContent = e.message;
+    }
+  }
   async function handleRestoreFile(f) {
     const err = $("#rerr");
     if (!f || !err) return;
@@ -22044,7 +22079,7 @@ ${inviteLink()}`;
       err.textContent = "This backup was made by an early test version and can no longer be opened. Make a new backup from the current version.";
       return;
     }
-    if (kind === "plain") return finishRestore(bytes, "");
+    if (kind === "plain") return previewRestore(bytes, "");
     $("#rsec").style.display = "block";
     $("#rsecl").textContent = "This backup has a PIN. Type it.";
     $("#rw").type = "password";
@@ -22273,7 +22308,7 @@ ${inviteLink()}`;
     if (a === "bkcheck") return $("#cfile").click();
     if (a === "bkshare") {
       try {
-        const b = await makeBackup({ password: await metaGet("bkpw") }), name = fileName(), file = new File([b.bytes], name, { type: "application/json" });
+        const b = await makeBackup({ password: await metaGet("bkpw") }), name = fileName(/* @__PURE__ */ new Date(), acctTag(eng.npub)), file = new File([b.bytes], name, { type: "application/json" });
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title: "Transmit backup" });
           bkStat = { ...bkStat || {}, at: now3(), name, counts: b.counts, err: void 0, manual: true };
@@ -22695,7 +22730,12 @@ ${inviteLink()}`;
         return;
       }
       const when = (f) => new Date(f.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-      box.innerHTML = `<div class="bkst g" style="margin-top:12px"><b>FOUND YOUR BACKUP</b>${esc(found[0].name)}<br>${when(found[0])} \xB7 ${Math.max(1, Math.round(found[0].size / 1024))} KB${found[0].kind === "password" ? " \xB7 locked with a PIN" : ""}</div><span class="pb on" data-act="usefound" data-i="0">Restore this</span>${found.length > 1 ? `<div class="hh">Other backups in this folder</div>${found.slice(1, 6).map((f, i4) => `<span class="pb g" data-act="usefound" data-i="${i4 + 1}">${esc(when(f))}</span>`).join("")}` : ""}`;
+      const kb2 = (f) => Math.max(1, Math.round(f.size / 1024)), accts = [...new Set(found.map((f) => f.acct || ""))], tagTxt = (f) => f.acct ? "account " + f.acct.toUpperCase() : "older file";
+      if (accts.length < 2) box.innerHTML = `<div class="bkst g" style="margin-top:12px"><b>FOUND YOUR BACKUP</b>${esc(found[0].name)}<br>${when(found[0])} \xB7 ${kb2(found[0])} KB${found[0].kind === "password" ? " \xB7 locked with a PIN" : ""}</div><span class="pb on" data-act="usefound" data-i="0">Restore this</span>${found.length > 1 ? `<div class="hh">Other backups in this folder</div>${found.slice(1, 6).map((f, i4) => `<span class="pb g" data-act="usefound" data-i="${i4 + 1}">${esc(when(f))}</span>`).join("")}` : ""}`;
+      else box.innerHTML = `<div class="bkst a" style="margin-top:12px"><b>THIS FOLDER HOLDS BACKUPS FROM ${accts.length} DIFFERENT ACCOUNTS</b>Choose the account you want this device to become. You will see what is inside before anything is restored.</div>${accts.map((t2) => {
+        const f = found.find((x) => (x.acct || "") === t2);
+        return `<span class="pb ${found.indexOf(f) === 0 ? "on" : ""}" data-act="usefound" data-i="${found.indexOf(f)}">${esc(tagTxt(f))} \xB7 newest ${esc(when(f))}</span>`;
+      }).join("")}<div class="hh">All backups in this folder</div>${found.slice(0, 8).map((f, i4) => `<span class="pb g" data-act="usefound" data-i="${i4}">${esc(tagTxt(f))} \xB7 ${esc(when(f))}</span>`).join("")}`;
       return;
     }
     if (a === "usefound") {
@@ -22710,9 +22750,16 @@ ${inviteLink()}`;
         $("#rw").focus();
         return;
       }
-      return finishRestore(onb.bytes, "");
+      return previewRestore(onb.bytes, "");
     }
-    if (a === "onbrbkgo") return finishRestore(onb.bytes, $("#rw").value);
+    if (a === "onbrbkgo") return previewRestore(onb.bytes, $("#rw").value);
+    if (a === "rgo") return finishRestore(onb.bytes, onb.secret || "");
+    if (a === "rcancel") {
+      onb.bytes = null;
+      const p = $("#rprev");
+      if (p) p.innerHTML = "";
+      return;
+    }
     if (a === "bkpwset") return pan(`<h3>Lock backups with a PIN</h3><p class="warn">Choose a PIN. Restoring a backup will ask for it. A PIN is a light lock, not a vault: 6 or more digits is safer. If you forget it, those backups cannot be opened.</p><label>PIN (4 to 12 digits)</label><input type="text" id="pw1" inputmode="numeric" maxlength="12" autocomplete="off"><label>Type it again</label><input type="text" id="pw2" inputmode="numeric" maxlength="12" autocomplete="off"><div class="msgline bad" id="pwerr"></div><span class="pb on" data-act="bkpwsave">Save PIN</span><span class="pb g" data-act="bkpwcancel">Cancel</span>`);
     if (a === "bkpwcancel") return panBackup();
     if (a === "bkpwsave") {
