@@ -18014,7 +18014,8 @@ zoo`.split("\n");
     msgsAll: () => msgsAll,
     msgsDelFor: () => msgsDelFor,
     setSettings: () => setSettings,
-    unreadTotal: () => unreadTotal
+    unreadTotal: () => unreadTotal,
+    wipeAll: () => wipeAll
   });
   var dbp;
   function db() {
@@ -18040,6 +18041,7 @@ zoo`.split("\n");
       t.onerror = t.onabort = () => rej(t.error);
     });
   }
+  var wipeAll = () => Promise.all(["meta", "contacts", "msgs"].map((n) => run(n, "readwrite", (s) => s.clear())));
   var metaGet = (k) => run("meta", "readonly", (s) => s.get(k));
   var metaSet = (k, v) => run("meta", "readwrite", (s) => s.put(v, k));
   var contactsAll = () => run("contacts", "readonly", (s) => s.getAll());
@@ -18072,8 +18074,10 @@ zoo`.split("\n");
   }
   async function getSettings() {
     const s = await metaGet("settings") || {};
-    const o = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type", receipts: true, typing: true, dndUntil: 0, syncSelf: true, ...s };
-    if (!["midnight", "graphite", "paper"].includes(o.skin)) o.skin = o.skin === "daylight" ? "paper" : "midnight";
+    const o = { sweepMin: 10, sound: true, size: "m", skin: "sonar", font: "type", receipts: true, typing: true, dndUntil: 0, syncSelf: true, ...s };
+    const SKIN_IDS = ["sonar", "phosphor", "ember", "helm", "mirage", "blackout", "frost", "aurora", "circuit", "cascade", "abyss", "graphite", "paper"];
+    if (o.skin === "midnight") o.skin = "sonar";
+    if (!SKIN_IDS.includes(o.skin)) o.skin = o.skin === "daylight" ? "paper" : "sonar";
     return o;
   }
   var setSettings = (s) => metaSet("settings", s);
@@ -18891,6 +18895,7 @@ zoo`.split("\n");
     findBackups: () => findBackups,
     fingerprint: () => fingerprint,
     folderState: () => folderState,
+    integrity: () => integrity,
     ledState: () => ledState,
     makeBackup: () => makeBackup,
     peek: () => peek,
@@ -18918,9 +18923,11 @@ zoo`.split("\n");
     return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: ITER, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, usage);
   }
   var pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  var sha = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  var integrity = (contacts, msgs) => sha(JSON.stringify([contacts, msgs]));
   async function snapshot() {
-    const [id, settings, lastSync, contacts, msgs] = await Promise.all([metaGet("id"), metaGet("settings"), metaGet("lastSync"), contactsAll(), msgsAll()]);
-    return { app: "transmit", v: 3, at: Math.floor(Date.now() / 1e3), id, settings: settings || {}, lastSync: lastSync || 0, contacts, msgs };
+    const [id, settings, lastSync, contacts, msgs, profile, tomb, guideMade] = await Promise.all([metaGet("id"), metaGet("settings"), metaGet("lastSync"), contactsAll(), msgsAll(), metaGet("profile"), metaGet("tomb"), metaGet("guideMade")]);
+    return { app: "transmit", v: 4, at: Math.floor(Date.now() / 1e3), id, settings: settings || {}, lastSync: lastSync || 0, profile: profile || null, tomb: tomb || {}, guideMade: !!guideMade, contacts, msgs, check: await integrity(contacts, msgs) };
   }
   function peek(bytes) {
     bytes = new Uint8Array(bytes);
@@ -18983,6 +18990,7 @@ zoo`.split("\n");
       }
     }
     if (!snap || snap.app !== "transmit" || !snap.id) throw new Error("This file is not a complete Transmit backup.");
+    if (snap.check && await integrity(snap.contacts || [], snap.msgs || []) !== snap.check) throw new Error("The backup file is damaged or incomplete (its checksum does not match). Try an older backup.");
     return snap;
   }
   async function _makeLegacy(password) {
@@ -19006,6 +19014,9 @@ zoo`.split("\n");
     await metaSet("id", snap.id);
     if (snap.settings) await metaSet("settings", snap.settings);
     await metaSet("lastSync", snap.lastSync || snap.at);
+    if (snap.profile) await metaSet("profile", snap.profile);
+    if (snap.tomb) await metaSet("tomb", snap.tomb);
+    if (snap.guideMade) await metaSet("guideMade", true);
     await bulk("contacts", snap.contacts);
     await bulk("msgs", snap.msgs);
   }
@@ -19021,6 +19032,12 @@ zoo`.split("\n");
       } else if (h.status === "unknown" && c.status === "known") add2.push({ ...h, name: c.name, status: "known", pin: h.pin || c.pin });
     }
     await bulk("contacts", add2);
+    if (snap.tomb) {
+      const t = await metaGet("tomb") || {};
+      for (const [k, v] of Object.entries(snap.tomb)) t[k] = Math.max(t[k] || 0, v);
+      await metaSet("tomb", t);
+    }
+    if (snap.profile && !(await metaGet("profile"))?.name) await metaSet("profile", snap.profile);
     let newM = 0, pics = 0, voice = 0, files = 0;
     for (const m of snap.msgs) if (await msgAdd(m)) {
       newM++;
@@ -20793,8 +20810,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxotvghf" : "dev";
-  var VERSION = true ? "0.11.4" : "";
+  var BUILD = true ? "mxovch1g" : "dev";
+  var VERSION = true ? "0.12.0" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21832,7 +21849,7 @@ ${inviteLink()}`;
   }
   async function panBackup() {
     const hasPw = !!await metaGet("bkpw");
-    pan(`<h3>Backup &amp; restore</h3>${bkText()}<span class="pb on" data-act="bksave">Save a backup file</span><span class="pb g" data-act="bkrestore">Restore from a file</span>
+    pan(`<h3>Backup &amp; restore</h3>${bkText()}<span class="pb on" data-act="bksave">Save a backup file</span>${navigator.canShare ? '<span class="pb" data-act="bkshare">Send backup to\u2026</span>' : ""}<span class="pb g" data-act="bkrestore">Restore from a file</span><span class="pb g" data-act="bkcheck">Check a backup file</span>
   <label>Automatic backup</label><div class="bkst ${bkDir ? bkFolder === "ok" ? "g" : "a" : "a"}"><b>${bkDir ? bkFolder === "ok" ? "ON" : "NEEDS YOUR OK" : "OFF"}</b>${bkDir ? "Folder: " + esc(bkDir.name) : "Pick a folder once. Transmit then saves into it by itself and keeps the last 7 days."}</div>
   <span class="pb" data-act="bkfolder">${bkDir ? "Change folder" : "Set up automatic backup"}</span>${bkFolder === "lapsed" ? '<span class="pb on" data-act="bkreenable">Continue (the browser needs your OK)</span>' : ""}
   <label>Lock</label>${hasPw ? '<div class="bkst g"><b>BACKUP FILES ARE LOCKED WITH YOUR PIN</b>Restoring will ask for it.</div><span class="pb g" data-act="bkpwoff">Remove PIN</span>' : '<div class="bkst a"><b>BACKUP FILES ARE NOT LOCKED</b>Restore is one tap. Anyone who finds a backup file can open your account and messages, so keep the files somewhere private. A PIN adds a light lock.</div><span class="pb" data-act="bkpwset">Lock with a PIN</span>'}
@@ -22000,10 +22017,12 @@ ${inviteLink()}`;
       setSound(S.sound);
       applySize();
       applySkin();
+      myName = (await metaGet("profile") || {}).name || "";
       await activated();
       await bkLoad();
       openPendingInvite();
-      pan(`<h3>Restored</h3><div class="bkst g"><b>EVERYTHING IS BACK</b>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>Settings and look restored</div><br><span class="pb g" data-act="closepan">Close</span>`);
+      const pc = snap.msgs.filter((m) => m.kind === "img" && m.data).length, vc = snap.msgs.filter((m) => m.kind === "voice" && m.audio).length, fc = snap.msgs.filter((m) => m.kind === "file" && m.data).length;
+      pan(`<h3>Restored</h3><div class="bkst g"><b>EVERYTHING IS BACK</b>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${pc} pictures \xB7 ${vc} voice memos \xB7 ${fc} files<br>${myName ? "Your name: " + esc(myName) + "<br>" : ""}Settings and look restored</div><br><span class="pb g" data-act="closepan">Close</span>`);
     } catch (e) {
       err.style.color = "";
       err.textContent = e.message;
@@ -22251,6 +22270,46 @@ ${inviteLink()}`;
     if (a === "qreply") return quickReply(t.dataset.pk);
     if (a === "addtab") return panAdd(t.dataset.v);
     if (a === "gcreate") return createGroup();
+    if (a === "bkcheck") return $("#cfile").click();
+    if (a === "bkshare") {
+      try {
+        const b = await makeBackup({ password: await metaGet("bkpw") }), name = fileName(), file = new File([b.bytes], name, { type: "application/json" });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "Transmit backup" });
+          bkStat = { ...bkStat || {}, at: now3(), name, counts: b.counts, err: void 0, manual: true };
+          await metaSet("bkstat", bkStat);
+          bkLed();
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") bkStat = { ...bkStat || {}, err: err.message };
+      }
+      return panBackup();
+    }
+    if (a === "rmerge" && pendingSnap) {
+      const s2 = pendingSnap;
+      pendingSnap = null;
+      try {
+        await safetyCopy();
+        return restoreResult(await restoreMerge(s2));
+      } catch (err) {
+        return pan(`<h3>Could not restore</h3><div class="warn">${esc(err.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
+      }
+    }
+    if (a === "rswitch" && pendingSnap) {
+      const s2 = pendingSnap;
+      pendingSnap = null;
+      try {
+        await safetyCopy();
+        const keep = { bkdir: await metaGet("bkdir"), bkpw: await metaGet("bkpw") };
+        await eng.stop();
+        await wipeAll();
+        await restoreFresh(s2);
+        for (const [k, v] of Object.entries(keep)) if (v) await metaSet(k, v);
+        return location.reload();
+      } catch (err) {
+        return pan(`<h3>Could not switch</h3><div class="warn">${esc(err.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
+      }
+    }
     if (a === "invname") {
       const v = $("#myname").value.trim();
       if (!v) {
@@ -22750,21 +22809,46 @@ ${inviteLink()}`;
       attach(f);
     }
   });
+  var pendingSnap = null;
+  $("#cfile").addEventListener("change", async () => {
+    const f = $("#cfile").files[0];
+    $("#cfile").value = "";
+    if (!f) return;
+    try {
+      const snap = await readBackup(await f.arrayBuffer(), await metaGet("bkpw")), same = await sameAccount(snap);
+      const c = (k, fld) => snap.msgs.filter((m) => m.kind === k && m[fld]).length, when = new Date((snap.at || 0) * 1e3).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+      pan(`<h3>This backup is good</h3><div class="bkst g"><b>${snap.check ? "CHECKSUM VERIFIED" : "OPENS FINE (older file, no checksum)"}</b>Saved ${esc(when)}<br>Account: ${esc(snap.profile && snap.profile.name || "no name saved")} ${same ? "(this device)" : "(a different account)"}<br>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${c("img", "data")} pictures \xB7 ${c("voice", "audio")} voice memos \xB7 ${c("file", "data")} files</div><p class="warn">Nothing was changed. To use it, press Restore from a file.</p><span class="pb g" data-act="closepan">Close</span>`);
+    } catch (e) {
+      pan(`<h3>This backup has a problem</h3><div class="bkst r"><b>CANNOT USE IT</b>${esc(e.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
+    }
+  });
+  var sameAccount = async (snap) => JSON.stringify(snap.id) === JSON.stringify(await metaGet("id"));
+  async function safetyCopy() {
+    if (bkDir) await bkRun();
+    else {
+      const b = await makeBackup({ password: await metaGet("bkpw") });
+      download(b.bytes, "transmit-before-restore.json");
+    }
+  }
+  async function restoreResult(r) {
+    await loadData();
+    all();
+    pan(`<h3>Restored</h3><div class="bkst g"><b>NOTHING WAS DELETED</b>${r.newC} chats and ${r.newM} messages added<br>${r.pics} pictures \xB7 ${r.voice} voice memos \xB7 ${r.files} files<br>A safety copy was saved first</div><br><span class="pb g" data-act="closepan">Close</span>`);
+  }
   $("#rfile").addEventListener("change", async () => {
     const f = $("#rfile").files[0];
     $("#rfile").value = "";
     if (!f) return;
     try {
       const snap = await readBackup(await f.arrayBuffer(), await metaGet("bkpw"));
-      if (bkDir) await bkRun();
-      else {
-        const b = await makeBackup({ password: await metaGet("bkpw") });
-        download(b.bytes, "transmit-before-restore.json");
+      const pc = snap.msgs.filter((m) => m.kind === "img" && m.data).length, vc = snap.msgs.filter((m) => m.kind === "voice" && m.audio).length;
+      if (await sameAccount(snap)) {
+        await safetyCopy();
+        return restoreResult(await restoreMerge(snap));
       }
-      const r = await restoreMerge(snap);
-      await loadData();
-      all();
-      pan(`<h3>Restored</h3><div class="bkst g"><b>NOTHING WAS DELETED</b>${r.newC} chats and ${r.newM} messages added<br>${r.pics} pictures \xB7 ${r.voice} voice memos \xB7 ${r.files} files<br>A safety copy was saved first</div><br><span class="pb g" data-act="closepan">Close</span>`);
+      pendingSnap = snap;
+      const who = snap.profile && snap.profile.name || "another account";
+      pan(`<h3>This backup is from a different account</h3><div class="bkst a"><b>${esc(who.toUpperCase())}</b>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages \xB7 ${pc} pictures \xB7 ${vc} voice memos<br>It is NOT the account on this device.</div><p class="warn" style="color:var(--tx)">Choose how to use it:</p><span class="pb on" data-act="rswitch">Switch this device to that account</span><div class="warn">This device becomes ${esc(who)}. New messages, groups and pictures then show here exactly like on the other device. What is on this device now is saved to a safety file first.</div><span class="pb" data-act="rmerge">Only add its chats and pictures here</span><div class="warn">Keeps this device's own account. The old chats appear here, but they are history only: new messages for the other account will not arrive here.</div><span class="pb g" data-act="closepan">Cancel</span>`);
     } catch (e) {
       pan(`<h3>Could not restore</h3><div class="warn">${esc(e.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
     }
