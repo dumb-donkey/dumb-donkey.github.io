@@ -18165,6 +18165,13 @@ zoo`.split("\n");
       });
       this.syncTimer = setInterval(() => metaSet("lastSync", now2()), 3e4);
     }
+    // phones drop idle connections: if any relay link is down, rebuild the connections and the live subscription
+    async revive() {
+      if (!this.pk || Object.values(this.relayStatus()).every(Boolean)) return false;
+      await this.stop();
+      await this.start();
+      return true;
+    }
     async stop() {
       if (this.sub) {
         this.sub.close();
@@ -20781,8 +20788,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxorp9g4" : "dev";
-  var VERSION = true ? "0.11.2" : "";
+  var BUILD = true ? "mxot1n8w" : "dev";
+  var VERSION = true ? "0.11.3" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21708,11 +21715,11 @@ ${inviteLink()}`;
   <label>Do not disturb</label>${[[0, "Off"], [3600, "1 hour"], ["tomorrow", "Until tomorrow"]].map(([v, l]) => `<span class="pb ${(v === 0 ? !dndOn() : dndOn() && v !== 0) ? "on" : "g"}" data-act="dnd" data-v="${v}">${l}</span>`).join("")}${dndOn() ? `<div class="warn">Sounds and desktop alerts are off until ${new Date(S.dndUntil * 1e3).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Pages still ring.</div>` : ""}
   <label>Sound</label><span class="pb ${S.sound ? "on" : "g"}" data-act="snd">${S.sound ? "On" : "Off"}</span>
   <label>Privacy</label><span class="pb ${S.receipts === false ? "g" : "on"}" data-act="receipts">Read receipts: ${S.receipts === false ? "Off" : "On"}</span><span class="pb ${S.typing === false ? "g" : "on"}" data-act="typingset">Typing indicator: ${S.typing === false ? "Off" : "On"}</span><div class="warn">When these are on, the people you chat with can see that you read their message and when you are typing. When off, you do not see theirs either.</div>
-  <label>Check for messages when this window is closed</label>${[0, 1, 10, 30].map((v) => `<span class="pb ${S.sweepMin === v ? "on" : "g"}" data-act="sweep" data-v="${v}">${v ? "Every " + v + " min" : "Off"}</span>`).join("")}
+  ${WEB ? "" : `<label>Check for messages when this window is closed</label>${[0, 1, 10, 30].map((v) => `<span class="pb ${S.sweepMin === v ? "on" : "g"}" data-act="sweep" data-v="${v}">${v ? "Every " + v + " min" : "Off"}</span>`).join("")}`}
   <label>Look</label><div class="skins">${SKINS.map(([v, l, ac2, bg]) => `<div class="skin ${S.skin === v ? "on" : ""}" data-act="skin" data-v="${v}"><div class="sw" style="background:${bg}"><i style="background:${ac2}"></i><i style="background:${ac2}"></i><u style="background:${ac2}"></u></div>${l}</div>`).join("")}</div>
   <label>Message lettering</label>${[["type", "Typewriter"], ["clean", "Clean"]].map(([v, l]) => `<span class="pb ${(S.font === "clean" ? "clean" : "type") === v ? "on" : "g"}" data-act="font" data-v="${v}">${l}</span>`).join("")}
   <label>Text size</label>${[["s", "Small"], ["m", "Medium"], ["l", "Large"]].map(([v, l]) => `<span class="pb ${S.size === v ? "on" : "g"}" data-act="size" data-v="${v}">${l}</span>`).join("")}
-  <label>Connection</label>${RELAYS.map((u) => `<div class="rl ${st[u] ? "ok" : ""}"><i></i>${esc(u.replace("wss://", ""))}</div>`).join("")}
+  <label>Connection</label>${RELAYS.map((u) => `<div class="rl ${st[u] ? "ok" : ""}" data-u="${u}"><i></i>${esc(u.replace("wss://", ""))}</div>`).join("")}
   ${[...C.values()].filter((c) => c.status === "blocked").length ? `<label>Blocked people</label>${[...C.values()].filter((c) => c.status === "blocked").map((c) => `<div class="rl" style="justify-content:space-between"><span>${esc(dn(c))} \xB7 ${esc(npubOf(c.pk).slice(0, 14))}\u2026</span><span class="pb g" style="margin:0" data-act="unblock" data-pk="${c.pk}">Unblock</span></div>`).join("")}` : ""}
   <label>Advanced: account key words</label>${reveal ? `<div class="words">${eng.words.split(" ").map((w, i4) => `<span><i>${i4 + 1}</i>${esc(w)}</span>`).join("")}</div><div class="warn">These 12 words are the account key. Anyone who has them can read your messages. Most people never need them: the backup file brings everything back.</div>` : '<span class="pb" data-act="reveal">Show key words</span>'}
   <br><span class="pb g" data-act="closepan">Close</span> <span class="msgline" id="setmsg"></span>`);
@@ -22169,7 +22176,14 @@ ${inviteLink()}`;
     el.className = "conn " + (n ? "ok" : wait ? "warn" : "bad");
     $("#connt").textContent = n ? "Connected" : wait ? "Connecting\u2026" : "Offline";
     el.title = n ? `${n} of ${RELAYS.length} relay servers connected` : "No relay server connected";
+    for (const d of document.querySelectorAll("#pan .rl[data-u]")) d.classList.toggle("ok", !!st[d.dataset.u]);
+    if (WEB && !document.hidden && eng.pk && n < RELAYS.length && Date.now() - bootAt > 12e3 && Date.now() - lastRevive > 15e3) {
+      lastRevive = Date.now();
+      eng.revive().catch(() => {
+      });
+    }
   }
+  var lastRevive = 0;
   async function rememberWindow() {
     try {
       chrome.windows.getCurrent(async (w) => {
@@ -22834,8 +22848,9 @@ ${inviteLink()}`;
       const catchUp = () => {
         if (document.hidden || !eng.pk || Date.now() - lastCatch < 4e3) return;
         lastCatch = Date.now();
-        eng.sweep().catch(() => {
-        });
+        eng.revive().catch(() => {
+        }).finally(() => eng.sweep().catch(() => {
+        }));
       };
       document.addEventListener("visibilitychange", catchUp);
       addEventListener("online", catchUp);
