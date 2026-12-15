@@ -20781,8 +20781,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxor1k77" : "dev";
-  var VERSION = true ? "0.11.1" : "";
+  var BUILD = true ? "mxorp9g4" : "dev";
+  var VERSION = true ? "0.11.2" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22830,6 +22830,17 @@ ${inviteLink()}`;
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) checkUpdate();
       });
+      let lastCatch = 0;
+      const catchUp = () => {
+        if (document.hidden || !eng.pk || Date.now() - lastCatch < 4e3) return;
+        lastCatch = Date.now();
+        eng.sweep().catch(() => {
+        });
+      };
+      document.addEventListener("visibilitychange", catchUp);
+      addEventListener("online", catchUp);
+      addEventListener("focus", catchUp);
+      addEventListener("pageshow", catchUp);
     }
     window.TX = { qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
