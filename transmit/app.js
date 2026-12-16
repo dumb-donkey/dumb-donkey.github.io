@@ -18162,22 +18162,45 @@ zoo`.split("\n");
       }
       return out;
     }
-    async start() {
-      if (this.sub) return;
+    // one subscription on the given relays; the live feed is one of these, and a repair adds another for any relay that was down
+    async listen(urls2) {
       const last = await metaGet("lastSync") || now2() - 3 * DAY;
       const since = Math.max(now2() - 14 * DAY, last - 3 * DAY);
-      this.sub = this.getPool().subscribeMany(RELAYS, { kinds: [1059, 21059], "#p": [this.pk], since }, {
+      return this.getPool().subscribeMany(urls2, { kinds: [1059, 21059], "#p": [this.pk], since }, {
         onevent: (ev) => this.ingest(ev),
         oneose: () => this.dispatchEvent(new Event("eose"))
       });
+    }
+    async start() {
+      if (this.sub) return;
+      const s = await this.listen(RELAYS);
+      this.subs = [s];
+      this.sub = { close: () => {
+        for (const x of this.subs || []) {
+          try {
+            x.close();
+          } catch (e) {
+          }
+        }
+        this.subs = [];
+      } };
       this.syncTimer = setInterval(() => metaSet("lastSync", now2()), 3e4);
     }
-    // phones drop idle connections: if any relay link is down, rebuild the connections and the live subscription
+    // phones and sleeping computers lose connections. Never disturb the links that still work: if NONE work, rebuild everything; if only some are down, add a listener on just those.
     async revive() {
-      if (!this.pk || Object.values(this.relayStatus()).every(Boolean)) return false;
-      await this.stop();
-      await this.start();
-      return true;
+      if (!this.pk || this._reviving) return false;
+      const st = this.relayStatus(), down = RELAYS.filter((u) => !st[u]);
+      if (!down.length) return false;
+      this._reviving = true;
+      try {
+        if (!this.sub || down.length === RELAYS.length) {
+          await this.stop();
+          await this.start();
+        } else this.subs.push(await this.listen(down));
+        return true;
+      } finally {
+        this._reviving = false;
+      }
     }
     async stop() {
       if (this.sub) {
@@ -18193,7 +18216,7 @@ zoo`.split("\n");
     }
     // one-shot catch-up used by the background timer
     async sweep() {
-      const pool = new SimplePool();
+      const own = true, pool = new SimplePool();
       const last = await metaGet("lastSync") || now2() - 3 * DAY;
       const since = Math.max(now2() - 14 * DAY, last - 3 * DAY);
       let evs = [];
@@ -18203,7 +18226,7 @@ zoo`.split("\n");
       }
       let n = 0;
       for (const ev of evs) if (await this.ingest(ev)) n++;
-      pool.close(RELAYS);
+      if (own) pool.close(RELAYS);
       await metaSet("lastSync", now2());
       return n;
     }
@@ -18221,7 +18244,12 @@ zoo`.split("\n");
       const rumor = createRumor(tpl, this.sk), seal = createSeal(rumor, this.sk, toPk), rk = generateSecretKey();
       return finalizeEvent({ kind: 21059, content: encrypt2(JSON.stringify(seal), getConversationKey2(rk, toPk)), created_at: now2(), tags: [["p", toPk]] }, rk);
     }
-    async ingest(wrap) {
+    // incoming events are handled strictly one after another: handled in parallel, two events about the same person can each read the record, change it and save it, and the later save wipes out the earlier one
+    ingest(wrap) {
+      this.inq = (this.inq || Promise.resolve()).then(() => this.ingestOne(wrap)).catch(() => null);
+      return this.inq;
+    }
+    async ingestOne(wrap) {
       if (this.seen.has(wrap.id)) return null;
       this.seen.add(wrap.id);
       let r;
@@ -18330,6 +18358,7 @@ zoo`.split("\n");
       if (c && c.status === "blocked") return null;
       if ((await metaGet("tomb") || {})[peer] >= r.created_at) return null;
       const changed = (x = {}) => this.dispatchEvent(new CustomEvent("update", { detail: { pk: peer, ...x } }));
+      if (tag("state")) return this.applyState(peer, r);
       if (tag("receipt")) {
         const [, state, ...ids] = tag("receipt");
         if (state === "read") {
@@ -18397,6 +18426,59 @@ zoo`.split("\n");
       await contactPut(c);
       this.dispatchEvent(new CustomEvent("selfmsg", { detail: { msg: m, contact: c } }));
       return m;
+    }
+    // my other devices should agree with me about people: accepted or not, name, blocked, pinned, muted, archived
+    async syncState(c) {
+      if (!c || !await this.syncOn()) return;
+      c.stAt = now2();
+      try {
+        if (c.status !== "removed") await contactPut(c);
+      } catch (e) {
+      }
+      const body = { name: c.name || "", status: c.status, pin: !!c.pin, muted: !!c.muted, archived: !!c.archived, theirName: c.theirName || "" };
+      const tags = c.group ? [["p", this.pk], ["g", c.gid, c.name || ""], ["state"]] : [["p", c.pk], ["state"]];
+      Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent({ kind: 14, created_at: c.stAt, tags, content: JSON.stringify(body) }, this.sk, this.pk)));
+    }
+    async applyState(pk, r) {
+      let b;
+      try {
+        b = JSON.parse(r.content);
+      } catch (e) {
+        return null;
+      }
+      let c = await contactGet(pk);
+      if (c && (c.stAt || 0) >= r.created_at) return null;
+      if ((await metaGet("tomb") || {})[pk] >= r.created_at) return null;
+      const changed = () => this.dispatchEvent(new CustomEvent("update", { detail: { pk, contact: true } }));
+      if (b.status === "removed") {
+        if (c && c.status === "blocked") {
+          await contactDel(pk);
+          changed();
+        }
+        return null;
+      }
+      if (!c) {
+        if (pk.startsWith("g:") || b.status !== "known" && b.status !== "blocked") return null;
+        c = { pk, name: "", status: b.status, pin: false, ts: 0, read: 0 };
+      }
+      if (b.status === "blocked") {
+        c.status = "blocked";
+        await msgsDelFor(pk);
+        const t = await metaGet("tomb") || {};
+        t[pk] = now2();
+        await metaSet("tomb", t);
+      } else {
+        if (b.name) c.name = b.name;
+        if (b.theirName && !c.theirName) c.theirName = b.theirName;
+        if (b.status === "known") c.status = "known";
+        c.pin = !!b.pin;
+        c.muted = !!b.muted;
+        c.archived = !!b.archived;
+      }
+      c.stAt = r.created_at;
+      await contactPut(c);
+      changed();
+      return null;
     }
     async syncOn() {
       return (await getSettings()).syncSelf !== false;
@@ -18474,6 +18556,7 @@ zoo`.split("\n");
       if (gc && gc.status === "blocked") return null;
       if ((await metaGet("tomb") || {})[gpk] >= r.created_at) return null;
       if (tag("typing") || tag("receipt")) return null;
+      if (tag("state")) return fromSelf ? this.applyState(gpk, r) : null;
       const changed = (x = {}) => this.dispatchEvent(new CustomEvent("update", { detail: { pk: gpk, ...x } }));
       const sender = fromSelf ? null : await contactGet(from);
       const nm = String(tag("name")?.[1] || "").slice(0, 40);
@@ -20828,8 +20911,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxp30r1y" : "dev";
-  var VERSION = true ? "0.12.1" : "";
+  var BUILD = true ? "mxpjhcab" : "dev";
+  var VERSION = true ? "0.13.0" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21367,7 +21450,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function putMsg(msg) {
     const arr = M2.get(msg.pk) || M2.set(msg.pk, []).get(msg.pk), i4 = arr.findIndex((x) => x.id === msg.id);
     if (i4 >= 0) arr[i4] = msg;
-    else arr.push(msg);
+    else {
+      let k = arr.length;
+      while (k > 0 && arr[k - 1].t > msg.t) k--;
+      arr.splice(k, 0, msg);
+    }
   }
   var kb = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
   async function toB64(blob) {
@@ -21854,6 +21941,7 @@ ${inviteLink()}`;
     if (block) {
       c.status = "blocked";
       await contactPut(c);
+      eng.syncState(c);
     } else {
       await contactDel(pk);
       C.delete(pk);
@@ -22187,7 +22275,14 @@ ${inviteLink()}`;
       const { pk, id, ids } = e.detail, arr = M2.get(pk);
       {
         const cc = await contactGet(pk);
-        if (cc) C.set(pk, cc);
+        if (cc) {
+          C.set(pk, cc);
+          if (cc.status === "blocked") M2.delete(pk);
+        } else {
+          C.delete(pk);
+          M2.delete(pk);
+          if (sel === pk) sel = null;
+        }
       }
       if (arr) for (const mid of (ids || [id]).filter(Boolean)) {
         const f = await msgGet(mid);
@@ -22199,6 +22294,7 @@ ${inviteLink()}`;
         syncComposer();
       }
       renderList();
+      badge();
     });
     setInterval(leds, 3e3);
     leds();
@@ -22236,7 +22332,7 @@ ${inviteLink()}`;
     $("#connt").textContent = n ? "Connected" : wait ? "Connecting\u2026" : "Offline";
     el.title = n ? `${n} of ${RELAYS.length} relay servers connected` : "No relay server connected";
     for (const d of document.querySelectorAll("#pan .rl[data-u]")) d.classList.toggle("ok", !!st[d.dataset.u]);
-    if (WEB && !document.hidden && eng.pk && n < RELAYS.length && Date.now() - bootAt > 12e3 && Date.now() - lastRevive > 15e3) {
+    if (!document.hidden && eng.pk && n < RELAYS.length && Date.now() - bootAt > 12e3 && Date.now() - lastRevive > 15e3) {
       lastRevive = Date.now();
       eng.revive().catch(() => {
       });
@@ -22397,6 +22493,7 @@ ${inviteLink()}`;
       const c = C.get(t.dataset.pk);
       c.status = "known";
       await contactPut(c);
+      eng.syncState(c);
       all();
       return open(c.pk);
     }
@@ -22530,6 +22627,7 @@ ${inviteLink()}`;
       if (a === "optarch") c.archived = !c.archived;
       if (a === "optunread") c.markedUnread = true;
       await contactPut(c);
+      if (a !== "optunread") eng.syncState(c);
       const gone = a === "optarch" && c.archived || a === "optunread";
       if (gone && sel === c.pk) {
         sel = null;
@@ -22587,6 +22685,7 @@ ${inviteLink()}`;
       c.name = v;
       c.ai = c.ai || /^claude/i.test(v);
       await contactPut(c);
+      eng.syncState(c);
       all();
       return panChatOpts(pk, "Saved");
     }
@@ -22595,6 +22694,7 @@ ${inviteLink()}`;
     if (a === "delgo") return removeChat(t.dataset.pk, false);
     if (a === "blockgo") return removeChat(t.dataset.pk, true);
     if (a === "unblock") {
+      eng.syncState({ pk: t.dataset.pk, status: "removed" });
       await contactDel(t.dataset.pk);
       C.delete(t.dataset.pk);
       all();
@@ -22606,6 +22706,7 @@ ${inviteLink()}`;
       const c = C.get(t.dataset.pk);
       c.pin = !c.pin;
       await contactPut(c);
+      eng.syncState(c);
       return all();
     }
     if (t.classList.contains("row") && !a) return open(t.dataset.pk);
@@ -22632,6 +22733,7 @@ ${inviteLink()}`;
       c.status = "known";
       c.ai = /^claude/i.test(name);
       await contactPut(c);
+      eng.syncState(c);
       all();
       return open(pk);
     }
@@ -22639,6 +22741,7 @@ ${inviteLink()}`;
       const pk = t.dataset.pk, c = C.get(pk);
       c.status = "blocked";
       await contactPut(c);
+      eng.syncState(c);
       await msgsDelFor(pk);
       M2.delete(pk);
       return all();
@@ -22980,18 +23083,21 @@ ${inviteLink()}`;
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) checkUpdate();
       });
+    }
+    {
       let lastCatch = 0;
-      const catchUp = () => {
-        if (document.hidden || !eng.pk || Date.now() - lastCatch < 4e3) return;
+      const catchUp = (force) => {
+        if (document.hidden || !eng.pk || !force && Date.now() - lastCatch < 4e3) return;
         lastCatch = Date.now();
         eng.revive().catch(() => {
         }).finally(() => eng.sweep().catch(() => {
         }));
       };
-      document.addEventListener("visibilitychange", catchUp);
-      addEventListener("online", catchUp);
-      addEventListener("focus", catchUp);
-      addEventListener("pageshow", catchUp);
+      document.addEventListener("visibilitychange", () => catchUp());
+      addEventListener("online", () => catchUp());
+      addEventListener("focus", () => catchUp());
+      addEventListener("pageshow", () => catchUp());
+      setInterval(() => catchUp(true), 6e4);
     }
     window.TX = { qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
