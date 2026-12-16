@@ -15217,23 +15217,6 @@
       privateKey
     );
   }
-  function createWrap(seal, recipientPublicKey) {
-    const randomKey = generateSecretKey3();
-    return finalizeEvent3(
-      {
-        kind: GiftWrap,
-        content: nip44Encrypt(seal, randomKey, recipientPublicKey),
-        created_at: randomNow(),
-        tags: [["p", recipientPublicKey]]
-      },
-      randomKey
-    );
-  }
-  function wrapEvent(event, senderPrivateKey, recipientPublicKey) {
-    const rumor = createRumor(event, senderPrivateKey);
-    const seal = createSeal(rumor, senderPrivateKey, recipientPublicKey);
-    return createWrap(seal, recipientPublicKey);
-  }
   function unwrapEvent(wrap, recipientPrivateKey) {
     if (wrap.kind !== GiftWrap) {
       throw new Error(`unexpected wrap kind ${wrap.kind}, expected ${GiftWrap}`);
@@ -18105,6 +18088,10 @@ zoo`.split("\n");
   var AUDIO_RE = /^audio\/[a-z0-9.+-]+(;[a-z0-9=. -]+)?$/i;
   var DAY = 86400;
   var now2 = () => Math.floor(Date.now() / 1e3);
+  var wrapEvent = (tpl, sk, toPk) => {
+    const seal = createSeal(createRumor(tpl, sk), sk, toPk), rk = generateSecretKey();
+    return finalizeEvent({ kind: 1059, content: encrypt2(JSON.stringify(seal), getConversationKey2(rk, toPk)), created_at: now2() - Math.floor(Math.random() * 180), tags: [["p", toPk]] }, rk);
+  };
   var npubOf = (pk) => npubEncode(pk);
   function parseAddress(s) {
     s = (s || "").trim();
@@ -18479,6 +18466,10 @@ zoo`.split("\n");
       await contactPut(c);
       changed();
       return null;
+    }
+    // a short-lived signed note proving I own this address (used to turn alerts on and off)
+    proof(action, ep = "") {
+      return finalizeEvent({ kind: 27235, created_at: now2(), tags: [], content: JSON.stringify({ a: action, ep }) }, this.sk);
     }
     async syncOn() {
       return (await getSettings()).syncSelf !== false;
@@ -20911,8 +20902,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxpjhcab" : "dev";
-  var VERSION = true ? "0.13.0" : "";
+  var BUILD = true ? "mxpls7ib" : "dev";
+  var VERSION = true ? "0.14.0" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21431,6 +21422,72 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     location.reload();
   }
+  var ALERTS_URL = true ? "https://transmit-alerts.dumbdonkey.workers.dev" : "";
+  var b64uBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  var alertsPossible = () => WEB && !!ALERTS_URL && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  async function alertsSub() {
+    try {
+      return await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    } catch (e) {
+      return null;
+    }
+  }
+  async function alertsCall(path, body) {
+    const r = await fetch(ALERTS_URL + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "the alert helper said no (" + r.status + ")");
+    return j;
+  }
+  async function alertsOn() {
+    if (await Notification.requestPermission() !== "granted") throw new Error("Notifications are blocked for this app. Allow them in your browser settings, then try again.");
+    const reg = await navigator.serviceWorker.ready, key = (await (await fetch(ALERTS_URL + "/vapid")).json()).key;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
+    await alertsCall("/subscribe", { proof: eng.proof("sub", sub.endpoint), sub: sub.toJSON() });
+    S.alerts = true;
+    S.alertsAt = Date.now();
+    await saveSettings();
+  }
+  async function alertsOff() {
+    const sub = await alertsSub();
+    if (sub) {
+      try {
+        await alertsCall("/unsubscribe", { proof: eng.proof("unsub", sub.endpoint) });
+      } catch (e) {
+      }
+      try {
+        await sub.unsubscribe();
+      } catch (e) {
+      }
+    }
+    S.alerts = false;
+    await saveSettings();
+  }
+  async function alertsRefresh() {
+    if (!alertsPossible() || S.alerts !== true || Notification.permission !== "granted") return;
+    const sub = await alertsSub();
+    if (!sub) {
+      try {
+        await alertsOn();
+      } catch (e) {
+      }
+      return;
+    }
+    if (S.alertsAt && Date.now() - S.alertsAt < 864e5) return;
+    try {
+      await alertsCall("/subscribe", { proof: eng.proof("sub", sub.endpoint), sub: sub.toJSON() });
+      S.alertsAt = Date.now();
+      await saveSettings();
+    } catch (e) {
+    }
+  }
+  async function alertsCard() {
+    if (!WEB) return "";
+    if (!ALERTS_URL) return `<span class="pb ${S.webAlerts === true && "Notification" in window && Notification.permission === "granted" ? "on" : "g"}" data-act="webalerts">Alerts while open in the background: ${S.webAlerts === true && "Notification" in window && Notification.permission === "granted" ? "On" : "Off"}</span>`;
+    if (!alertsPossible()) return `<div class="warn">Alerts when the app is closed need a browser that supports them. On an iPhone, first add Transmit to your home screen (Share, then Add to Home Screen) and open it from there.</div>`;
+    if (Notification.permission === "denied") return `<div class="bkcard bk-err"><i></i><span><b>Alerts are blocked</b><small>Allow notifications for this app in your browser settings.</small></span></div>`;
+    const on2 = S.alerts === true && !!await alertsSub() && Notification.permission === "granted";
+    return `<div class="bkcard ${on2 ? "bk-ok" : "bk-off"}"><i></i><span><b>Alerts are ${on2 ? "ON" : "OFF"} for this device</b><small>${on2 ? "Works even when Transmit is closed" : 'Get a "New message" alert even when Transmit is closed'}</small></span></div>${on2 ? '<span class="pb on" data-act="alertsoff">Turn alerts off</span><span class="pb" data-act="alertstest">Send me a test alert</span>' : '<span class="pb on" data-act="alertson">Turn on alerts</span>'}<div class="warn">You get a short "New message" alert, up to about a minute after a message arrives. It never shows who wrote or what it says. Alerts also ring for chats you muted, but not during Do not disturb.</div><div class="warn" style="font-size:12.5px"><b style="color:var(--tx)">How it works:</b> a small free helper on Cloudflare watches the relays for your address. It can see <i>that</i> something arrived and <i>when</i>. It can never read a message. Turn this off any time and the helper forgets this device.</div><div class="msgline" id="almsg"></div>`;
+  }
   function webNotify(title, tag) {
     if (!WEB || !document.hidden || S.webAlerts !== true || !("Notification" in window) || Notification.permission !== "granted") return;
     navigator.serviceWorker?.ready.then((r) => r.showNotification(title, { tag, renotify: true, icon: "icons/icon192.png", badge: "icons/icon48.png" })).catch(() => {
@@ -21835,7 +21892,7 @@ ${inviteLink()}`;
     const st = eng.relayStatus();
     pan(`<h3>Settings</h3><label>Backup</label><button type="button" id="bled" class="bkcard bk-off" data-act="bkopen"><i></i><span><b id="bktext">Backup</b><small id="bkdesc"></small></span><em>Open \u203A</em></button><label>My address: share this so people can reach you</label><div class="addr">${esc(eng.npub)}</div><span class="pb" data-act="copy">Copy</span>
   <label>Your name (people you chat with see this)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div>
-  ${WEB ? `<label>This app</label><div class="warn" style="margin-top:0">Version ${esc(VERSION)} \xB7 build ${esc(BUILD)}</div><span class="pb on" data-act="updapp">Update this app</span><span class="pb ${S.webAlerts === true && "Notification" in window && Notification.permission === "granted" ? "on" : "g"}" data-act="webalerts">Phone alerts: ${S.webAlerts === true && "Notification" in window && Notification.permission === "granted" ? "On" : "Off"}</span><div class="warn">Update this app: loads the newest version from the server and restarts. Your chats stay. Phone alerts ring only while the app is still running in the background; a phone may put it to sleep after a while.</div><div class="msgline" id="updmsg"></div>` : ""}
+  ${WEB ? `<label>This app</label><div class="warn" style="margin-top:0">Version ${esc(VERSION)} \xB7 build ${esc(BUILD)}</div><span class="pb on" data-act="updapp">Update this app</span><div class="warn">Update this app: loads the newest version from the server and restarts. Your chats stay.</div><label>Alerts when the app is closed</label>${await alertsCard()}<div class="msgline" id="updmsg"></div>` : ""}
   ${WEB && deferredInstall ? `<span class="pb on" data-act="installapp">Install Transmit on this device</span>` : ""}
   <label>Share Transmit</label><div class="warn" style="margin-top:0">Anyone can scan this with their phone camera to open Transmit.</div><div class="qrbox">${qrSvg(WEB_URL)}</div><div class="addr">${esc(WEB_URL)}</div><span class="pb" data-act="copyweb">Copy link</span>
   <label>Use on another computer</label><div class="warn" style="margin-top:0">Same account and chats on your work PC and your home PC. 1) Make sure Backup saved is green. 2) On the other computer, install Transmit, press <b>Restore</b> and choose the same backup folder. 3) Done: new messages, and the ones you send, show on both.</div><span class="pb ${S.syncSelf === false ? "g" : "on"}" data-act="syncself">Keep my other computers in step: ${S.syncSelf === false ? "Off" : "On"}</span><div class="warn">Sends a private copy of what you send to your own account. Each computer keeps its own history, pins, mute and archive.</div>
@@ -22401,6 +22458,27 @@ ${inviteLink()}`;
     if (a === "qreply") return quickReply(t.dataset.pk);
     if (a === "addtab") return panAdd(t.dataset.v);
     if (a === "gcreate") return createGroup();
+    if (a === "alertson" || a === "alertsoff" || a === "alertstest") {
+      const m = () => document.querySelector("#almsg");
+      if (m()) m().textContent = a === "alertson" ? "Turning on\u2026" : a === "alertstest" ? "Sending\u2026" : "Turning off\u2026";
+      try {
+        if (a === "alertson") await alertsOn();
+        else if (a === "alertsoff") await alertsOff();
+        else {
+          const sub = await alertsSub();
+          const r = await alertsCall("/test", { proof: eng.proof("test", sub ? sub.endpoint : "") });
+          if (m()) m().textContent = r.sent ? "Sent. It should arrive in a few seconds. (If the app is open on screen, no alert is shown.)" : "The helper could not reach this device.";
+          return;
+        }
+        return panSet();
+      } catch (err) {
+        if (m()) {
+          m().className = "msgline bad";
+          m().textContent = err.message;
+        }
+        return;
+      }
+    }
     if (a === "bkcheck") return $("#cfile").click();
     if (a === "bkshare") {
       try {
@@ -23078,6 +23156,7 @@ ${inviteLink()}`;
     }
     await bkLoad();
     if (WEB) {
+      setTimeout(alertsRefresh, 4e3);
       checkUpdate();
       setInterval(checkUpdate, 6e5);
       document.addEventListener("visibilitychange", () => {
