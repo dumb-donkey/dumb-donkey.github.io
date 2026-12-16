@@ -20902,8 +20902,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxpmqdwj" : "dev";
-  var VERSION = true ? "0.14.2" : "";
+  var BUILD = true ? "mxpnfs2j" : "dev";
+  var VERSION = true ? "0.14.3" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -23182,6 +23182,46 @@ ${inviteLink()}`;
       renderChat();
     }
     await bkLoad();
+    function backOnce() {
+      if ($("#onb").classList.contains("on")) return false;
+      if ($("#pan").classList.contains("on")) {
+        closePan();
+        return true;
+      }
+      if (sel) {
+        goHome();
+        return true;
+      }
+      if ($("#fq").value) {
+        $("#fq").value = "";
+        q = "";
+        renderList();
+        return true;
+      }
+      if (tab !== "all") {
+        tab = "all";
+        renderList();
+        return true;
+      }
+      return false;
+    }
+    if (WEB) {
+      const trap = () => {
+        try {
+          history.pushState({ tx: "trap" }, "");
+        } catch (e) {
+        }
+      };
+      try {
+        history.replaceState({ tx: "root" }, "");
+      } catch (e) {
+      }
+      trap();
+      addEventListener("popstate", () => {
+        if (backOnce()) trap();
+        else history.back();
+      });
+    }
     if (WEB) {
       setTimeout(alertsRefresh, 4e3);
       checkUpdate();
