@@ -20902,8 +20902,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxpls7ib" : "dev";
-  var VERSION = true ? "0.14.0" : "";
+  var BUILD = true ? "mxpmgsnx" : "dev";
+  var VERSION = true ? "0.14.1" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21486,7 +21486,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (!alertsPossible()) return `<div class="warn">Alerts when the app is closed need a browser that supports them. On an iPhone, first add Transmit to your home screen (Share, then Add to Home Screen) and open it from there.</div>`;
     if (Notification.permission === "denied") return `<div class="bkcard bk-err"><i></i><span><b>Alerts are blocked</b><small>Allow notifications for this app in your browser settings.</small></span></div>`;
     const on2 = S.alerts === true && !!await alertsSub() && Notification.permission === "granted";
-    return `<div class="bkcard ${on2 ? "bk-ok" : "bk-off"}"><i></i><span><b>Alerts are ${on2 ? "ON" : "OFF"} for this device</b><small>${on2 ? "Works even when Transmit is closed" : 'Get a "New message" alert even when Transmit is closed'}</small></span></div>${on2 ? '<span class="pb on" data-act="alertsoff">Turn alerts off</span><span class="pb" data-act="alertstest">Send me a test alert</span>' : '<span class="pb on" data-act="alertson">Turn on alerts</span>'}<div class="warn">You get a short "New message" alert, up to about a minute after a message arrives. It never shows who wrote or what it says. Alerts also ring for chats you muted, but not during Do not disturb.</div><div class="warn" style="font-size:12.5px"><b style="color:var(--tx)">How it works:</b> a small free helper on Cloudflare watches the relays for your address. It can see <i>that</i> something arrived and <i>when</i>. It can never read a message. Turn this off any time and the helper forgets this device.</div><div class="msgline" id="almsg"></div>`;
+    return `<div class="bkcard ${on2 ? "bk-ok" : "bk-off"}"><i></i><span><b>Alerts are ${on2 ? "ON" : "OFF"} for this device</b><small>${on2 ? "Works even when Transmit is closed" : 'Get a "New message" alert even when Transmit is closed'}</small></span></div>${on2 ? '<span class="pb on" data-act="alertsoff">Turn alerts off</span><span class="pb" data-act="alertstest">Send me a test alert</span>' : '<span class="pb on" data-act="alertson">Turn on alerts</span>'}${on2 ? `<label>Vibration</label>${[["ping", "Ping"], ["double", "Double"], ["long", "Long"], ["off", "Off"]].map(([v, l]) => `<span class="pb ${(S.alertVibe || "ping") === v ? "on" : "g"}" data-act="avibe" data-v="${v}">${l}</span>`).join("")}<div class="warn" style="font-size:12.5px">Sound: Android picks it for each app. To choose your own, go to Android Settings, Apps, Transmit, Notifications.</div>` : ""}<div class="warn">You get a short "New message" alert, up to about a minute after a message arrives. It never shows who wrote or what it says. Alerts also ring for chats you muted, but not during Do not disturb.</div><div class="warn" style="font-size:12.5px"><b style="color:var(--tx)">How it works:</b> a small free helper on Cloudflare watches the relays for your address. It can see <i>that</i> something arrived and <i>when</i>. It can never read a message. Turn this off any time and the helper forgets this device.</div><div class="msgline" id="almsg"></div>`;
   }
   function webNotify(title, tag) {
     if (!WEB || !document.hidden || S.webAlerts !== true || !("Notification" in window) || Notification.permission !== "granted") return;
@@ -22458,6 +22458,15 @@ ${inviteLink()}`;
     if (a === "qreply") return quickReply(t.dataset.pk);
     if (a === "addtab") return panAdd(t.dataset.v);
     if (a === "gcreate") return createGroup();
+    if (a === "avibe") {
+      S.alertVibe = t.dataset.v;
+      await saveSettings();
+      try {
+        navigator.vibrate({ ping: [90, 60, 90, 60, 260], double: [220, 110, 220], long: [700], off: [] }[S.alertVibe]);
+      } catch (err) {
+      }
+      return panSet();
+    }
     if (a === "alertson" || a === "alertsoff" || a === "alertstest") {
       const m = () => document.querySelector("#almsg");
       if (m()) m().textContent = a === "alertson" ? "Turning on\u2026" : a === "alertstest" ? "Sending\u2026" : "Turning off\u2026";
