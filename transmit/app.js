@@ -19260,6 +19260,174 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return FALLBACK;
   }
 
+  // src/wallpaper.js
+  function startWallpaper(host, opts = {}) {
+    const G = 44, cv = document.createElement("canvas");
+    cv.className = "wall";
+    cv.setAttribute("aria-hidden", "true");
+    host.prepend(cv);
+    const ctx2 = cv.getContext("2d");
+    let W = 0, H = 0, walkers = [], sparks = [], last = 0, raf = 0, running = false, rgb = [79, 209, 255], fps = opts.fps || 24, colorAt = 0;
+    const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    const glow = document.createElement("canvas");
+    glow.width = glow.height = 33;
+    let glowFor = "";
+    const makeGlow = () => {
+      const k = rgb.join(",");
+      if (k === glowFor) return;
+      glowFor = k;
+      const g = glow.getContext("2d");
+      g.clearRect(0, 0, 33, 33);
+      const gr = g.createRadialGradient(16.5, 16.5, 0, 16.5, 16.5, 16);
+      gr.addColorStop(0, `rgba(${k},0.55)`);
+      gr.addColorStop(1, `rgba(${k},0)`);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 33, 33);
+    };
+    const readColor = () => {
+      const v = getComputedStyle(document.body).getPropertyValue("--ac").trim(), m = v.match(/^#([0-9a-f]{6})$/i);
+      if (m) rgb = [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4), 16)];
+    };
+    const size = () => {
+      const dpr = 1;
+      W = host.clientWidth;
+      H = host.clientHeight;
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      cv.style.width = W + "px";
+      cv.style.height = H + "px";
+      ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const spawn = () => {
+      const cols = Math.max(2, Math.floor(W / G)), rows = Math.max(2, Math.floor(H / G));
+      const d = pick(DIRS);
+      return { x: Math.floor(rnd(0, cols + 1)) * G, y: Math.floor(rnd(0, rows + 1)) * G, d, sp: rnd(90, 190), trail: [], run: 0, age: 0, life: rnd(3, 7), dying: false };
+    };
+    const target = () => W < 600 ? 6 : 10;
+    const step = (w, dt) => {
+      w.age += dt;
+      if (w.age > w.life) w.dying = true;
+      if (!w.dying) {
+        let move = w.sp * dt;
+        while (move > 0) {
+          const toNode = G - w.run, m = Math.min(move, toNode);
+          w.x += w.d[0] * m;
+          w.y += w.d[1] * m;
+          w.run += m;
+          move -= m;
+          if (w.run >= G - 0.01) {
+            w.run = 0;
+            w.x = Math.round(w.x / G) * G;
+            w.y = Math.round(w.y / G) * G;
+            w.trail.push({ x: w.x, y: w.y });
+            if (Math.random() < 0.34) {
+              const i4 = DIRS.indexOf(w.d);
+              w.d = DIRS[(i4 + (Math.random() < 0.5 ? 1 : 3)) % 4];
+              if (Math.random() < 0.7) sparks.push({ x: w.x, y: w.y, t: 0 });
+            }
+            if (w.x < -G || w.y < -G || w.x > W + G || w.y > H + G) w.dying = true;
+          }
+        }
+        if (w.trail.length > 8) w.trail.shift();
+      } else {
+        w.fade = (w.fade || 0) + dt * 2.2;
+        if (w.trail.length && Math.random() < dt * 14) w.trail.shift();
+      }
+    };
+    const draw = () => {
+      makeGlow();
+      ctx2.clearRect(0, 0, W, H);
+      ctx2.globalCompositeOperation = "lighter";
+      ctx2.lineCap = "round";
+      ctx2.lineJoin = "round";
+      const c = (a) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
+      for (const w of walkers) {
+        const pts = [...w.trail];
+        if (!w.dying) pts.push({ x: w.x, y: w.y });
+        if (pts.length < 2) continue;
+        const k = Math.max(0, 1 - (w.fade || 0));
+        for (let i4 = 1; i4 < pts.length; i4++) {
+          const t = i4 / (pts.length - 1), a = Math.pow(t, 2.2) * k;
+          ctx2.beginPath();
+          ctx2.moveTo(pts[i4 - 1].x + 0.5, pts[i4 - 1].y + 0.5);
+          ctx2.lineTo(pts[i4].x + 0.5, pts[i4].y + 0.5);
+          if (i4 > pts.length - 4) {
+            ctx2.lineWidth = 6;
+            ctx2.strokeStyle = c(a * 0.16);
+            ctx2.stroke();
+          }
+          ctx2.lineWidth = 1.6;
+          ctx2.strokeStyle = c(a * 0.85);
+          ctx2.stroke();
+        }
+        if (!w.dying) {
+          ctx2.drawImage(glow, w.x - 16, w.y - 16);
+          ctx2.fillStyle = `rgba(255,255,255,0.9)`;
+          ctx2.beginPath();
+          ctx2.arc(w.x + 0.5, w.y + 0.5, 1.7, 0, 6.3);
+          ctx2.fill();
+        }
+      }
+      for (const s of sparks) {
+        const a = 1 - s.t / 0.5, r = 3 + s.t * 30;
+        ctx2.strokeStyle = c(a * 0.55);
+        ctx2.lineWidth = 1;
+        ctx2.beginPath();
+        ctx2.arc(s.x + 0.5, s.y + 0.5, r, 0, 6.3);
+        ctx2.stroke();
+      }
+      ctx2.globalCompositeOperation = "source-over";
+    };
+    const frame = (t) => {
+      raf = requestAnimationFrame(frame);
+      if (!running) return;
+      if (t - last < 1e3 / fps - 1) return;
+      const dt = Math.min(0.1, (t - last) / 1e3 || 0.033);
+      last = t;
+      if (t - colorAt > 2500) {
+        colorAt = t;
+        readColor();
+      }
+      for (const w of walkers) step(w, dt);
+      walkers = walkers.filter((w) => !(w.dying && w.trail.length < 2));
+      for (const s of sparks) s.t += dt;
+      sparks = sparks.filter((s) => s.t < 0.5);
+      while (walkers.length < target()) walkers.push(spawn());
+      draw();
+    };
+    const on2 = () => {
+      if (running) return;
+      running = true;
+      last = 0;
+    };
+    const vis2 = () => {
+      running = !document.hidden && !stopped;
+    };
+    let stopped = false;
+    size();
+    readColor();
+    window.addEventListener("resize", size);
+    document.addEventListener("visibilitychange", vis2);
+    if ("ResizeObserver" in window) new ResizeObserver(size).observe(host);
+    running = !document.hidden;
+    raf = requestAnimationFrame(frame);
+    return { stop() {
+      stopped = true;
+      running = false;
+      cancelAnimationFrame(raf);
+      cv.remove();
+      window.removeEventListener("resize", size);
+      document.removeEventListener("visibilitychange", vis2);
+    }, pause() {
+      running = false;
+    }, resume() {
+      running = !document.hidden && !stopped;
+    }, setFps(n) {
+      fps = n;
+    } };
+  }
+
   // node_modules/qrcode-generator/dist/qrcode.mjs
   var qrcode = function(typeNumber, errorCorrectionLevel) {
     const PAD0 = 236;
@@ -20902,8 +21070,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxpnfs2j" : "dev";
-  var VERSION = true ? "0.14.3" : "";
+  var BUILD = true ? "mxpnsmcc" : "dev";
+  var VERSION = true ? "0.14.4" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21911,6 +22079,7 @@ ${inviteLink()}`;
   <label>Privacy</label><span class="pb ${S.receipts === false ? "g" : "on"}" data-act="receipts">Read receipts: ${S.receipts === false ? "Off" : "On"}</span><span class="pb ${S.typing === false ? "g" : "on"}" data-act="typingset">Typing indicator: ${S.typing === false ? "Off" : "On"}</span><div class="warn">When these are on, the people you chat with can see that you read their message and when you are typing. When off, you do not see theirs either.</div>
   ${WEB ? "" : `<label>Check for messages when this window is closed</label>${[0, 1, 10, 30].map((v) => `<span class="pb ${S.sweepMin === v ? "on" : "g"}" data-act="sweep" data-v="${v}">${v ? "Every " + v + " min" : "Off"}</span>`).join("")}`}
   <label>Look</label><div class="skins">${SKINS.map(([v, l, ac2, bg]) => `<div class="skin ${S.skin === v ? "on" : ""}" data-act="skin" data-v="${v}"><div class="sw" style="background:${bg}"><i style="background:${ac2}"></i><i style="background:${ac2}"></i><u style="background:${ac2}"></u></div>${l}</div>`).join("")}</div>
+  <label>Live wallpaper</label><span class="pb ${S.liveWall !== false && !calmMotion ? "on" : "g"}" data-act="livewall">${calmMotion ? "Off (your phone asks for less motion)" : S.liveWall !== false ? "On" : "Off"}</span><div class="warn">Faint pulses of electricity run along the background lines. It pauses when the app is not on screen. Turn it off to save a little battery.</div>
   <label>Message lettering</label>${[["type", "Typewriter"], ["clean", "Clean"]].map(([v, l]) => `<span class="pb ${(S.font === "clean" ? "clean" : "type") === v ? "on" : "g"}" data-act="font" data-v="${v}">${l}</span>`).join("")}
   <label>Text size</label>${[["s", "Small"], ["m", "Medium"], ["l", "Large"]].map(([v, l]) => `<span class="pb ${S.size === v ? "on" : "g"}" data-act="size" data-v="${v}">${l}</span>`).join("")}
   <label>Connection</label>${RELAYS.map((u) => `<div class="rl ${st[u] ? "ok" : ""}" data-u="${u}"><i></i>${esc(u.replace("wss://", ""))}</div>`).join("")}
@@ -22033,9 +22202,20 @@ ${inviteLink()}`;
     setSound(S.sound);
     applySize();
     applySkin();
+    applyWall();
     try {
       chrome.runtime.sendMessage({ type: "sweepcfg" });
     } catch (e) {
+    }
+  }
+  var wall = null;
+  var calmMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function applyWall() {
+    const want = S.liveWall !== false && !calmMotion;
+    if (want && !wall) wall = startWallpaper($("#app"));
+    else if (!want && wall) {
+      wall.stop();
+      wall = null;
     }
   }
   var applySkin = () => {
@@ -22190,6 +22370,7 @@ ${inviteLink()}`;
       setSound(S.sound);
       applySize();
       applySkin();
+      applyWall();
       myName = (await metaGet("profile") || {}).name || "";
       await activated();
       await bkLoad();
@@ -22468,6 +22649,11 @@ ${inviteLink()}`;
     if (a === "qreply") return quickReply(t.dataset.pk);
     if (a === "addtab") return panAdd(t.dataset.v);
     if (a === "gcreate") return createGroup();
+    if (a === "livewall") {
+      S.liveWall = S.liveWall === false;
+      await saveSettings();
+      return panSet();
+    }
     if (a === "plusfile") {
       closePan();
       return $("#afile").click();
@@ -23166,6 +23352,7 @@ ${inviteLink()}`;
     setSound(S.sound);
     applySize();
     applySkin();
+    applyWall();
     myName = (await metaGet("profile") || {}).name || "";
     if (await eng.load()) {
       await loadData();

@@ -306,3 +306,7 @@ body::after{content:"";display:var(--scand);position:fixed;inset:0;pointer-event
 .comp .cb.send svg{stroke-width:2.4}
 .comp .cb.mic.rec .ic{background:var(--bad);color:#fff}
 @media (max-width:760px){.comp .cb,.comp .cb .ic{width:44px;height:44px}.comp{min-height:58px}}
+
+/* live wallpaper canvas sits behind everything */
+.wall{position:absolute;inset:0;pointer-events:none;z-index:0}
+.app>.wall{position:absolute}
