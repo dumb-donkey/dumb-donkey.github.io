@@ -21070,8 +21070,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxq7ettg" : "dev";
-  var VERSION = true ? "0.15.0" : "";
+  var BUILD = true ? "mxq7yonv" : "dev";
+  var VERSION = true ? "0.15.1" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21345,12 +21345,18 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#go").disabled = !c || rm;
     $("#emo").disabled = !c || rm;
   }
+  function meChip() {
+    const a = $("#seav"), n = $("#senm");
+    if (a) a.textContent = (myName || "?").trim().charAt(0).toUpperCase() || "?";
+    if (n) n.textContent = myName || "Settings";
+  }
   function all() {
     renderList();
     renderChat();
     syncComposer();
     badge();
     bkLed();
+    meChip();
   }
   function badge() {
     const n = totalUnread() + unknownList().length;
@@ -21888,7 +21894,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     scanStop();
     $("#pan").classList.remove("on", "sheetm");
   }
-  var IC = { x: "M6 6l12 12M18 6L6 18", bell: "M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20h4", moon: "M20 14A8 8 0 1110 4a6 6 0 0010 10z", link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6", pen: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3", phone: "M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2", pin: "M12 17v5M8 3h8l-1 7 3 4H6l3-4z", mute: "M5 9v6h4l5 4V5L9 9zM18 9l4 6M22 9l-4 6", arch: "M3 5h18v4H3zM5 9v10h14V9M10 13h4", unread: "M4 6h16v12H4zM4 7l8 6 8-6", block: "M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", copy: "M9 9h11v11H9zM5 15V5h10", key: "M15 8a4 4 0 11-3 6.6L4 22v-3h3v-3h3l2.4-2.4", share: "M12 15V3M7 8l5-5 5 5M5 14v6h14v-6", down: "M12 4v12M7 11l5 5 5-5M5 20h14", sync: "M20 8a8 8 0 00-14-2M4 4v4h4M4 16a8 8 0 0014 2M20 20v-4h-4", chip: "M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4", type: "M5 5h14M12 5v14M9 19h6" };
+  var IC = { x: "M6 6l12 12M18 6L6 18", bell: "M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20h4", moon: "M20 14A8 8 0 1110 4a6 6 0 0010 10z", link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6", pen: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3", phone: "M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2", pin: "M12 17v5M8 3h8l-1 7 3 4H6l3-4z", mute: "M5 9v6h4l5 4V5L9 9zM18 9l4 6M22 9l-4 6", arch: "M3 5h18v4H3zM5 9v10h14V9M10 13h4", unread: "M4 6h16v12H4zM4 7l8 6 8-6", block: "M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", copy: "M9 9h11v11H9zM5 15V5h10", key: "M15 8a4 4 0 11-3 6.6L4 22v-3h3v-3h3l2.4-2.4", share: "M12 15V3M7 8l5-5 5 5M5 14v6h14v-6", down: "M12 4v12M7 11l5 5 5-5M5 20h14", sync: "M20 8a8 8 0 00-14-2M4 4v4h4M4 16a8 8 0 0014 2M20 20v-4h-4", chip: "M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4", type: "M5 5h14M12 5v14M9 19h6", lock: "M5 11h14v9H5zM8 11V8a4 4 0 018 0v3", dev: "M3 5h12v9H3zM7 18h4M19 8h-1v10h1z", qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v6h-6", sig: "M5 12a7 7 0 0114 0M8 12a4 4 0 018 0M12 14v6" };
   var svg = (k) => `<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
   var tgH = (on2) => `<i class="tg ${on2 ? "on" : ""}"></i>`;
   var rowH = (ic, title, sub, right = "", attrs = "", cls = "") => `<div class="row2 ${cls}" ${attrs}><span class="ic2">${svg(ic)}</span><span class="t">${title}${sub ? `<small>${sub}</small>` : ""}</span>${right ? `<span class="v">${right}</span>` : ""}</div>`;
@@ -21968,7 +21974,7 @@ ${inviteLink()}`;
   }
   async function panScan(err = "") {
     scanStop();
-    pan(`<h3>New chat</h3>${addSeg("scan")}<div class="camv"><video id="scanv" playsinline muted></video></div><div class="msgline ${err ? "bad" : ""}" id="scanmsg">${esc(err || "Point the camera at the QR code on their screen.")}</div><span class="pb g" data-act="closepan">Cancel</span>`);
+    pan(`${head("New chat")}${addSeg("scan")}<div class="camv"><video id="scanv" playsinline muted></video></div><div class="msgline ${err ? "bad" : ""}" id="scanmsg">${esc(err || "Point the camera at the QR code on their screen.")}</div><span class="pb g" data-act="closepan">Cancel</span>`, true);
     try {
       scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
     } catch (e) {
@@ -22018,20 +22024,20 @@ ${inviteLink()}`;
     if (which === "scan") return panScan();
     const seg = addSeg(which);
     if (which === "invite") {
-      pan(`<h3>New chat</h3>${seg}
+      pan(`${head("New chat")}${seg}
     ${myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename2">Save name</span><div class="msgline" id="namemsg"></div>`}
     <p class="warn" style="text-align:center">Ask them to scan this with their phone camera. It opens Transmit and adds you.</p>
     <div class="qrbox" id="invqr">${qrSvg(inviteLink())}</div>
     <span class="pb on" data-act="copyinvmsg">Copy invite message</span><span class="pb" data-act="copyinv">Copy link only</span><div class="msgline" id="invmsg"></div>
     <p class="warn" style="font-size:12.5px">The invite holds your name and your public address. It cannot be used to read your messages.</p>
-    <span class="pb g" data-act="closepan">Close</span>`);
+    <span class="pb g" data-act="closepan">Close</span>`, true);
       return;
     }
-    pan(`<h3>New chat</h3>${seg}<p class="warn">Paste an invite link or code, or an address (it starts with npub1).</p>
+    pan(`${head("New chat")}${seg}<p class="warn">Paste an invite link or code, or an address (it starts with npub1).</p>
   <label>Invite or address</label><input type="text" id="aa" placeholder="Paste a link, an invite (TX1-\u2026) or an address (npub1\u2026)" autocomplete="off" value="${esc(prefill)}">
   <div id="foundbox"></div>
   <label>What do you call them?</label><input type="text" id="an" placeholder="e.g. Dana" maxlength="24" autocomplete="off">
-  <div class="msgline bad" id="adderr">${esc(err)}</div><span class="pb on" data-act="addsave">Start chat</span><span class="pb g" data-act="closepan">Cancel</span>`);
+  <div class="msgline bad" id="adderr">${esc(err)}</div><span class="pb on" data-act="addsave">Start chat</span><span class="pb g" data-act="closepan">Cancel</span>`, true);
     $("#aa").addEventListener("input", detectInvite);
     $("#aa").addEventListener("paste", () => setTimeout(detectInvite, 0));
     if (prefill) detectInvite();
@@ -22114,10 +22120,10 @@ ${inviteLink()}`;
   }
   function panNewGroup(sel0 = [], name = "", err = "") {
     const list = known().filter((c) => !isGuide(c) && !c.group).sort((a, b) => dn(a).localeCompare(dn(b)));
-    pan(`<h3>New group</h3>${addSeg("group")}
+    pan(`${head("New group")}${addSeg("group")}
   <label>Group name</label><input type="text" id="gname" maxlength="40" placeholder="e.g. Help desk" autocomplete="off" value="${esc(name)}">
   <label>Choose people (up to 11)</label>${list.map((c) => `<label class="rl" style="cursor:pointer;gap:10px"><input type="checkbox" class="gpick" value="${c.pk}" ${sel0.includes(c.pk) ? "checked" : ""}>${esc(dn(c))}</label>`).join("") || '<div class="warn">Add a person first, then you can make a group.</div>'}
-  <div class="msgline bad" id="gerr">${esc(err)}</div><span class="pb on" data-act="gcreate">Create group</span><span class="pb g" data-act="closepan">Cancel</span>`);
+  <div class="msgline bad" id="gerr">${esc(err)}</div><span class="pb on" data-act="gcreate">Create group</span><span class="pb g" data-act="closepan">Cancel</span>`, true);
   }
   function panGroupAdd(pk) {
     const c = C.get(pk), list = known().filter((x) => !isGuide(x) && !x.group && !c.members.includes(x.pk));
@@ -22197,7 +22203,7 @@ ${inviteLink()}`;
     all();
   }
   function panNudge() {
-    pan(`<h3>You're all set</h3><label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. One more step keeps it safe: choose a backup folder. Transmit then saves into it automatically.</p><span class="pb on" data-act="nudgego">Choose backup folder</span><span class="pb g" data-act="closepan">Later</span><div class="warn">Without a backup, removing the extension erases the account for good. The Backup button at the top turns green once you are backed up.</div>`);
+    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. One more step keeps it safe: choose a backup folder. Transmit then saves into it automatically.</p><span class="pb on" data-act="nudgego">Choose backup folder</span><span class="pb g" data-act="closepan">Later</span><div class="warn">Without a backup, removing the extension erases the account for good. The Backup button at the top turns green once you are backed up.</div>`, true);
   }
   async function panBackup() {
     const hasPw = !!await metaGet("bkpw");
@@ -22352,7 +22358,7 @@ ${inviteLink()}`;
   function onb(step) {
     const el = $("#onb");
     el.classList.add("on");
-    if (step === "welcome") el.innerHTML = `<div class="box2"><h2>TRANSMIT</h2><p>Private messaging with no accounts and no server of ours. Everything you do is saved on this device.</p><span class="pb" data-act="onbnew">New</span><span class="pb g" data-act="onbrbk">Restore</span></div>`;
+    if (step === "welcome") el.innerHTML = `<div class="box2 wl"><div class="mark">${svg("sig")}</div><h2>TRANSMIT</h2><p class="tag2">Private messages. No account. No server of ours.</p><div class="grp">${rowH("lock", "Locked end to end", "Only you and the person you write to can read it", "", "", "st")}${rowH("dev", "Lives on your devices", "Phone and computer stay in step through your backup", "", "", "st")}${rowH("qr", "Join with a scan", "Coworkers scan your code and you are connected", "", "", "st")}</div><div class="wlb"><span class="pb on" data-act="onbnew">Create my address</span><span class="pb g" data-act="onbrbk">Restore from a backup</span></div></div>`;
     if (step === "rbk") el.innerHTML = `<div class="box2"><h2>RESTORE</h2><p>${window.showDirectoryPicker ? "Click the folder where your backups are saved. Transmit finds the newest backup by itself and brings everything back." : "Pick your backup file below."}</p>${window.showDirectoryPicker ? '<span class="pb on" data-act="pickfolder">Choose my backup folder</span><div id="found"></div>' : ""}<div id="rprev"></div><details style="margin-top:12px" ${window.showDirectoryPicker ? "" : "open"}><summary style="color:var(--mu);cursor:pointer;font-size:13px">Or pick a single backup file</summary><div id="drop" class="drop">Drop the backup file here</div><input type="file" id="bkf" style="color:var(--tx);margin:8px 0"></details><div id="rsec" style="display:none"><div class="msgline" id="rsecl" style="color:var(--al)"></div><input type="password" id="rw" placeholder="PIN" style="width:100%;background:var(--bg);border:1px solid var(--bd2);color:var(--tx);border-radius:10px;padding:9px 12px;margin-top:4px"><br><span class="pb on" data-act="onbrbkgo">Restore</span></div><div class="msgline bad" id="rerr"></div><span class="pb g" data-act="onbback">Back</span></div>`;
   }
   async function activated() {
@@ -22916,6 +22922,7 @@ ${inviteLink()}`;
       const v = $("#myname").value.trim();
       await metaSet("profile", { name: v });
       myName = v;
+      meChip();
       const ml = document.querySelector("#namemsg");
       if (ml) ml.textContent = v ? "Saved. People you chat with will see this name." : "Name cleared.";
       return;
