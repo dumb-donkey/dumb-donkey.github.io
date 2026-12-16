@@ -21070,8 +21070,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxqa72sh" : "dev";
-  var VERSION = true ? "0.16.0" : "";
+  var BUILD = true ? "mxqclnsy" : "dev";
+  var VERSION = true ? "0.16.1" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21937,10 +21937,26 @@ ${inviteLink()}`;
   }
   var pendingInvite = null;
   var deferredInstall = null;
+  var INV_KEY = "tx-pending-invite";
+  var invStash = (t) => {
+    try {
+      if (t) localStorage.setItem(INV_KEY, JSON.stringify({ t, at: Date.now() }));
+      else localStorage.removeItem(INV_KEY);
+    } catch (e) {
+    }
+  };
   if (WEB && INVITE_RE.test(location.hash)) {
     pendingInvite = decodeURIComponent(location.hash.slice(1));
+    invStash(pendingInvite);
     try {
       history.replaceState(null, "", location.pathname + location.search);
+    } catch (e) {
+    }
+  } else if (WEB) {
+    try {
+      const j = JSON.parse(localStorage.getItem(INV_KEY) || "null");
+      if (j && j.t && Date.now() - j.at < 7 * 864e5) pendingInvite = j.t;
+      else if (j) invStash("");
     } catch (e) {
     }
   }
@@ -21952,6 +21968,7 @@ ${inviteLink()}`;
     const t = pendingInvite;
     if (!t) return;
     pendingInvite = null;
+    invStash("");
     if (!myName) {
       pan(`<h3>Welcome to Transmit</h3><p class="warn" style="color:var(--tx)">Someone invited you. What should they call you?</p><label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Dana" autocomplete="off"><span class="pb on" data-act="invname" data-t="${esc(t)}">Continue</span>`);
       $("#myname").focus();
