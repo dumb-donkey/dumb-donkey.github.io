@@ -24,7 +24,7 @@ self.addEventListener('push', (e) => {
     const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (cs.some((c) => c.visibilityState === 'visible')) return; // already looking at it
     const st = await readSettings(), quiet = (st.dndUntil || 0) > Date.now() / 1000, vibe = VIBES[st.alertVibe] || VIBES.ping;
-    await self.registration.showNotification('TRANSMIT', { body: 'New message', tag: 'tx-new', renotify: !quiet, silent: quiet, vibrate: quiet ? undefined : vibe, timestamp: Date.now(), icon: 'icons/icon192.png', badge: 'icons/badge96.png', actions: [{ action: 'open', title: 'Open' }, { action: 'snooze', title: 'Mute 1 hour' }] });
-    if (quiet) setTimeout(async () => { for (const n of await self.registration.getNotifications({ tag: 'tx-new' })) n.close(); }, 800); // the browser insists a push shows something: show it silently and take it away
+    await self.registration.showNotification('TRANSMIT', { body: 'New message', tag: 'tx-new-' + Date.now() + '-' + Math.floor(Math.random() * 1e6), renotify: !quiet, silent: quiet, vibrate: quiet ? undefined : vibe, timestamp: Date.now(), icon: 'icons/icon192.png', badge: 'icons/badge96.png', actions: [{ action: 'open', title: 'Open' }, { action: 'snooze', title: 'Mute 1 hour' }] });
+    if (quiet) setTimeout(async () => { for (const n of await self.registration.getNotifications()) if ((n.tag || '').startsWith('tx-new')) n.close(); }, 800); // the browser insists a push shows something: show it silently and take it away
   })());
 });

@@ -18078,7 +18078,7 @@ zoo`.split("\n");
   var msgGet = (id) => run("msgs", "readonly", (st) => st.get(id));
 
   // src/engine.js
-  var RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net"];
+  var RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://relay.snort.social", "wss://relay.nostr.net"];
   var VOICE_MAX_B64 = 56e3;
   var VOICE_MAX_MS = 15e3;
   var ATT_MAX = 6e5;
@@ -18088,9 +18088,9 @@ zoo`.split("\n");
   var AUDIO_RE = /^audio\/[a-z0-9.+-]+(;[a-z0-9=. -]+)?$/i;
   var DAY = 86400;
   var now2 = () => Math.floor(Date.now() / 1e3);
-  var wrapEvent = (tpl, sk, toPk) => {
+  var wrapEvent = (tpl, sk, toPk, alert = false) => {
     const seal = createSeal(createRumor(tpl, sk), sk, toPk), rk = generateSecretKey();
-    return finalizeEvent({ kind: 1059, content: encrypt2(JSON.stringify(seal), getConversationKey2(rk, toPk)), created_at: now2() - Math.floor(Math.random() * 180), tags: [["p", toPk]] }, rk);
+    return finalizeEvent({ kind: 1059, content: encrypt2(JSON.stringify(seal), getConversationKey2(rk, toPk)), created_at: now2() - Math.floor(Math.random() * 180), tags: alert ? [["p", toPk], ["t", "m"]] : [["p", toPk]] }, rk);
   };
   var npubOf = (pk) => npubEncode(pk);
   function parseAddress(s) {
@@ -18481,7 +18481,7 @@ zoo`.split("\n");
       const out = [];
       for (const pk of members) {
         if (pk === this.pk) continue;
-        out.push(Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, pk))).then((rs) => rs.some((x) => x.status === "fulfilled")));
+        out.push(Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, pk, true))).then((rs) => rs.some((x) => x.status === "fulfilled")));
       }
       if (selfCopy && await this.syncOn()) Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
       return Promise.all(out);
@@ -18725,7 +18725,7 @@ zoo`.split("\n");
           let pending = peers, best = 0;
           for (let attempt = 0; attempt < 4 && pending.length; attempt++) {
             if (attempt) await new Promise((ok) => setTimeout(ok, 900 * attempt));
-            const res = await Promise.all(pending.map((pk) => Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, pk))).then((rs) => rs.filter((x) => x.status === "fulfilled").length)));
+            const res = await Promise.all(pending.map((pk) => Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, pk, k === 0))).then((rs) => rs.filter((x) => x.status === "fulfilled").length)));
             best = Math.max(best, ...res);
             pending = pending.filter((pk, j) => !res[j]);
           }
@@ -18760,7 +18760,7 @@ zoo`.split("\n");
       if (reply) tags.push(["e", reply, "", "reply"]);
       const tpl = { kind: 14, created_at: now2(), tags, content: kind === "voice" ? "[voice clip]" : kind === "page" ? "[page]" : text };
       const id = getEventHash({ ...tpl, pubkey: this.pk });
-      const wrap = wrapEvent(tpl, this.sk, toPk);
+      const wrap = wrapEvent(tpl, this.sk, toPk, true);
       if (await this.syncOn()) Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
       const m = { id, pk: toPk, dir: "out", t: tpl.created_at, kind, text: tpl.content, audio: kind === "voice" ? audio : null, mime: mime || null, ms: ms || 0, sent: null, total: RELAYS.length };
       if (reply) m.replyTo = reply;
@@ -21070,8 +21070,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxq7yonv" : "dev";
-  var VERSION = true ? "0.15.1" : "";
+  var BUILD = true ? "mxqa72sh" : "dev";
+  var VERSION = true ? "0.16.0" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22115,8 +22115,12 @@ ${inviteLink()}`;
   function panGroup(pk, msg = "") {
     const c = C.get(pk);
     if (!c) return closePan();
-    const adm = gAdmin(c), mem = c.members.map((x) => `<div class="rl" style="justify-content:space-between"><span>${esc(personName(c, x))}${(c.admins || []).includes(x) ? " \xB7 admin" : ""}</span>${adm && x !== eng.pk ? `<span class="pb g" style="margin:0" data-act="grm" data-pk="${pk}" data-m="${x}">Remove</span>` : ""}</div>`).join("");
-    pan(`<h3>${esc(dn(c))}</h3><label>${c.members.length} people</label>${mem}${adm ? `<span class="pb" data-act="gadd" data-pk="${pk}">Add people</span><label>Group name</label><input type="text" id="rn" value="${esc(c.name)}" maxlength="40" autocomplete="off"><span class="pb on" data-act="grename" data-pk="${pk}">Save name</span>` : '<p class="warn">Only the admin can rename the group or add people.</p>'}<div class="msgline" id="optmsg">${esc(msg)}</div><label>This chat</label><span class="pb" data-act="optpin" data-pk="${pk}">${c.pin ? "Unpin" : "Pin to the top"}</span><span class="pb" data-act="optmute" data-pk="${pk}">${c.muted ? "Unmute" : "Mute"}</span><span class="pb" data-act="optarch" data-pk="${pk}">${c.archived ? "Move out of Archive" : "Archive"}</span><label>Leave</label><span class="pb" data-act="gleaveask" data-pk="${pk}" style="color:var(--bad)">${c.removed ? "Delete group\u2026" : "Leave group\u2026"}</span><br><span class="pb g" data-act="closepan">Close</span>`);
+    const adm = gAdmin(c), tile = (ic, label, act, on2) => `<div class="tile ${on2 ? "on" : ""}" data-act="${act}" data-pk="${pk}">${svg(ic)}${label}</div>`;
+    const mem = c.members.map((x) => `<div class="row2 st"><span class="t">${esc(personName(c, x))}${(c.admins || []).includes(x) ? "<small>Admin</small>" : ""}</span>${adm && x !== eng.pk ? `<span class="pbtn" data-act="grm" data-pk="${pk}" data-m="${x}">Remove</span>` : ""}</div>`).join("");
+    pan(`${head(esc(dn(c)))}${adm ? `<div class="grp"><div class="prof"><div class="pi"><input type="text" id="rn" value="${esc(c.name)}" maxlength="40" placeholder="Group name" autocomplete="off"></div></div><div class="row2 st"><span class="t"></span><span class="pbtn on" data-act="grename" data-pk="${pk}">Save name</span></div></div>` : '<p class="warn">Only the admin can rename the group or add people.</p>'}<div class="msgline" id="optmsg">${esc(msg)}</div>
+  <div class="sec">This chat</div><div class="tiles" style="grid-template-columns:repeat(3,1fr)">${tile("pin", c.pin ? "Unpin" : "Pin", "optpin", c.pin)}${tile("mute", c.muted ? "Unmute" : "Mute", "optmute", c.muted)}${tile("arch", c.archived ? "Unarchive" : "Archive", "optarch", c.archived)}</div>
+  <div class="sec">${c.members.length} people</div><div class="grp">${mem}${adm ? rowH("link", "Add people", "", "", `data-act="gadd" data-pk="${pk}"`) : ""}</div>
+  <div class="grp" style="margin-top:14px">${rowH("trash", c.removed ? "Delete group\u2026" : "Leave group\u2026", "", "", `data-act="gleaveask" data-pk="${pk}"`, "danger")}</div>`, true);
   }
   function panNewGroup(sel0 = [], name = "", err = "") {
     const list = known().filter((c) => !isGuide(c) && !c.group).sort((a, b) => dn(a).localeCompare(dn(b)));
