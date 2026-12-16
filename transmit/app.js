@@ -11750,9 +11750,9 @@
       abytes(bytes, void 0, "Point");
       const { publicKey: comp, publicKeyUncompressed: uncomp } = lengths;
       const length = bytes.length;
-      const head = bytes[0];
+      const head2 = bytes[0];
       const tail = bytes.subarray(1);
-      if (length === comp && (head === 2 || head === 3)) {
+      if (length === comp && (head2 === 2 || head2 === 3)) {
         const x = Fp.fromBytes(tail);
         if (!Fp.isValid(x))
           throw new Error("bad point: is not on curve, wrong x");
@@ -11766,11 +11766,11 @@
         }
         assertCompressionIsSupported();
         const evenY = Fp.isOdd(y);
-        const evenH = (head & 1) === 1;
+        const evenH = (head2 & 1) === 1;
         if (evenH !== evenY)
           y = Fp.neg(y);
         return { x, y };
-      } else if (length === uncomp && head === 4) {
+      } else if (length === uncomp && head2 === 4) {
         const L = Fp.BYTES;
         const x = Fp.fromBytes(tail.subarray(0, L));
         const y = Fp.fromBytes(tail.subarray(L, L * 2));
@@ -19013,9 +19013,9 @@ zoo`.split("\n");
   function peek(bytes) {
     bytes = new Uint8Array(bytes);
     if (bytes.length > 8 && MAGIC.every((b, i4) => bytes[i4] === b)) return bytes[4] === 1 ? "unsupported" : bytes[5] === 1 ? "password" : "plain";
-    const head = dec.decode(bytes.subarray(0, 400));
-    if (/"app"\s*:\s*"transmit-enc"/.test(head)) return "password";
-    if (/"app"\s*:\s*"transmit"/.test(head)) return "plain";
+    const head2 = dec.decode(bytes.subarray(0, 400));
+    if (/"app"\s*:\s*"transmit-enc"/.test(head2)) return "password";
+    if (/"app"\s*:\s*"transmit"/.test(head2)) return "plain";
     return null;
   }
   async function makeBackup(opts = {}) {
@@ -19033,9 +19033,9 @@ zoo`.split("\n");
     if (kind === "plain") plain = bytes.slice(6);
     else {
       if (!secret) throw new Error("This backup has a PIN. Type it to open it.");
-      const head = bytes.slice(0, 6);
+      const head2 = bytes.slice(0, 6);
       try {
-        plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(22, 34), additionalData: head }, await aesKey(secret, bytes.slice(6, 22), ["decrypt"]), bytes.slice(34)));
+        plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(22, 34), additionalData: head2 }, await aesKey(secret, bytes.slice(6, 22), ["decrypt"]), bytes.slice(34)));
       } catch (e) {
         throw new Error("Wrong PIN, or the file is damaged.");
       }
@@ -19082,10 +19082,10 @@ zoo`.split("\n");
       o2.set(plain, 6);
       return o2;
     }
-    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), head = new Uint8Array([...MAGIC, 2, 1]);
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: head }, await aesKey(password, salt, ["encrypt"]), plain));
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), head2 = new Uint8Array([...MAGIC, 2, 1]);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: head2 }, await aesKey(password, salt, ["encrypt"]), plain));
     const o = new Uint8Array(34 + ct.length);
-    o.set(head);
+    o.set(head2);
     o.set(salt, 6);
     o.set(iv, 22);
     o.set(ct, 34);
@@ -21070,8 +21070,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxpnsmcc" : "dev";
-  var VERSION = true ? "0.14.4" : "";
+  var BUILD = true ? "mxq7ettg" : "dev";
+  var VERSION = true ? "0.15.0" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21262,17 +21262,17 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var shownPk = null;
   var stickBottom = true;
   function renderChat() {
-    const c = C.get(sel), log = $("#log"), head = $("#chhead");
+    const c = C.get(sel), log = $("#log"), head2 = $("#chhead");
     stickBottom = shownPk !== sel || log.scrollHeight - log.scrollTop - log.clientHeight < 140;
     shownPk = sel;
     $("#app").classList.toggle("open", !!c);
     if (!c) {
-      head.innerHTML = `<h2 id="who">Home</h2>`;
+      head2.innerHTML = `<h2 id="who">Home</h2>`;
       log.innerHTML = `<div class="home"><h2>${known().length ? "Pick a chat" : "Welcome"}</h2><p>${known().length ? "Choose someone from the list, or start a new chat." : "Share your address with someone, then press New chat to add theirs."}</p><div class="addr">${esc(eng.npub || "")}</div><button type="button" class="btn pri" data-act="invite" style="margin:6px auto 8px;height:44px"><span>Invite a coworker</span></button><br><button type="button" class="pb" data-act="newjoin">I have an invite</button><button type="button" class="pb g" data-act="copy2">Copy my address</button><div class="msgline" id="cpmsg"></div></div>`;
       log.scrollTop = 0;
       return;
     }
-    head.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
+    head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
     renderInfo(c);
     const ms = msgsOf(c.pk).filter(vis), n = ms.length, d = dv[c.pk] || 0;
     let h = "", day = "";
@@ -21879,14 +21879,22 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     doSend({ kind: "voice", audio: out.audio, mime: out.mime, ms: out.ms });
   }
-  function pan(h) {
-    $("#pan").innerHTML = `<div class="pcard">${h}</div>`;
+  function pan(h, sheet = false) {
+    $("#pan").innerHTML = `<div class="pcard">${sheet ? '<div class="grab"></div>' : ""}${h}</div>`;
+    $("#pan").classList.toggle("sheetm", !!sheet);
     $("#pan").classList.add("on");
   }
   function closePan() {
     scanStop();
-    $("#pan").classList.remove("on");
+    $("#pan").classList.remove("on", "sheetm");
   }
+  var IC = { x: "M6 6l12 12M18 6L6 18", bell: "M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20h4", moon: "M20 14A8 8 0 1110 4a6 6 0 0010 10z", link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6", pen: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3", phone: "M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2", pin: "M12 17v5M8 3h8l-1 7 3 4H6l3-4z", mute: "M5 9v6h4l5 4V5L9 9zM18 9l4 6M22 9l-4 6", arch: "M3 5h18v4H3zM5 9v10h14V9M10 13h4", unread: "M4 6h16v12H4zM4 7l8 6 8-6", block: "M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", copy: "M9 9h11v11H9zM5 15V5h10", key: "M15 8a4 4 0 11-3 6.6L4 22v-3h3v-3h3l2.4-2.4", share: "M12 15V3M7 8l5-5 5 5M5 14v6h14v-6", down: "M12 4v12M7 11l5 5 5-5M5 20h14", sync: "M20 8a8 8 0 00-14-2M4 4v4h4M4 16a8 8 0 0014 2M20 20v-4h-4", chip: "M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4", type: "M5 5h14M12 5v14M9 19h6" };
+  var svg = (k) => `<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
+  var tgH = (on2) => `<i class="tg ${on2 ? "on" : ""}"></i>`;
+  var rowH = (ic, title, sub, right = "", attrs = "", cls = "") => `<div class="row2 ${cls}" ${attrs}><span class="ic2">${svg(ic)}</span><span class="t">${title}${sub ? `<small>${sub}</small>` : ""}</span>${right ? `<span class="v">${right}</span>` : ""}</div>`;
+  var switchRow = (ic, title, sub, on2, act) => rowH(ic, title, sub, tgH(on2), `data-act="${act}"`);
+  var segH = (act, opts, cur2) => `<div class="seg2">${opts.map(([v, l]) => `<span class="${String(cur2) === String(v) ? "on" : ""}" data-act="${act}" data-v="${v}">${l}</span>`).join("")}</div>`;
+  var head = (t) => `<div class="hd"><h3>${t}</h3><div class="xb" data-act="closepan">${svg("x")}</div></div>`;
   var b64u = (t) => {
     let r = "";
     new TextEncoder().encode(t).forEach((x) => {
@@ -22068,24 +22076,23 @@ ${inviteLink()}`;
   }
   async function panSet(reveal = false) {
     const st = eng.relayStatus();
-    pan(`<h3>Settings</h3><label>Backup</label><button type="button" id="bled" class="bkcard bk-off" data-act="bkopen"><i></i><span><b id="bktext">Backup</b><small id="bkdesc"></small></span><em>Open \u203A</em></button><label>My address: share this so people can reach you</label><div class="addr">${esc(eng.npub)}</div><span class="pb" data-act="copy">Copy</span>
-  <label>Your name (people you chat with see this)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div>
-  ${WEB ? `<label>This app</label><div class="warn" style="margin-top:0">Version ${esc(VERSION)} \xB7 build ${esc(BUILD)}</div><span class="pb on" data-act="updapp">Update this app</span><div class="warn">Update this app: loads the newest version from the server and restarts. Your chats stay.</div><label>Alerts when the app is closed</label>${await alertsCard()}<div class="msgline" id="updmsg"></div>` : ""}
-  ${WEB && deferredInstall ? `<span class="pb on" data-act="installapp">Install Transmit on this device</span>` : ""}
-  <label>Share Transmit</label><div class="warn" style="margin-top:0">Anyone can scan this with their phone camera to open Transmit.</div><div class="qrbox">${qrSvg(WEB_URL)}</div><div class="addr">${esc(WEB_URL)}</div><span class="pb" data-act="copyweb">Copy link</span>
-  <label>Use on another computer</label><div class="warn" style="margin-top:0">Same account and chats on your work PC and your home PC. 1) Make sure Backup saved is green. 2) On the other computer, install Transmit, press <b>Restore</b> and choose the same backup folder. 3) Done: new messages, and the ones you send, show on both.</div><span class="pb ${S.syncSelf === false ? "g" : "on"}" data-act="syncself">Keep my other computers in step: ${S.syncSelf === false ? "Off" : "On"}</span><div class="warn">Sends a private copy of what you send to your own account. Each computer keeps its own history, pins, mute and archive.</div>
-  <label>Do not disturb</label>${[[0, "Off"], [3600, "1 hour"], ["tomorrow", "Until tomorrow"]].map(([v, l]) => `<span class="pb ${(v === 0 ? !dndOn() : dndOn() && v !== 0) ? "on" : "g"}" data-act="dnd" data-v="${v}">${l}</span>`).join("")}${dndOn() ? `<div class="warn">Sounds and desktop alerts are off until ${new Date(S.dndUntil * 1e3).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Pages still ring.</div>` : ""}
-  <label>Sound</label><span class="pb ${S.sound ? "on" : "g"}" data-act="snd">${S.sound ? "On" : "Off"}</span>
-  <label>Privacy</label><span class="pb ${S.receipts === false ? "g" : "on"}" data-act="receipts">Read receipts: ${S.receipts === false ? "Off" : "On"}</span><span class="pb ${S.typing === false ? "g" : "on"}" data-act="typingset">Typing indicator: ${S.typing === false ? "Off" : "On"}</span><div class="warn">When these are on, the people you chat with can see that you read their message and when you are typing. When off, you do not see theirs either.</div>
-  ${WEB ? "" : `<label>Check for messages when this window is closed</label>${[0, 1, 10, 30].map((v) => `<span class="pb ${S.sweepMin === v ? "on" : "g"}" data-act="sweep" data-v="${v}">${v ? "Every " + v + " min" : "Off"}</span>`).join("")}`}
-  <label>Look</label><div class="skins">${SKINS.map(([v, l, ac2, bg]) => `<div class="skin ${S.skin === v ? "on" : ""}" data-act="skin" data-v="${v}"><div class="sw" style="background:${bg}"><i style="background:${ac2}"></i><i style="background:${ac2}"></i><u style="background:${ac2}"></u></div>${l}</div>`).join("")}</div>
-  <label>Live wallpaper</label><span class="pb ${S.liveWall !== false && !calmMotion ? "on" : "g"}" data-act="livewall">${calmMotion ? "Off (your phone asks for less motion)" : S.liveWall !== false ? "On" : "Off"}</span><div class="warn">Faint pulses of electricity run along the background lines. It pauses when the app is not on screen. Turn it off to save a little battery.</div>
-  <label>Message lettering</label>${[["type", "Typewriter"], ["clean", "Clean"]].map(([v, l]) => `<span class="pb ${(S.font === "clean" ? "clean" : "type") === v ? "on" : "g"}" data-act="font" data-v="${v}">${l}</span>`).join("")}
-  <label>Text size</label>${[["s", "Small"], ["m", "Medium"], ["l", "Large"]].map(([v, l]) => `<span class="pb ${S.size === v ? "on" : "g"}" data-act="size" data-v="${v}">${l}</span>`).join("")}
-  <label>Connection</label>${RELAYS.map((u) => `<div class="rl ${st[u] ? "ok" : ""}" data-u="${u}"><i></i>${esc(u.replace("wss://", ""))}</div>`).join("")}
-  ${[...C.values()].filter((c) => c.status === "blocked").length ? `<label>Blocked people</label>${[...C.values()].filter((c) => c.status === "blocked").map((c) => `<div class="rl" style="justify-content:space-between"><span>${esc(dn(c))} \xB7 ${esc(npubOf(c.pk).slice(0, 14))}\u2026</span><span class="pb g" style="margin:0" data-act="unblock" data-pk="${c.pk}">Unblock</span></div>`).join("")}` : ""}
-  <label>Advanced: account key words</label>${reveal ? `<div class="words">${eng.words.split(" ").map((w, i4) => `<span><i>${i4 + 1}</i>${esc(w)}</span>`).join("")}</div><div class="warn">These 12 words are the account key. Anyone who has them can read your messages. Most people never need them: the backup file brings everything back.</div>` : '<span class="pb" data-act="reveal">Show key words</span>'}
-  <br><span class="pb g" data-act="closepan">Close</span> <span class="msgline" id="setmsg"></span>`);
+    const blocked = [...C.values()].filter((c) => c.status === "blocked");
+    const wallOn = S.liveWall !== false && !calmMotion;
+    const dndV = dndOn() ? S.dndUntil - now3() > 3600 ? "tomorrow" : 3600 : 0;
+    pan(`${head("Settings")}
+  <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="Your name, e.g. Reza" autocomplete="off"><div class="addr">${esc(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div></div>
+  <div class="sec">Safety</div><div class="grp"><div class="pcardin"><button type="button" id="bled" class="bkcard bk-off" style="margin:0" data-act="bkopen"><i></i><span><b id="bktext">Backup</b><small id="bkdesc"></small></span><em>Open \u203A</em></button></div>
+  ${switchRow("sync", "Keep my other devices in step", "Sends a private copy of what you send to your own account.", S.syncSelf !== false, "syncself")}
+  <div class="row2 st"><span class="t"><small>Another computer: install Transmit there, press Restore and choose the same backup folder.</small></span></div>
+  <div class="pcardin" style="border-top:1px solid var(--rim)"><div class="sec" style="margin:0 0 8px">Connection</div>${RELAYS.map((u) => `<div class="rl ${st[u] ? "ok" : ""}" data-u="${u}"><i></i>${esc(u.replace("wss://", ""))}</div>`).join("")}</div></div>
+  ${WEB ? `<div class="sec">Alerts</div><div class="grp"><div class="pcardin">${await alertsCard()}<div class="msgline" id="updmsg"></div></div></div>` : ""}
+  <div class="sec">Quiet</div><div class="grp">${switchRow("bell", "Sound", "", S.sound, "snd")}<div class="row2 st"><span class="ic2">${svg("moon")}</span><span class="t">Do not disturb${dndOn() ? `<small>Quiet until ${new Date(S.dndUntil * 1e3).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Pages still ring.</small>` : ""}</span></div>${segH("dnd", [[0, "Off"], [3600, "1 hour"], ["tomorrow", "Until tomorrow"]], dndOn() ? dndV : 0)}</div>
+  <div class="sec">Look</div><div class="grp"><div class="skinrow">${SKINS.map(([v, l, ac2, bg]) => `<div class="${S.skin === v ? "on" : ""}" data-act="skin" data-v="${v}"><i style="background:linear-gradient(135deg,${bg} 55%,${ac2} 56%)"></i>${l}</div>`).join("")}</div>${switchRow("chip", "Live wallpaper", calmMotion ? "Off: your phone asks for less motion" : "Faint pulses of electricity along the background lines.", wallOn, "livewall")}<div class="row2 st"><span class="ic2">${svg("type")}</span><span class="t">Lettering</span></div>${segH("font", [["type", "Typewriter"], ["clean", "Clean"]], S.font === "clean" ? "clean" : "type")}<div class="row2 st"><span class="ic2">${svg("pen")}</span><span class="t">Text size</span></div>${segH("size", [["s", "Small"], ["m", "Medium"], ["l", "Large"]], S.size)}</div>
+  <div class="sec">Privacy</div><div class="grp">${switchRow("eye", "Read receipts", "They see you read their message.", S.receipts !== false, "receipts")}${switchRow("pen", "Typing indicator", "They see when you are typing. When off, you do not see theirs either.", S.typing !== false, "typingset")}${WEB ? "" : `<div class="row2 st"><span class="t">Check for messages when this window is closed</span></div>${segH("sweep", [[0, "Off"], [1, "1 min"], [10, "10 min"], [30, "30 min"]], S.sweepMin)}`}</div>
+  ${blocked.length ? `<div class="sec">Blocked people</div><div class="grp">${blocked.map((c) => `<div class="row2 st"><span class="t">${esc(dn(c))}<small>${esc(npubOf(c.pk).slice(0, 14))}\u2026</small></span><span class="pbtn" data-act="unblock" data-pk="${c.pk}">Unblock</span></div>`).join("")}</div>` : ""}
+  <div class="sec">About</div><div class="grp">${WEB ? `<div class="row2 st"><span class="ic2">${svg("down")}</span><span class="t">Version ${esc(VERSION)}<small>Build ${esc(BUILD)}. Loads the newest version and restarts; your chats stay.</small></span><span class="pbtn on" data-act="updapp">Update</span></div>` : ""}${WEB && deferredInstall ? rowH("phone", "Install Transmit on this device", "", "", 'data-act="installapp"') : ""}<div class="pcardin" style="border-top:1px solid var(--rim)"><div class="sec" style="margin:0 0 6px">Share Transmit</div><div class="warn" style="margin-top:0">Anyone can scan this with their phone camera to open Transmit.</div><div class="qrbox">${qrSvg(WEB_URL)}</div><div class="addr">${esc(WEB_URL)}</div><span class="pb" data-act="copyweb">Copy link</span></div></div>
+  <div class="sec">Advanced</div><div class="grp">${reveal ? `<div class="pcardin"><div class="words">${eng.words.split(" ").map((w, i4) => `<span><i>${i4 + 1}</i>${esc(w)}</span>`).join("")}</div><div class="warn">These 12 words are the account key. Anyone who has them can read your messages. Most people never need them: the backup file brings everything back.</div></div>` : rowH("key", "Show account key words", "Most people never need these.", "", 'data-act="reveal"')}</div>
+  <div class="msgline" id="setmsg" style="margin-top:10px"></div>`, true);
     bkLed();
   }
   function panChatOpts(pk, msg = "") {
@@ -22093,7 +22100,10 @@ ${inviteLink()}`;
     if (!c) return closePan();
     if (c.group) return panGroup(pk, msg);
     const g = isGuide(c);
-    pan(`<h3>${esc(dn(c))}</h3>${g ? '<p class="warn">This is the built-in help chat. It lives only on this device.</p>' : `<label>Their address</label><div class="addr">${esc(npubOf(c.pk))}</div><span class="pb" data-act="copyaddr" data-pk="${c.pk}">Copy address</span><label>Rename</label><input type="text" id="rn" value="${esc(c.name || "")}" maxlength="24" autocomplete="off"><span class="pb on" data-act="rename" data-pk="${c.pk}">Save name</span>`}<div class="msgline" id="optmsg">${esc(msg)}</div><label>This chat</label><span class="pb" data-act="optpin" data-pk="${c.pk}">${c.pin ? "Unpin" : "Pin to the top"}</span><span class="pb" data-act="optmute" data-pk="${c.pk}">${c.muted ? "Unmute" : "Mute"}</span><span class="pb" data-act="optarch" data-pk="${c.pk}">${c.archived ? "Move out of Archive" : "Archive"}</span><span class="pb" data-act="optunread" data-pk="${c.pk}">Mark as unread</span><label>Remove</label><span class="pb" data-act="delask" data-pk="${c.pk}">Delete chat\u2026</span>${g ? "" : `<span class="pb" data-act="blockask" data-pk="${c.pk}" style="color:var(--bad)">Block\u2026</span>`}<br><span class="pb g" data-act="closepan">Close</span>`);
+    const tile = (ic, label, act, on2) => `<div class="tile ${on2 ? "on" : ""}" data-act="${act}" data-pk="${c.pk}">${svg(ic)}${label}</div>`;
+    pan(`${head(esc(dn(c)))}${g ? '<p class="warn">This is the built-in help chat. It lives only on this device.</p>' : `<div class="grp"><div class="prof"><div class="pi"><input type="text" id="rn" value="${esc(c.name || "")}" maxlength="24" placeholder="Rename" autocomplete="off"><div class="addr">${esc(npubOf(c.pk))}</div></div></div><div class="row2 st"><span class="t"></span><span class="pbtn on" data-act="rename" data-pk="${c.pk}">Save name</span><span class="pbtn" data-act="copyaddr" data-pk="${c.pk}">Copy address</span></div></div>`}<div class="msgline" id="optmsg">${esc(msg)}</div>
+  <div class="sec">This chat</div><div class="tiles">${tile("pin", c.pin ? "Unpin" : "Pin", "optpin", c.pin)}${tile("mute", c.muted ? "Unmute" : "Mute", "optmute", c.muted)}${tile("arch", c.archived ? "Unarchive" : "Archive", "optarch", c.archived)}${tile("unread", "Unread", "optunread")}</div>
+  <div class="grp">${rowH("trash", "Delete chat\u2026", "", "", `data-act="delask" data-pk="${c.pk}"`, "danger")}${g ? "" : rowH("block", "Block\u2026", "", "", `data-act="blockask" data-pk="${c.pk}"`, "danger")}</div>`, true);
   }
   var gAdmin = (c) => !c.removed && (c.admins || []).includes(eng.pk);
   function panGroup(pk, msg = "") {
