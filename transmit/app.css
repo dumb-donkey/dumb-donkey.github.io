@@ -285,3 +285,24 @@ body::after{content:"";display:var(--scand);position:fixed;inset:0;pointer-event
  .box{height:48px}
  .box input{font-size:16px}
 }
+
+/* message pill: one clean capsule. + on the left, text, and one round button on the right (mic when empty, send when there is text) */
+.comp{min-height:60px;padding:7px;gap:6px;border-radius:32px}
+.comp .cb{width:46px;height:46px;flex:none}
+.comp .cb .ic{width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.09);color:var(--tx);box-shadow:none}
+.comp .cb .ic:hover{background:rgba(255,255,255,.15)}
+.comp .cb svg{width:22px;height:22px;stroke-width:2}
+.comp #emo{display:none}
+.comp .box{background:none!important;border:0!important;box-shadow:none!important;height:46px;padding:0 4px}
+.comp .box:focus-within{box-shadow:none!important}
+.comp .box input{font:16px/1.3 var(--ui)!important;padding:0 6px!important;color:var(--tx)}
+.comp .box input::placeholder{color:var(--mu);opacity:.9}
+.comp .cb.mic .ic{background:none}
+.comp .cb.mic .ic:hover{background:rgba(255,255,255,.09)}
+.comp .cb.mic>span:not(.ic){display:none}
+.comp:not(.has-text) #go{display:none}
+.comp.has-text #mic{display:none}
+.comp .cb.send .ic{background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 62%,#000));color:var(--on);box-shadow:0 4px 16px var(--glow)}
+.comp .cb.send svg{stroke-width:2.4}
+.comp .cb.mic.rec .ic{background:var(--bad);color:#fff}
+@media (max-width:760px){.comp .cb,.comp .cb .ic{width:44px;height:44px}.comp{min-height:58px}}

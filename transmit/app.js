@@ -20902,8 +20902,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxpmgsnx" : "dev";
-  var VERSION = true ? "0.14.1" : "";
+  var BUILD = true ? "mxpmqdwj" : "dev";
+  var VERSION = true ? "0.14.2" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21156,6 +21156,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       }
     }, 20);
   }
+  var syncSend = () => {
+    const i4 = $("#inp");
+    if (i4) $("#comp").classList.toggle("has-text", !!i4.value.trim());
+  };
+  function panPlus() {
+    pan(`<h3>Add to this chat</h3><span class="pb on" data-act="plusfile">Picture or file</span><span class="pb" data-act="plusemo">Emoji</span><div class="warn">You can also paste a screenshot (Ctrl+V) or drag a file onto the chat.</div><span class="pb g" data-act="closepan">Close</span>`);
+  }
   function syncComposer() {
     const i4 = $("#inp"), c = C.get(sel);
     if (i4.disabled === !!c) {
@@ -21166,6 +21173,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     i4.placeholder = rm ? "You are no longer in this group" : c ? `Message ${dn(c)}\u2026` : "Pick a chat to write";
     $("#mic").disabled = !c || rm;
     $("#att").disabled = !c || rm;
+    syncSend();
     $("#go").disabled = !c || rm;
     $("#emo").disabled = !c || rm;
   }
@@ -21354,6 +21362,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     await msgPut(m);
     $("#inp").value = "";
     drafts[sel] = "";
+    syncSend();
     clearCtx();
     renderChat();
     renderList();
@@ -21643,6 +21652,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const reply = replying;
     i4.value = "";
     drafts[sel] = "";
+    syncSend();
     clearCtx();
     doSend({ text: v, reply });
   }
@@ -22442,7 +22452,7 @@ ${inviteLink()}`;
     });
     if (bub && !e.target.closest("[data-act],a,button")) bub.classList.toggle("act");
     if (e.target.closest("#att")) {
-      if (sel && !$("#att").disabled) return $("#afile").click();
+      if (sel && !$("#att").disabled) return panPlus();
       return error();
     }
     if (e.target.closest("#emo")) {
@@ -22458,6 +22468,11 @@ ${inviteLink()}`;
     if (a === "qreply") return quickReply(t.dataset.pk);
     if (a === "addtab") return panAdd(t.dataset.v);
     if (a === "gcreate") return createGroup();
+    if (a === "plusfile") {
+      closePan();
+      return $("#afile").click();
+    }
+    if (a === "plusemo") return panEmoji();
     if (a === "avibe") {
       S.alertVibe = t.dataset.v;
       await saveSettings();
@@ -22649,6 +22664,7 @@ ${inviteLink()}`;
     if (a === "ctxclear") {
       clearCtx();
       if (sel) $("#inp").value = drafts[sel] || "";
+      syncSend();
       return;
     }
     if (a === "mreply") return setCtx("reply", t.dataset.id);
@@ -22688,6 +22704,7 @@ ${inviteLink()}`;
       const pos = st + t.dataset.e.length;
       i4.setSelectionRange(pos, pos);
       if (sel) drafts[sel] = i4.value;
+      syncSend();
       return;
     }
     if (a === "jump") {
@@ -23027,6 +23044,7 @@ ${inviteLink()}`;
   });
   $("#inp").addEventListener("input", () => {
     if (sel) drafts[sel] = $("#inp").value;
+    syncSend();
     onTypingKey();
   });
   document.addEventListener("keydown", (e) => {
