@@ -21062,6 +21062,18 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var qrcode_default = qrcode;
   var stringToBytes = qrcode.stringToBytes;
 
+  // src/qrstyle.js
+  var DOT = "#0a4f73";
+  var EYE = "#0b7fb5";
+  function styledQrSvg(q2) {
+    const n = q2.getModuleCount(), dark = (r, c) => r >= 0 && c >= 0 && r < n && c < n && q2.isDark(r, c);
+    const inEye = (r, c) => r < 7 && c < 7 || r < 7 && c >= n - 7 || r >= n - 7 && c < 7;
+    let dots = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (dark(r, c) && !inEye(r, c)) dots += `<rect x="${c}" y="${r}" width="1" height="1" rx=".35"/>`;
+    const eye = (x, y) => `<rect x="${x + 0.5}" y="${y + 0.5}" width="6" height="6" rx="1.8" fill="none" stroke="${EYE}" stroke-width="1"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx="1.3" fill="${EYE}"/>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ${n + 6} ${n + 6}" shape-rendering="geometricPrecision"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><g fill="${DOT}">${dots}</g>${eye(0, 0)}${eye(n - 7, 0)}${eye(0, n - 7)}</svg>`;
+  }
+
   // src/ui.js
   var import_jsqr = __toESM(require_jsQR());
   var $ = (s) => document.querySelector(s);
@@ -21070,8 +21082,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxr25huo" : "dev";
-  var VERSION = true ? "0.17.0" : "";
+  var BUILD = true ? "mxr43qmc" : "dev";
+  var VERSION = true ? "0.18.0" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21194,6 +21206,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#tabArch").hidden = !nArch && tab !== "arch";
     if (!nArch && tab === "arch") tab = "all";
     $("#markall").hidden = !known().some((c) => unreadOf(c) > 0);
+    $("#instbar").hidden = !(installNeeded() && !(Date.now() - (S.instHide || 0) < 2 * 864e5));
+    $("#instbtn").textContent = deferredInstall ? "Install" : "How";
     $("#altbar").hidden = !(alertsNeeded() && !(Date.now() - (S.altHide || 0) < 3 * 864e5));
     $("#tabAll").classList.toggle("on", tab === "all");
     $("#tabUn").classList.toggle("on", tab === "un");
@@ -21651,10 +21665,36 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var b64uBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
   var alertsPossible = () => WEB && !!ALERTS_URL && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   var alertsNeeded = () => alertsPossible() && !navigator.webdriver && Notification.permission !== "denied" && !(S.alerts === true && Notification.permission === "granted");
+  var isStandalone = () => {
+    try {
+      return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    } catch (e) {
+      return false;
+    }
+  };
+  var isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  var installNeeded = () => WEB && !navigator.webdriver && !isStandalone() && (!!deferredInstall || isIOS());
+  function panInstallHelp() {
+    pan(`${head("Add to Home Screen")}<p style="color:var(--tx);font-size:16px;line-height:1.5;margin:4px 4px 10px">Do this once and Transmit opens like a normal app, and can alert you.</p><div class="grp">${rowH("share", "1. Tap the Share button", "The square with an arrow, at the bottom of Safari", "", "", "st")}${rowH("down", '2. Tap "Add to Home Screen"', "Scroll down the list to find it", "", "", "st")}${rowH("phone", "3. Open Transmit from the new icon", "Use that icon from now on, not the browser", "", "", "st")}</div><span class="pb on" data-act="closepan">Got it</span>`, true);
+  }
+  async function installGo() {
+    if (deferredInstall) {
+      const d = deferredInstall;
+      deferredInstall = null;
+      try {
+        d.prompt();
+        await d.userChoice;
+      } catch (e) {
+      }
+      renderList();
+      return;
+    }
+    panInstallHelp();
+  }
   var askNext = null;
   function panAlertsAsk(next) {
     askNext = next;
-    pan(`${head("Get alerts")}<p style="color:var(--tx);font-size:16px;line-height:1.5;margin:4px 4px 6px">Turn on alerts and your phone tells you when someone writes to you, even when Transmit is closed.</p><p class="warn" style="margin:0 4px 10px">The alert only says "New message". It never shows who wrote or what it says.</p><div class="msgline" id="askmsg"></div><span class="pb on" data-act="askon">Turn on alerts</span><span class="pb g" data-act="askskip">Not now</span>`, true);
+    pan(`${head("Get alerts")}<p style="color:var(--tx);font-size:16px;line-height:1.5;margin:4px 4px 6px">Turn on alerts and your phone tells you when someone writes to you, even when Transmit is closed.</p><p class="warn" style="margin:0 4px 10px">The alert only says "New message". It never shows who wrote or what it says.</p><div class="msgline" id="askmsg"></div><span class="pb on" data-act="askon">Turn on alerts</span>`, true);
   }
   function askDone() {
     const n = askNext;
@@ -21992,7 +22032,7 @@ ${inviteLink()}`;
     const q2 = qrcode_default(0, "M");
     q2.addData(text);
     q2.make();
-    return q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    return styledQrSvg(q2);
   }
   var pendingInvite = null;
   var deferredInstall = null;
@@ -22022,6 +22062,19 @@ ${inviteLink()}`;
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredInstall = e;
+    try {
+      renderList();
+      if ($("#onb").classList.contains("on") && onb.step === "welcome") onb("welcome");
+    } catch (er) {
+    }
+  });
+  addEventListener("appinstalled", () => {
+    deferredInstall = null;
+    try {
+      renderList();
+      if ($("#onb").classList.contains("on") && (onb.step === "welcome" || onb.step === "howinst")) onb("installed");
+    } catch (er) {
+    }
   });
   function openPendingInvite() {
     const t = pendingInvite;
@@ -22438,7 +22491,14 @@ ${inviteLink()}`;
   function onb(step) {
     const el = $("#onb");
     el.classList.add("on");
-    if (step === "welcome") el.innerHTML = `<div class="box2 wl"><div class="mark">${svg("sig")}</div><h2>TRANSMIT</h2><p class="tag2">Private messages. No account. No server of ours.</p><div class="grp">${rowH("lock", "Locked end to end", "Only you and the person you write to can read it", "", "", "st")}${rowH("dev", "Lives on your devices", "Phone and computer stay in step through your backup", "", "", "st")}${rowH("qr", "Join with a scan", "Coworkers scan your code and you are connected", "", "", "st")}</div><div class="wlb"><span class="pb on" data-act="onbnew">Create my address</span><span class="pb g" data-act="onbrbk">Restore from a backup</span></div></div>`;
+    onb.step = step;
+    if (step === "welcome" || step === "installed") {
+      const must = step === "installed" || !onb.force && (installNeeded() || onb.must), head2 = `<div class="mark">${svg("sig")}</div><h2>TRANSMIT</h2>`;
+      if (must) onb.must = true;
+      if (step === "installed") el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Transmit is installed.</p><div class="grp">${rowH("phone", "Open it from your " + (isIOS() ? "Home Screen" : "apps") + " icon", "Close this browser tab. Continue in the Transmit app. It keeps your place.", "", "", "st")}</div></div>`;
+      else el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Private messages. No account. No server of ours.</p><div class="grp">${rowH("lock", "Locked end to end", "Only you and the person you write to can read it", "", "", "st")}${rowH("dev", "Lives on your devices", "Phone and computer stay in step through your backup", "", "", "st")}${rowH("qr", "Join with a scan", "Coworkers scan your code and you are connected", "", "", "st")}</div>${must ? `<div class="grp" style="margin:-10px 0 22px">${rowH("down", "Step 1: install Transmit", "It must be installed to alert you and to stay signed in. It takes one tap.", "", "", "st")}</div><div class="wlb"><span class="pb on" data-act="onbinst">${deferredInstall ? "Install Transmit" : "Show me how"}</span></div>` : `<div class="wlb"><span class="pb on" data-act="onbnew">Create my address</span><span class="pb g" data-act="onbrbk">Restore from a backup</span></div>`}</div>`;
+    }
+    if (step === "howinst") el.innerHTML = `<div class="box2 wl"><div class="mark">${svg("sig")}</div><h2>INSTALL</h2><p class="tag2">One time only. Then open Transmit from its icon.</p><div class="grp">${isIOS() ? rowH("share", "1. Tap the Share button", "The square with an arrow, at the bottom of Safari", "", "", "st") + rowH("down", '2. Tap "Add to Home Screen"', "Scroll down the list to find it", "", "", "st") : rowH("down", "1. Open the browser menu", "The three dots at the top right, or the install icon in the address bar", "", "", "st") + rowH("down", '2. Tap "Install app"', 'Sometimes called "Add to Home screen"', "", "", "st")}${rowH("phone", isIOS() ? "3. Open Transmit from the new icon" : "3. Open Transmit from its new icon", "Use that icon from now on", "", "", "st")}</div><div class="wlb"><span class="pb g" data-act="onbback">Back</span></div><p class="warn" style="text-align:center;font-size:12.5px">Installing does not work on this device? <span style="color:var(--ac);cursor:pointer;text-decoration:underline" data-act="onbforce">Continue in the browser</span> (you will miss alerts).</p></div>`;
     if (step === "rbk") el.innerHTML = `<div class="box2"><h2>RESTORE</h2><p>${window.showDirectoryPicker ? "Click the folder where your backups are saved. Transmit finds the newest backup by itself and brings everything back." : "Pick your backup file below."}</p>${window.showDirectoryPicker ? '<span class="pb on" data-act="pickfolder">Choose my backup folder</span><div id="found"></div>' : ""}<div id="rprev"></div><details style="margin-top:12px" ${window.showDirectoryPicker ? "" : "open"}><summary style="color:var(--mu);cursor:pointer;font-size:13px">Or pick a single backup file</summary><div id="drop" class="drop">Drop the backup file here</div><input type="file" id="bkf" style="color:var(--tx);margin:8px 0"></details><div id="rsec" style="display:none"><div class="msgline" id="rsecl" style="color:var(--al)"></div><input type="password" id="rw" placeholder="PIN" style="width:100%;background:var(--bg);border:1px solid var(--bd2);color:var(--tx);border-radius:10px;padding:9px 12px;margin-top:4px"><br><span class="pb on" data-act="onbrbkgo">Restore</span></div><div class="msgline bad" id="rerr"></div><span class="pb g" data-act="onbback">Back</span></div>`;
   }
   async function activated() {
@@ -22777,6 +22837,7 @@ ${inviteLink()}`;
         if (m2) {
           m2.className = "msgline bad";
           m2.textContent = e2.message || "Could not turn on alerts.";
+          if (!document.querySelector("#pan [data-act=askskip]")) m2.insertAdjacentHTML("afterend", '<span class="pb g" data-act="askskip">Continue without alerts</span>');
         } else {
           closePan();
           pan(`${head("Alerts")}<div class="msgline bad">${esc(e2.message || "Could not turn on alerts.")}</div><span class="pb g" data-act="closepan">Close</span>`, true);
@@ -22784,6 +22845,37 @@ ${inviteLink()}`;
         return;
       }
       return askDone();
+    }
+    if (a === "onbinst") {
+      if (deferredInstall) {
+        const d = deferredInstall;
+        deferredInstall = null;
+        try {
+          d.prompt();
+          const r = await d.userChoice;
+          if (r && r.outcome === "accepted") return onb("installed");
+        } catch (e2) {
+        }
+      }
+      return onb("howinst");
+    }
+    if (a === "onbforce") {
+      onb.force = true;
+      return onb("welcome");
+    }
+    if (a === "instgo") {
+      if (deferredInstall) {
+        await installGo();
+        return askDone();
+      }
+      return panInstallHelp();
+    }
+    if (a === "instbtn") return installGo();
+    if (a === "instskip") {
+      S.instHide = Date.now();
+      await saveSettings();
+      renderList();
+      return;
     }
     if (a === "askskip") {
       if (t.classList.contains("altx")) {
