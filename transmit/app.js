@@ -21070,8 +21070,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxqclnsy" : "dev";
-  var VERSION = true ? "0.16.1" : "";
+  var BUILD = true ? "mxr25huo" : "dev";
+  var VERSION = true ? "0.17.0" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21194,6 +21194,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#tabArch").hidden = !nArch && tab !== "arch";
     if (!nArch && tab === "arch") tab = "all";
     $("#markall").hidden = !known().some((c) => unreadOf(c) > 0);
+    $("#altbar").hidden = !(alertsNeeded() && !(Date.now() - (S.altHide || 0) < 3 * 864e5));
     $("#tabAll").classList.toggle("on", tab === "all");
     $("#tabUn").classList.toggle("on", tab === "un");
     $("#tabArch").classList.toggle("on", tab === "arch");
@@ -21592,9 +21593,50 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     try {
       const v = await (await fetch("version.json?_=" + Date.now(), { cache: "no-store" })).json(), newer = !!v.build && v.build !== BUILD;
       $("#upd").hidden = !newer;
+      if (newer && autoUpdateOk(v)) {
+        try {
+          localStorage.setItem("tx-auto-try", JSON.stringify({ build: v.build, at: Date.now() }));
+          localStorage.setItem("tx-updated", JSON.stringify({ ver: v.version, build: v.build, at: Date.now() }));
+        } catch (e) {
+        }
+        applyUpdate();
+      }
       return newer;
     } catch (e) {
       return false;
+    }
+  }
+  function autoUpdateOk(v) {
+    if (navigator.webdriver) return false;
+    try {
+      const t = JSON.parse(localStorage.getItem("tx-auto-try") || "null");
+      if (t && t.build === v.build && Date.now() - t.at < 36e5) return false;
+    } catch (e) {
+    }
+    if ($("#pan").classList.contains("on") || pendingAtt) return false;
+    for (const i4 of document.querySelectorAll("#inp,[data-reply],#myname")) if ((i4.value || "").trim()) return false;
+    return true;
+  }
+  function updatedBanner() {
+    let j = null;
+    try {
+      j = JSON.parse(localStorage.getItem("tx-updated") || "null");
+    } catch (e) {
+    }
+    if (!j) return;
+    if (j.build === BUILD) {
+      const b = $("#updone");
+      b.textContent = "\u2713 Updated to the latest version" + (VERSION ? " (" + VERSION + ")" : "");
+      b.hidden = false;
+      setTimeout(() => {
+        b.hidden = true;
+      }, 6e3);
+    }
+    if (j.build === BUILD || Date.now() - j.at > 36e5) {
+      try {
+        localStorage.removeItem("tx-updated");
+      } catch (e) {
+      }
     }
   }
   async function applyUpdate() {
@@ -21608,6 +21650,23 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var ALERTS_URL = true ? "https://transmit-alerts.dumbdonkey.workers.dev" : "";
   var b64uBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
   var alertsPossible = () => WEB && !!ALERTS_URL && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  var alertsNeeded = () => alertsPossible() && !navigator.webdriver && Notification.permission !== "denied" && !(S.alerts === true && Notification.permission === "granted");
+  var askNext = null;
+  function panAlertsAsk(next) {
+    askNext = next;
+    pan(`${head("Get alerts")}<p style="color:var(--tx);font-size:16px;line-height:1.5;margin:4px 4px 6px">Turn on alerts and your phone tells you when someone writes to you, even when Transmit is closed.</p><p class="warn" style="margin:0 4px 10px">The alert only says "New message". It never shows who wrote or what it says.</p><div class="msgline" id="askmsg"></div><span class="pb on" data-act="askon">Turn on alerts</span><span class="pb g" data-act="askskip">Not now</span>`, true);
+  }
+  function askDone() {
+    const n = askNext;
+    askNext = null;
+    renderList();
+    if (n) n();
+    else closePan();
+  }
+  var afterActivate = () => {
+    const next = pendingInvite ? openPendingInvite : panNudge;
+    return alertsNeeded() ? panAlertsAsk(next) : next();
+  };
   async function alertsSub() {
     try {
       return await (await navigator.serviceWorker.ready).pushManager.getSubscription();
@@ -22705,6 +22764,34 @@ ${inviteLink()}`;
       }
       return panSet();
     }
+    if (a === "askon") {
+      const m = $("#askmsg") || $("#altmsg");
+      if (m) {
+        m.className = "msgline";
+        m.textContent = "Turning on\u2026";
+      }
+      try {
+        await alertsOn();
+      } catch (e2) {
+        const m2 = $("#askmsg");
+        if (m2) {
+          m2.className = "msgline bad";
+          m2.textContent = e2.message || "Could not turn on alerts.";
+        } else {
+          closePan();
+          pan(`${head("Alerts")}<div class="msgline bad">${esc(e2.message || "Could not turn on alerts.")}</div><span class="pb g" data-act="closepan">Close</span>`, true);
+        }
+        return;
+      }
+      return askDone();
+    }
+    if (a === "askskip") {
+      if (t.classList.contains("altx")) {
+        S.altHide = Date.now();
+        await saveSettings();
+      }
+      return askDone();
+    }
     if (a === "alertson" || a === "alertsoff" || a === "alertstest") {
       const m = () => document.querySelector("#almsg");
       if (m()) m().textContent = a === "alertson" ? "Turning on\u2026" : a === "alertstest" ? "Sending\u2026" : "Turning off\u2026";
@@ -23217,7 +23304,7 @@ ${inviteLink()}`;
     if (a === "onbnew") {
       await eng.activate(newWords());
       await activated();
-      return pendingInvite ? openPendingInvite() : panNudge();
+      return afterActivate();
     }
     if (a === "onbback") return onb("welcome");
     if (a === "nudgego") {
@@ -23449,6 +23536,7 @@ ${inviteLink()}`;
     }
     if (WEB) {
       setTimeout(alertsRefresh, 4e3);
+      updatedBanner();
       checkUpdate();
       setInterval(checkUpdate, 6e5);
       document.addEventListener("visibilitychange", () => {
