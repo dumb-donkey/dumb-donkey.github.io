@@ -21088,8 +21088,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxt6jbus" : "dev";
-  var VERSION = true ? "0.18.5" : "";
+  var BUILD = true ? "mxt7vtdf" : "dev";
+  var VERSION = true ? "0.18.6" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21282,10 +21282,48 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   var shownPk = null;
   var stickBottom = true;
+  var logAtBottom = true;
+  var logMoved = 0;
+  var toBottom = () => {
+    const lg = $("#log");
+    if (lg && sel) lg.scrollTop = lg.scrollHeight;
+  };
+  var stickBurst = () => {
+    const t0 = Date.now();
+    [0, 120, 400, 1e3, 2e3].forEach((d) => setTimeout(() => {
+      if (logMoved > t0 || !logAtBottom) return;
+      toBottom();
+    }, d));
+  };
+  {
+    const lg = $("#log");
+    lg.addEventListener("scroll", () => {
+      if (lg.clientHeight > 0) logAtBottom = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 140;
+    }, { passive: true });
+    for (const ev of ["touchstart", "wheel", "keydown", "mousedown"]) lg.addEventListener(ev, () => {
+      logMoved = Date.now();
+    }, { passive: true });
+    lg.addEventListener("load", () => {
+      if (logAtBottom && Date.now() - logMoved > 600) toBottom();
+    }, true);
+    try {
+      new ResizeObserver(() => {
+        if (logAtBottom && lg.clientHeight > 0) toBottom();
+      }).observe(lg);
+    } catch (e) {
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && logAtBottom) stickBurst();
+    });
+    window.addEventListener("pageshow", () => {
+      if (logAtBottom) stickBurst();
+    });
+  }
   function renderChat() {
     const c = C.get(sel), log = $("#log"), head2 = $("#chhead");
-    stickBottom = shownPk !== sel || log.scrollHeight - log.scrollTop - log.clientHeight < 140;
+    stickBottom = shownPk !== sel || (log.clientHeight > 0 ? log.scrollHeight - log.scrollTop - log.clientHeight < 140 : logAtBottom);
     shownPk = sel;
+    if (shownPk && stickBottom) logAtBottom = true;
     $("#app").classList.toggle("open", !!c);
     if (!c) {
       head2.innerHTML = `<h2 id="who">Home</h2>`;
@@ -21308,7 +21346,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     });
     if (isGuide(c)) h += `<div class="chips">${QUICK.map((x) => `<button type="button" class="chip" data-act="gq" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
     log.innerHTML = h || '<div class="empty">No messages yet.<br>Type below and press <b>Send</b>.</div>';
-    if (stickBottom) log.scrollTop = log.scrollHeight;
+    if (stickBottom) {
+      log.scrollTop = log.scrollHeight;
+      stickBurst();
+    }
     const el = log.querySelector("[data-dec]");
     if (el) decode3(el, el.dataset.dec);
     fresh = null;
