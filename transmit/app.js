@@ -21088,8 +21088,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxt7vtdf" : "dev";
-  var VERSION = true ? "0.18.6" : "";
+  var BUILD = true ? "mxt8rl09" : "dev";
+  var VERSION = true ? "0.18.7" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21759,6 +21759,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     else closePan();
   }
   var afterActivate = () => {
+    andInvite();
     const next = pendingInvite ? openPendingInvite : panNudge;
     return alertsNeeded() ? panAlertsAsk(next) : next();
   };
@@ -22148,6 +22149,17 @@ ${inviteLink()}`;
     } catch (e) {
     }
   }
+  var andInvite = () => {
+    try {
+      const t = AND && AND.pendingInvite ? String(AND.pendingInvite() || "") : "";
+      if (t && INVITE_RE.test("#" + t) && !pendingInvite) {
+        pendingInvite = t;
+        invStash(t);
+      }
+    } catch (e) {
+    }
+  };
+  andInvite();
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredInstall = e;
