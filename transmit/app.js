@@ -21088,8 +21088,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxt63l99" : "dev";
-  var VERSION = true ? "0.18.4" : "";
+  var BUILD = true ? "mxt6b6fm" : "dev";
+  var VERSION = true ? "0.18.5" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22385,13 +22385,13 @@ ${inviteLink()}`;
     all();
   }
   function panNudge() {
-    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. One more step keeps it safe: choose a backup folder. Transmit then saves into it automatically.</p><span class="pb on" data-act="nudgego">Choose backup folder</span><span class="pb g" data-act="closepan">Later</span><div class="warn">Without a backup, removing the extension erases the account for good. The Backup button at the top turns green once you are backed up.</div>`, true);
+    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. One more step keeps it safe: ${AND ? "save a backup file. Keep it somewhere private (the Downloads folder is fine)." : "choose a backup folder. Transmit then saves into it automatically."}</p><span class="pb on" data-act="${AND ? "bksave" : "nudgego"}">${AND ? "Save a backup file" : "Choose backup folder"}</span><span class="pb g" data-act="closepan">Later</span><div class="warn">Without a backup, removing ${AND ? "the app" : "the extension"} erases the account for good. The Backup button at the top turns green once you are backed up.</div>`, true);
   }
   async function panBackup() {
     const hasPw = !!await metaGet("bkpw");
     pan(`<h3>Backup &amp; restore</h3>${bkText()}<span class="pb on" data-act="bksave">Save a backup file</span>${navigator.canShare ? '<span class="pb" data-act="bkshare">Send backup to\u2026</span>' : ""}<span class="pb g" data-act="bkrestore">Restore from a file</span><span class="pb g" data-act="bkcheck">Check a backup file</span>
-  <label>Automatic backup</label><div class="bkst ${bkDir ? bkFolder === "ok" ? "g" : "a" : "a"}"><b>${bkDir ? bkFolder === "ok" ? "ON" : "NEEDS YOUR OK" : "OFF"}</b>${bkDir ? "Folder: " + esc(bkDir.name) : "Pick a folder once. Transmit then saves into it by itself and keeps the last 7 days."}</div>
-  <span class="pb" data-act="bkfolder">${bkDir ? "Change folder" : "Set up automatic backup"}</span>${bkFolder === "lapsed" ? '<span class="pb on" data-act="bkreenable">Continue (the browser needs your OK)</span>' : ""}
+  ${AND ? "" : `  <label>Automatic backup</label><div class="bkst ${bkDir ? bkFolder === "ok" ? "g" : "a" : "a"}"><b>${bkDir ? bkFolder === "ok" ? "ON" : "NEEDS YOUR OK" : "OFF"}</b>${bkDir ? "Folder: " + esc(bkDir.name) : "Pick a folder once. Transmit then saves into it by itself and keeps the last 7 days."}</div>
+  <span class="pb" data-act="bkfolder">${bkDir ? "Change folder" : "Set up automatic backup"}</span>${bkFolder === "lapsed" ? '<span class="pb on" data-act="bkreenable">Continue (the browser needs your OK)</span>' : ""}`}
   <label>Lock</label>${hasPw ? '<div class="bkst g"><b>BACKUP FILES ARE LOCKED WITH YOUR PIN</b>Restoring will ask for it.</div><span class="pb g" data-act="bkpwoff">Remove PIN</span>' : '<div class="bkst a"><b>BACKUP FILES ARE NOT LOCKED</b>Restore is one tap. Anyone who finds a backup file can open your account and messages, so keep the files somewhere private. A PIN adds a light lock.</div><span class="pb" data-act="bkpwset">Lock with a PIN</span>'}
   <br><span class="pb g" data-act="closepan">Close</span>`);
   }
