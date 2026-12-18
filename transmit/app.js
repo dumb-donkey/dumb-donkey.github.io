@@ -18088,6 +18088,14 @@ zoo`.split("\n");
   var AUDIO_RE = /^audio\/[a-z0-9.+-]+(;[a-z0-9=. -]+)?$/i;
   var DAY = 86400;
   var now2 = () => Math.floor(Date.now() / 1e3);
+  var firstOk = (ps) => new Promise((res) => {
+    let left = ps.length;
+    if (!left) return res(false);
+    for (const p of ps) Promise.resolve(p).then(() => res(true), () => {
+    }).then(() => {
+      if (--left === 0) res(false);
+    });
+  });
   var wrapEvent = (tpl, sk, toPk, alert = false) => {
     const seal = createSeal(createRumor(tpl, sk), sk, toPk), rk = generateSecretKey();
     return finalizeEvent({ kind: 1059, content: encrypt2(JSON.stringify(seal), getConversationKey2(rk, toPk)), created_at: now2() - Math.floor(Math.random() * 180), tags: alert ? [["p", toPk], ["t", "m"]] : [["p", toPk]] }, rk);
@@ -18481,7 +18489,7 @@ zoo`.split("\n");
       const out = [];
       for (const pk of members) {
         if (pk === this.pk) continue;
-        out.push(Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, pk, true))).then((rs) => rs.some((x) => x.status === "fulfilled")));
+        out.push(firstOk(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, pk, true))));
       }
       if (selfCopy && await this.syncOn()) Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
       return Promise.all(out);
@@ -18792,7 +18800,8 @@ zoo`.split("\n");
       const tpl = { kind: 14, created_at: now2(), tags, content };
       const wrap = type === "typing" ? this.wrapEphemeral(tpl, toPk) : wrapEvent(tpl, this.sk, toPk);
       if ((type === "edit" || type === "del" || type === "react" || type === "receipt" && p.state === "read") && await this.syncOn()) Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
-      return Promise.allSettled(this.getPool().publish(RELAYS, wrap));
+      await firstOk(this.getPool().publish(RELAYS, wrap));
+      return [];
     }
   };
 
@@ -21088,8 +21097,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxta8l3k" : "dev";
-  var VERSION = true ? "0.18.10" : "";
+  var BUILD = true ? "mxtcxnv0" : "dev";
+  var VERSION = true ? "0.18.11" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
