@@ -18968,6 +18968,7 @@ zoo`.split("\n");
   __export(backup_exports, {
     _makeLegacy: () => _makeLegacy,
     acctTag: () => acctTag,
+    b64: () => b642,
     download: () => download,
     fileName: () => fileName,
     findBackups: () => findBackups,
@@ -19130,9 +19131,8 @@ zoo`.split("\n");
   }
   function download(bytes, name) {
     if (window.TxAndroid && window.TxAndroid.saveFile) {
-      let bin = "";
-      for (let i4 = 0; i4 < bytes.length; i4 += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i4, i4 + 8192));
-      window.TxAndroid.saveFile(name, "application/json", btoa(bin));
+      if (/^transmit-backup-/.test(name) && window.TxAndroid.saveBackup) window.TxAndroid.saveBackup(name, b642(bytes), 7);
+      else window.TxAndroid.saveFile(name, "application/json", b642(bytes));
       return;
     }
     const a = document.createElement("a");
@@ -21088,8 +21088,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxt8ym4i" : "dev";
-  var VERSION = true ? "0.18.8" : "";
+  var BUILD = true ? "mxt9lccu" : "dev";
+  var VERSION = true ? "0.18.9" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21215,6 +21215,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#instbar").hidden = !(installNeeded() && !(Date.now() - (S.instHide || 0) < 2 * 864e5));
     $("#instbtn").textContent = deferredInstall ? "Install" : "How";
     $("#altbar").hidden = !(alertsNeeded() && !(Date.now() - (S.altHide || 0) < 3 * 864e5));
+    $("#appbar").hidden = !appUpd;
+    $("#bkbar").hidden = !bkRemind();
     $("#tabAll").classList.toggle("on", tab === "all");
     $("#tabUn").classList.toggle("on", tab === "un");
     $("#tabArch").classList.toggle("on", tab === "arch");
@@ -22160,6 +22162,49 @@ ${inviteLink()}`;
     }
   };
   andInvite();
+  var appUpd = "";
+  function andCheckUpdate() {
+    try {
+      if (AND && AND.updateInfo) {
+        const v = String(AND.updateInfo() || "");
+        if (v !== appUpd) {
+          appUpd = v;
+          renderList();
+        }
+      }
+    } catch (e) {
+    }
+  }
+  function andUpdatedNotice() {
+    try {
+      if (!AND) return;
+      const v = String(AND.version()), prev2 = localStorage.getItem("tx-appver");
+      localStorage.setItem("tx-appver", v);
+      if (prev2 && prev2 !== v) {
+        const b = $("#updone");
+        b.textContent = "\u2713 Updated to the latest version (" + v + ")";
+        b.hidden = false;
+        setTimeout(() => {
+          b.hidden = true;
+        }, 6e3);
+      }
+    } catch (e) {
+    }
+  }
+  if (AND) {
+    setTimeout(() => {
+      andUpdatedNotice();
+      andCheckUpdate();
+    }, 1500);
+    setTimeout(andCheckUpdate, 9e3);
+    setInterval(andCheckUpdate, 6e5);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        andCheckUpdate();
+        setTimeout(andCheckUpdate, 6e3);
+      }
+    });
+  }
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredInstall = e;
@@ -22438,11 +22483,11 @@ ${inviteLink()}`;
     all();
   }
   function panNudge() {
-    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. One more step keeps it safe: ${AND ? "save a backup file. Keep it somewhere private (the Downloads folder is fine)." : "choose a backup folder. Transmit then saves into it automatically."}</p><span class="pb on" data-act="${AND ? "bksave" : "nudgego"}">${AND ? "Save a backup file" : "Choose backup folder"}</span><span class="pb g" data-act="closepan">Later</span><div class="warn">Without a backup, removing ${AND ? "the app" : "the extension"} erases the account for good. The Backup button at the top turns green once you are backed up.</div>`, true);
+    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. ${AND && AND.saveBackup ? "Your chats are backed up automatically: Transmit saves a copy into your Downloads folder every day. About once a week it will ask you to send a copy to your email or Drive." : AND ? "One more step keeps it safe: save a backup file. Keep it somewhere private (the Downloads folder is fine)." : "One more step keeps it safe: choose a backup folder. Transmit then saves into it automatically."}</p>${AND && AND.saveBackup ? '<span class="pb on" data-act="closepan">Got it</span>' : AND ? '<span class="pb on" data-act="bksave">Save a backup file</span><span class="pb g" data-act="closepan">Later</span>' : '<span class="pb on" data-act="nudgego">Choose backup folder</span><span class="pb g" data-act="closepan">Later</span>'}<div class="warn">Without a backup, removing ${AND ? "the app" : "the extension"} erases the account for good. The Backup button at the top turns green once you are backed up.</div>`, true);
   }
   async function panBackup() {
     const hasPw = !!await metaGet("bkpw");
-    pan(`<h3>Backup &amp; restore</h3>${bkText()}<span class="pb on" data-act="bksave">Save a backup file</span>${navigator.canShare ? '<span class="pb" data-act="bkshare">Send backup to\u2026</span>' : ""}<span class="pb g" data-act="bkrestore">Restore from a file</span><span class="pb g" data-act="bkcheck">Check a backup file</span>
+    pan(`<h3>Backup &amp; restore</h3>${bkText()}${AND && AND.shareFile ? '<span class="pb on" data-act="bksend">Send a copy to\u2026</span><span class="pb" data-act="bksave">Save a backup file now</span>' : '<span class="pb on" data-act="bksave">Save a backup file</span>' + (navigator.canShare ? '<span class="pb" data-act="bkshare">Send backup to\u2026</span>' : "")}<span class="pb g" data-act="bkrestore">Restore from a file</span><span class="pb g" data-act="bkcheck">Check a backup file</span>
   ${AND ? "" : `  <label>Automatic backup</label><div class="bkst ${bkDir ? bkFolder === "ok" ? "g" : "a" : "a"}"><b>${bkDir ? bkFolder === "ok" ? "ON" : "NEEDS YOUR OK" : "OFF"}</b>${bkDir ? "Folder: " + esc(bkDir.name) : "Pick a folder once. Transmit then saves into it by itself and keeps the last 7 days."}</div>
   <span class="pb" data-act="bkfolder">${bkDir ? "Change folder" : "Set up automatic backup"}</span>${bkFolder === "lapsed" ? '<span class="pb on" data-act="bkreenable">Continue (the browser needs your OK)</span>' : ""}`}
   <label>Lock</label>${hasPw ? '<div class="bkst g"><b>BACKUP FILES ARE LOCKED WITH YOUR PIN</b>Restoring will ask for it.</div><span class="pb g" data-act="bkpwoff">Remove PIN</span>' : '<div class="bkst a"><b>BACKUP FILES ARE NOT LOCKED</b>Restore is one tap. Anyone who finds a backup file can open your account and messages, so keep the files somewhere private. A PIN adds a light lock.</div><span class="pb" data-act="bkpwset">Lock with a PIN</span>'}
@@ -22487,7 +22532,7 @@ ${inviteLink()}`;
     bkDir = await metaGet("bkdir") || null;
     bkStat = await metaGet("bkstat") || null;
     bkFp = await metaGet("bkfp");
-    bkFolder = await folderState(bkDir);
+    bkFolder = AND && AND.saveBackup ? "ok" : await folderState(bkDir);
     bkLed();
   }
   function bkLed() {
@@ -22526,7 +22571,43 @@ ${inviteLink()}`;
       if (d) d.textContent = tip;
     }
   }
+  var bkAnd = () => !!(AND && AND.saveBackup);
+  async function bkRunAnd() {
+    if (bkBusy || !eng.words) return false;
+    bkBusy = true;
+    try {
+      const { bytes, counts } = await makeBackup({ password: await metaGet("bkpw") }), name = fileName(/* @__PURE__ */ new Date(), acctTag(eng.npub));
+      const r = String(AND.saveBackup(name, b642(bytes), 7));
+      if (r !== "ok") throw new Error(r.replace(/^error: /, ""));
+      bkStat = { at: now3(), dir: "Downloads", name, counts };
+      await metaSet("bkstat", bkStat);
+      bkFp = await fingerprint();
+      await metaSet("bkfp", bkFp);
+      bkFolder = "ok";
+      if (!S.bkFirst) {
+        S.bkFirst = Date.now();
+        await saveSettings();
+      }
+      return true;
+    } catch (e) {
+      bkStat = { ...bkStat || {}, err: String(e.message || e) };
+      return false;
+    } finally {
+      bkBusy = false;
+      bkLed();
+      renderList();
+    }
+  }
+  var bkRemind = () => !!(AND && AND.shareFile && bkStat?.at && !bkStat.err && Date.now() - (S.bkAsk || S.bkFirst || Date.now()) > 7 * 864e5);
+  async function bkSend() {
+    const { bytes } = await makeBackup({ password: await metaGet("bkpw") }), name = fileName(/* @__PURE__ */ new Date(), acctTag(eng.npub));
+    AND.shareFile(name, "application/json", b642(bytes));
+    S.bkAsk = Date.now();
+    await saveSettings();
+    renderList();
+  }
   async function bkRun() {
+    if (bkAnd()) return bkRunAnd();
     if (!bkDir || bkBusy || !eng.words) return false;
     if (await folderState(bkDir) !== "ok") {
       bkFolder = "lapsed";
@@ -22551,6 +22632,10 @@ ${inviteLink()}`;
     }
   }
   async function bkTick() {
+    if (bkAnd()) {
+      if (!bkBusy && eng.words && await fingerprint() !== bkFp && now3() - (bkStat?.at || 0) >= 300) bkRunAnd();
+      return;
+    }
     if (!bkDir || bkBusy) return;
     bkFolder = await folderState(bkDir);
     bkLed();
@@ -22561,7 +22646,7 @@ ${inviteLink()}`;
   setTimeout(bkTick, 8e3);
   function bkText() {
     const st = ledState(bkStat, bkFolder), c = bkStat?.counts;
-    return `<div class="bkst ${st.c}"><b>${esc(bkStat?.at ? st.t : "NOT BACKED UP YET")}</b>${bkDir ? `Folder: ${esc(bkDir.name)}${bkFolder === "lapsed" ? " (needs permission)" : ""}` : "No automatic backup folder yet"}${c ? `<br>${c.contacts} chats \xB7 ${c.msgs} messages${c.pics !== void 0 ? ` \xB7 ${c.pics} pictures \xB7 ${c.voice} voice memos \xB7 ${c.files} files` : ""}` : ""}${bkStat?.err ? `<br><span class="bad">Problem: ${esc(bkStat.err)}</span>` : ""}</div>`;
+    return `<div class="bkst ${st.c}"><b>${esc(bkStat?.at ? st.t : "NOT BACKED UP YET")}</b>${bkAnd() ? "Saved every day in your Downloads folder. The last 7 are kept." : bkDir ? `Folder: ${esc(bkDir.name)}${bkFolder === "lapsed" ? " (needs permission)" : ""}` : "No automatic backup folder yet"}${c ? `<br>${c.contacts} chats \xB7 ${c.msgs} messages${c.pics !== void 0 ? ` \xB7 ${c.pics} pictures \xB7 ${c.voice} voice memos \xB7 ${c.files} files` : ""}` : ""}${bkStat?.err ? `<br><span class="bad">Problem: ${esc(bkStat.err)}</span>` : ""}</div>`;
   }
   async function bkSaveFile() {
     const { bytes, counts } = await makeBackup({ password: await metaGet("bkpw") }), name = fileName(/* @__PURE__ */ new Date(), acctTag(eng.npub));
@@ -22974,6 +23059,28 @@ ${inviteLink()}`;
       return panInstallHelp();
     }
     if (a === "instbtn") return installGo();
+    if (a === "appupd") {
+      try {
+        AND.installUpdate();
+        const m = $("#appbars");
+        if (m) m.textContent = "Downloading\u2026 Android may ask you to confirm.";
+      } catch (err) {
+      }
+      return;
+    }
+    if (a === "bksend") {
+      try {
+        await bkSend();
+      } catch (err) {
+      }
+      return;
+    }
+    if (a === "bkskip") {
+      S.bkAsk = Date.now();
+      await saveSettings();
+      renderList();
+      return;
+    }
     if (a === "instskip") {
       S.instHide = Date.now();
       await saveSettings();
