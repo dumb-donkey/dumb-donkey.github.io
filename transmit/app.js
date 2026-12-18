@@ -21088,8 +21088,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxt8rl09" : "dev";
-  var VERSION = true ? "0.18.7" : "";
+  var BUILD = true ? "mxt8ym4i" : "dev";
+  var VERSION = true ? "0.18.8" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22183,7 +22183,7 @@ ${inviteLink()}`;
     pendingInvite = null;
     invStash("");
     if (!myName) {
-      pan(`<h3>Welcome to Transmit</h3><p class="warn" style="color:var(--tx)">Someone invited you. What should they call you?</p><label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Dana" autocomplete="off"><span class="pb on" data-act="invname" data-t="${esc(t)}">Continue</span>`);
+      pan(`<h3>Welcome to Transmit</h3><p class="warn" style="color:var(--tx)">${esc((parseInvite(t) || {}).name || "Someone")} invited you. What should they call you?</p><label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Dana" autocomplete="off"><span class="pb on" data-act="invname" data-t="${esc(t)}">Continue</span>`);
       $("#myname").focus();
       return;
     }
