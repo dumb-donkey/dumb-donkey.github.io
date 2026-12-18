@@ -21088,8 +21088,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxt9lccu" : "dev";
-  var VERSION = true ? "0.18.9" : "";
+  var BUILD = true ? "mxt9qkv4" : "dev";
+  var VERSION = true ? "0.18.10" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22483,7 +22483,7 @@ ${inviteLink()}`;
     all();
   }
   function panNudge() {
-    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. ${AND && AND.saveBackup ? "Your chats are backed up automatically: Transmit saves a copy into your Downloads folder every day. About once a week it will ask you to send a copy to your email or Drive." : AND ? "One more step keeps it safe: save a backup file. Keep it somewhere private (the Downloads folder is fine)." : "One more step keeps it safe: choose a backup folder. Transmit then saves into it automatically."}</p>${AND && AND.saveBackup ? '<span class="pb on" data-act="closepan">Got it</span>' : AND ? '<span class="pb on" data-act="bksave">Save a backup file</span><span class="pb g" data-act="closepan">Later</span>' : '<span class="pb on" data-act="nudgego">Choose backup folder</span><span class="pb g" data-act="closepan">Later</span>'}<div class="warn">Without a backup, removing ${AND ? "the app" : "the extension"} erases the account for good. The Backup button at the top turns green once you are backed up.</div>`, true);
+    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. ${AND && AND.saveBackup ? "Your chats are backed up automatically: Transmit saves a copy into your Downloads folder every day. About once a week it will ask you to send a copy to your email or Drive." : AND ? "One more step keeps it safe: save a backup file. Keep it somewhere private (the Downloads folder is fine)." : "One more step keeps it safe: choose a backup folder. Transmit then saves into it automatically."}</p>${AND && AND.saveBackup ? '<span class="pb on" data-act="closepan">Got it</span>' : AND ? '<span class="pb on" data-act="bksave">Save a backup file</span><span class="pb g" data-act="closepan">Later</span>' : '<span class="pb on" data-act="nudgego">Choose backup folder</span><span class="pb g" data-act="closepan">Later</span>'}<div class="warn">${AND && AND.saveBackup ? "The backup files stay in your Downloads folder, even if you remove the app. On a new phone, tap Restore from a backup on the first screen." : `Without a backup, removing ${AND ? "the app" : "the extension"} erases the account for good. The Backup button at the top turns green once you are backed up.`}</div>`, true);
   }
   async function panBackup() {
     const hasPw = !!await metaGet("bkpw");
