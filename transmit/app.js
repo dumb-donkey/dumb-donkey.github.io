@@ -19129,6 +19129,12 @@ zoo`.split("\n");
     return { newC, newM, pics, voice, files };
   }
   function download(bytes, name) {
+    if (window.TxAndroid && window.TxAndroid.saveFile) {
+      let bin = "";
+      for (let i4 = 0; i4 < bytes.length; i4 += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i4, i4 + 8192));
+      window.TxAndroid.saveFile(name, "application/json", btoa(bin));
+      return;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([bytes], { type: "application/json" }));
     a.download = name;
@@ -21082,8 +21088,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxt3ki19" : "dev";
-  var VERSION = true ? "0.18.3" : "";
+  var BUILD = true ? "mxt63l99" : "dev";
+  var VERSION = true ? "0.18.4" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21663,9 +21669,17 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   var ALERTS_URL = true ? "https://transmit-alerts.dumbdonkey.workers.dev" : "";
   var b64uBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-  var alertsPossible = () => WEB && !!ALERTS_URL && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  var alertsNeeded = () => alertsPossible() && !navigator.webdriver && Notification.permission !== "denied" && !(S.alerts === true && Notification.permission === "granted");
+  var AND = typeof window !== "undefined" && window.TxAndroid && typeof window.TxAndroid.alertsReady === "function" ? window.TxAndroid : null;
+  var andSync = () => {
+    try {
+      if (AND && eng.pk) AND.setAccount(eng.npub);
+    } catch (e) {
+    }
+  };
+  var alertsPossible = () => !!AND || WEB && !!ALERTS_URL && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  var alertsNeeded = () => AND ? !navigator.webdriver && !AND.alertsReady() : alertsPossible() && !navigator.webdriver && Notification.permission !== "denied" && !(S.alerts === true && Notification.permission === "granted");
   var isStandalone = () => {
+    if (AND) return true;
     try {
       return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     } catch (e) {
@@ -21720,7 +21734,23 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (!r.ok) throw new Error(j.error || "the alert helper said no (" + r.status + ")");
     return j;
   }
+  async function andAlertsOn() {
+    andSync();
+    AND.enableAlerts();
+    for (let i4 = 0; i4 < 180; i4++) {
+      if (AND.alertsReady()) return;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    throw new Error("Alerts are not on yet. Tap Turn on alerts and choose Allow when Android asks.");
+  }
   async function alertsOn() {
+    if (AND) {
+      await andAlertsOn();
+      S.alerts = true;
+      S.alertsAt = Date.now();
+      await saveSettings();
+      return;
+    }
     if (await Notification.requestPermission() !== "granted") throw new Error("Notifications are blocked for this app. Allow them in your browser settings, then try again.");
     const reg = await navigator.serviceWorker.ready, key = (await (await fetch(ALERTS_URL + "/vapid")).json()).key;
     const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
@@ -21730,6 +21760,12 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     await saveSettings();
   }
   async function alertsOff() {
+    if (AND) {
+      AND.disableAlerts();
+      S.alerts = false;
+      await saveSettings();
+      return;
+    }
     const sub = await alertsSub();
     if (sub) {
       try {
@@ -21745,6 +21781,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     await saveSettings();
   }
   async function alertsRefresh() {
+    if (AND) {
+      andSync();
+      return;
+    }
     if (!alertsPossible() || S.alerts !== true || Notification.permission !== "granted") return;
     const sub = await alertsSub();
     if (!sub) {
@@ -21763,6 +21803,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   }
   async function alertsCard() {
+    if (AND) {
+      const on3 = AND.alertsReady();
+      return `<div class="bkcard ${on3 ? "bk-ok" : "bk-off"}"><i></i><span><b>Alerts are ${on3 ? "ON" : "OFF"} for this phone</b><small>${on3 ? esc(AND.status() || "Works even when Transmit is closed") : 'Get a "New message" alert even when Transmit is closed'}</small></span></div>${on3 ? '<span class="pb on" data-act="alertsoff">Turn alerts off</span>' : '<span class="pb on" data-act="alertson">Turn alerts on</span>'}<div class="msgline" id="almsg"></div>`;
+    }
     if (!WEB) return "";
     if (!ALERTS_URL) return `<span class="pb ${S.webAlerts === true && "Notification" in window && Notification.permission === "granted" ? "on" : "g"}" data-act="webalerts">Alerts while open in the background: ${S.webAlerts === true && "Notification" in window && Notification.permission === "granted" ? "On" : "Off"}</span>`;
     if (!alertsPossible()) return `<div class="warn">Alerts when the app is closed need a browser that supports them. On an iPhone, first add Transmit to your home screen (Share, then Add to Home Screen) and open it from there.</div>`;
@@ -21880,6 +21924,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function saveAtt(id) {
     const m = findMsg(id);
     if (!m || !m.data) return;
+    if (AND && AND.saveFile) {
+      AND.saveFile(m.name || "file", m.mime || "application/octet-stream", m.data);
+      return;
+    }
     const a = document.createElement("a");
     a.href = blobUrl(m);
     a.download = m.name || "file";
@@ -22506,6 +22554,7 @@ ${inviteLink()}`;
     $("#onb").classList.remove("on");
     await loadData();
     await eng.start();
+    andSync();
     wire();
     await ensureGuide();
     all();
@@ -23575,6 +23624,7 @@ ${inviteLink()}`;
     if (await eng.load()) {
       await loadData();
       await eng.start();
+      andSync();
       wire();
       await ensureGuide();
       all();
