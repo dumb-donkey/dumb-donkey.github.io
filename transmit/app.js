@@ -21097,8 +21097,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxtrw9uc" : "dev";
-  var VERSION = true ? "0.18.12" : "";
+  var BUILD = true ? "mxttbbzs" : "dev";
+  var VERSION = true ? "0.18.13" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22126,8 +22126,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const pk = parseAddress((t.match(/npub1[a-z0-9]{50,}/i) || [t])[0]);
     return pk ? { pk, name: "" } : null;
   }
-  var inviteLink = () => WEB_URL + "#" + makeInvite();
-  var inviteMessage = () => `Hi! I'm using Transmit, a private messenger with no accounts. Open this link on your phone or computer to join me (it installs like an app):
+  var invMode = "new";
+  var inviteLink = () => WEB_URL + "android.html#" + makeInvite();
+  var inviteMessage = () => invMode === "have" ? `Add me on Transmit: open Transmit, tap New, then Scan or Paste, and use this code:
+${makeInvite()}` : `Hi! I'm using Transmit, a private messenger with no accounts. Open this link on your phone to install it and join me:
 ${inviteLink()}`;
   function qrSvg(text) {
     const q2 = qrcode_default(0, "M");
@@ -22310,9 +22312,10 @@ ${inviteLink()}`;
     if (which === "invite") {
       pan(`${head("New chat")}${seg}
     ${myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename2">Save name</span><div class="msgline" id="namemsg"></div>`}
-    <p class="warn" style="text-align:center">Ask them to scan this with their phone camera. It opens Transmit and adds you.</p>
-    <div class="qrbox" id="invqr">${qrSvg(inviteLink())}</div>
-    <span class="pb on" data-act="copyinvmsg">Copy invite message</span><span class="pb" data-act="copyinv">Copy link only</span><div class="msgline" id="invmsg"></div>
+    <div class="seg" style="margin:6px 0 10px">${[["new", "New to Transmit"], ["have", "Has Transmit"]].map(([v, l]) => `<button type="button" data-act="invmode" data-v="${v}" class="${invMode === v ? "on" : ""}">${l}</button>`).join("")}</div>
+    <p class="warn" style="text-align:center">${invMode === "have" ? "For someone who already has Transmit: they tap <b>New \u2192 Scan</b> in Transmit and scan this. It only adds you." : "For someone new: they scan this with their phone camera. It installs Transmit and adds you."}</p>
+    <div class="qrbox" id="invqr">${qrSvg(invMode === "have" ? makeInvite() : inviteLink())}</div>
+    <span class="pb on" data-act="copyinvmsg">Copy invite message</span><span class="pb" data-act="copyinv">${invMode === "have" ? "Copy code only" : "Copy link only"}</span><div class="msgline" id="invmsg"></div>
     <p class="warn" style="font-size:12.5px">The invite holds your name and your public address. It cannot be used to read your messages.</p>
     <span class="pb g" data-act="closepan">Close</span>`, true);
       return;
@@ -23261,10 +23264,14 @@ ${inviteLink()}`;
     if (a === "gleavego") return leaveGroup(t.dataset.pk);
     if (a === "invite") return panAdd("invite");
     if (a === "newjoin") return panAdd("join");
+    if (a === "invmode") {
+      invMode = t.dataset.v === "have" ? "have" : "new";
+      return panAdd("invite");
+    }
     if (a === "copyinvmsg" || a === "copyinv") {
       try {
-        await navigator.clipboard.writeText(a === "copyinv" ? inviteLink() : inviteMessage());
-        $("#invmsg").textContent = a === "copyinv" ? "Link copied." : "Invite message copied. Paste it to your coworker.";
+        await navigator.clipboard.writeText(a === "copyinv" ? invMode === "have" ? makeInvite() : inviteLink() : inviteMessage());
+        $("#invmsg").textContent = a === "copyinv" ? invMode === "have" ? "Code copied." : "Link copied." : "Invite message copied. Paste it to your coworker.";
       } catch (err) {
         $("#invmsg").textContent = "Could not copy. Select the invite above and copy it by hand.";
       }

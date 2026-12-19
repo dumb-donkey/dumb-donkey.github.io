@@ -353,3 +353,4 @@ body::after{content:"";display:var(--scand);position:fixed;inset:0;pointer-event
 .brand .mk{background:none;box-shadow:none;border-radius:8px;overflow:hidden}.brand .mk img{width:100%;height:100%;display:block}
 .wl .mark{background:none;border:0;border-radius:26px;overflow:visible;box-shadow:0 0 50px var(--glow)}.wl .mark img{width:104px;height:104px;display:block;border-radius:26px}
 .wl .mark:before{display:none}
+.brand .mk{width:36px;height:36px;border-radius:0;overflow:visible}
