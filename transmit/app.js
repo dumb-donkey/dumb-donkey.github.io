@@ -21085,8 +21085,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const inEye = (r, c) => r < 7 && c < 7 || r < 7 && c >= n - 7 || r >= n - 7 && c < 7;
     let dots = "";
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (dark(r, c) && !inEye(r, c)) dots += `<rect x="${c}" y="${r}" width="1" height="1" rx=".35"/>`;
-    const eye = (x, y) => `<rect x="${x + 0.5}" y="${y + 0.5}" width="6" height="6" rx="1.8" fill="none" stroke="${EYE}" stroke-width="1"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx="1.3" fill="${EYE}"/>`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ${n + 6} ${n + 6}" shape-rendering="geometricPrecision"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><g fill="${DOT}">${dots}</g>${eye(0, 0)}${eye(n - 7, 0)}${eye(0, n - 7)}</svg>`;
+    const eye = (x, y) => `<rect x="${x + 0.5}" y="${y + 0.5}" width="6" height="6" rx="1.8" fill="none" stroke="${EYE}" stroke-width="1"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx="1.3" fill="${EYE}" stroke="none"/>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ${n + 6} ${n + 6}" shape-rendering="geometricPrecision"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff" stroke="none"/><g fill="${DOT}" stroke="none">${dots}</g>${eye(0, 0)}${eye(n - 7, 0)}${eye(0, n - 7)}</svg>`;
   }
 
   // src/ui.js
@@ -21097,8 +21097,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxttbbzs" : "dev";
-  var VERSION = true ? "0.18.13" : "";
+  var BUILD = true ? "mxttvvv9" : "dev";
+  var VERSION = true ? "0.18.14" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
