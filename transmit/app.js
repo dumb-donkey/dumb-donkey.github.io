@@ -21097,8 +21097,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxuymqrf" : "dev";
-  var VERSION = true ? "0.18.26" : "";
+  var BUILD = true ? "mxv2bfru" : "dev";
+  var VERSION = true ? "0.18.27" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21188,7 +21188,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   function card(c) {
     const ms = msgsOf(c.pk).slice(-3);
-    return `<div class="card" data-pk="${c.pk}"><div class="h" data-act="open" data-pk="${c.pk}">${av(c, "sm")}<b>${esc(dn(c))}</b><span class="badge">${unreadOf(c)}</span></div>${ms.map((m) => `<div class="q ${m.dir === "out" ? "o" : ""}">${esc(prev({ ...m, dir: "in" }))}</div>`).join("")}<div class="rp"><input data-reply="${c.pk}" placeholder="Reply to ${esc(dn(c))}\u2026" autocomplete="off"><button type="button" class="btn pri sm" data-act="qreply" data-pk="${c.pk}">Send</button></div></div>`;
+    return `<div class="card" data-pk="${c.pk}"><div class="h" data-act="open" data-pk="${c.pk}">${av(c, "sm")}<b>${esc(dn(c))}</b><span class="badge">${unreadOf(c)}</span></div><div class="qs">${ms.map((m) => `<div class="q ${m.dir === "out" ? "o" : ""}">${esc(prev({ ...m, dir: "in" }))}</div>`).join("")}</div><div class="rp"><input data-reply="${c.pk}" placeholder="Reply to ${esc(dn(c))}\u2026" autocomplete="off"><button type="button" class="btn pri sm" data-act="qreply" data-pk="${c.pk}">Send</button></div></div>`;
   }
   function requestCards() {
     return unknownList().map((c) => {
