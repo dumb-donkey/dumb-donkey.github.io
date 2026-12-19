@@ -21097,13 +21097,14 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxttvvv9" : "dev";
-  var VERSION = true ? "0.18.14" : "";
+  var BUILD = true ? "mxtu73k6" : "dev";
+  var VERSION = true ? "0.18.15" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
   var SKINS = [["sonar", "Sonar", "#4fd1ff", "#03060a"], ["phosphor", "Phosphor", "#5dff8f", "#010502"], ["ember", "Ember", "#ff7a2f", "#07090d"], ["helm", "Helm", "#ff9c00", "#000000"], ["mirage", "Mirage", "#e0b070", "#0c0805"], ["blackout", "Blackout", "#ff3b3b", "#050505"], ["frost", "Frost", "#dfe7ee", "#0a0d10"], ["aurora", "Aurora", "#6aa8ff", "#05070d"], ["circuit", "Circuit", "#2ee6ff", "#02060f"], ["cascade", "Cascade", "#19d36a", "#020a05"], ["abyss", "Abyss", "#1ee3cf", "#020a0e"], ["graphite", "Graphite", "#e6edf5", "#0e1013"], ["paper", "Paper", "#1f5fd1", "#eef2f7"]];
   var WEB_URL = "https://dumbdonkey.fyi/transmit/";
+  var SHARE_URL = WEB_URL + "android.html";
   var drafts = {};
   var qdrafts = {};
   var myName = "";
@@ -22374,6 +22375,7 @@ ${inviteLink()}`;
     const dndV = dndOn() ? S.dndUntil - now3() > 3600 ? "tomorrow" : 3600 : 0;
     pan(`${head("Settings")}
   <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="Your name, e.g. Reza" autocomplete="off"><div class="addr">${esc(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div></div>
+  <div class="sec">Share Transmit</div><div class="grp"><div class="pcardin"><div class="warn" style="margin-top:0">Anyone can scan this with their phone camera to get Transmit. Android phones install the app, iPhones and computers open the web version.</div><div class="qrbox">${qrSvg(SHARE_URL)}</div><div class="addr">${esc(SHARE_URL)}</div><span class="pb" data-act="copyweb">Copy link</span></div></div>
   <div class="sec">Safety</div><div class="grp"><div class="pcardin"><button type="button" id="bled" class="bkcard bk-off" style="margin:0" data-act="bkopen"><i></i><span><b id="bktext">Backup</b><small id="bkdesc"></small></span><em>Open \u203A</em></button></div>
   ${switchRow("sync", "Keep my other devices in step", "Sends a private copy of what you send to your own account.", S.syncSelf !== false, "syncself")}
 </div>
@@ -22381,7 +22383,7 @@ ${inviteLink()}`;
   <div class="sec">Look</div><div class="grp"><div class="skinrow">${SKINS.map(([v, l, ac2, bg]) => `<div class="${S.skin === v ? "on" : ""}" data-act="skin" data-v="${v}"><i style="background:linear-gradient(135deg,${bg} 55%,${ac2} 56%)"></i>${l}</div>`).join("")}</div>${switchRow("chip", "Live wallpaper", calmMotion ? "Off: your phone asks for less motion" : "Faint pulses of electricity along the background lines.", wallOn, "livewall")}<div class="row2 st"><span class="ic2">${svg("type")}</span><span class="t">Lettering</span></div>${segH("font", [["type", "Typewriter"], ["clean", "Clean"]], S.font === "clean" ? "clean" : "type")}<div class="row2 st"><span class="ic2">${svg("pen")}</span><span class="t">Text size</span></div>${segH("size", [["s", "Small"], ["m", "Medium"], ["l", "Large"]], S.size)}</div>
   <div class="sec">Privacy</div><div class="grp">${switchRow("eye", "Read receipts", "They see you read their message.", S.receipts !== false, "receipts")}${switchRow("pen", "Typing indicator", "They see when you are typing. When off, you do not see theirs either.", S.typing !== false, "typingset")}${WEB ? "" : `<div class="row2 st"><span class="t">Check for messages when this window is closed</span></div>${segH("sweep", [[0, "Off"], [1, "1 min"], [10, "10 min"], [30, "30 min"]], S.sweepMin)}`}</div>
   ${blocked.length ? `<div class="sec">Blocked people</div><div class="grp">${blocked.map((c) => `<div class="row2 st"><span class="t">${esc(dn(c))}<small>${esc(npubOf(c.pk).slice(0, 14))}\u2026</small></span><span class="pbtn" data-act="unblock" data-pk="${c.pk}">Unblock</span></div>`).join("")}</div>` : ""}
-  <div class="sec">About</div><div class="grp"><div class="row2 st"><span class="t">Transmit ${esc(VERSION)}<small>Updates itself when you open it.</small></span></div><div class="pcardin" style="border-top:1px solid var(--rim)"><div class="sec" style="margin:0 0 6px">Share Transmit</div><div class="warn" style="margin-top:0">Anyone can scan this with their phone camera to open Transmit.</div><div class="qrbox">${qrSvg(WEB_URL)}</div><div class="addr">${esc(WEB_URL)}</div><span class="pb" data-act="copyweb">Copy link</span></div></div>
+  <div class="sec">About</div><div class="grp"><div class="row2 st"><span class="t">Transmit ${esc(VERSION)}<small>Updates itself when you open it.</small></span></div></div>
   <details id="advd" ${reveal || advOpen ? "open" : ""}><summary class="sec" style="cursor:pointer;list-style:none">Advanced \u203A</summary>
   ${WEB ? `<div class="grp"><div class="pcardin">${await alertsCard()}<div class="msgline" id="updmsg"></div></div></div>` : ""}
   <div class="grp" style="margin-top:14px"><div class="pcardin"><div class="sec" style="margin:0 0 8px">Connection</div>${RELAYS.map((u) => `<div class="rl ${st[u] ? "ok" : ""}" data-u="${u}"><i></i>${esc(u.replace("wss://", ""))}</div>`).join("")}</div>${WEB ? `<div class="row2 st"><span class="ic2">${svg("down")}</span><span class="t">Update now<small>It already updates by itself. Use this only if something looks old.</small></span><span class="pbtn on" data-act="updapp">Update</span></div>` : ""}${WEB && deferredInstall ? rowH("phone", "Install Transmit on this device", "", "", 'data-act="installapp"') : ""}</div>
@@ -23186,10 +23188,10 @@ ${inviteLink()}`;
     }
     if (a === "copyweb") {
       try {
-        await navigator.clipboard.writeText(WEB_URL);
+        await navigator.clipboard.writeText(SHARE_URL);
         t.textContent = "Copied";
       } catch (err) {
-        t.textContent = WEB_URL;
+        t.textContent = SHARE_URL;
       }
       return;
     }
@@ -23502,7 +23504,8 @@ ${inviteLink()}`;
     if (a === "skin") {
       S.skin = t.dataset.v;
       await saveSettings();
-      return panSet();
+      for (const e2 of document.querySelectorAll(".skinrow [data-act=skin]")) e2.classList.toggle("on", e2.dataset.v === S.skin);
+      return;
     }
     if (a === "font") {
       S.font = t.dataset.v;
