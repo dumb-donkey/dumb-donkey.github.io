@@ -356,3 +356,52 @@ body::after{content:"";display:var(--scand);position:fixed;inset:0;pointer-event
 .brand .mk{width:36px;height:36px;border-radius:0;overflow:visible}
 /* all colours visible at once (a sideways row could not be scrolled with a mouse in the extension) */
 .skinrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:14px 8px;overflow:visible;padding:14px}.skinrow div{flex:none}
+
+/* ===== DESKTOP: a window wider than a phone gets a denser, flatter layout like a desktop messenger (the phone layout above is untouched) ===== */
+@media (min-width:761px){
+ .top{padding:10px 16px 8px;gap:10px}
+ .search,.btn{height:36px;font-size:13.5px}
+ .main{padding:0 16px 16px;gap:0;grid-template-columns:312px minmax(0,1fr)}
+ .list{border-radius:14px 0 0 14px;box-shadow:none}
+ .chat{border-radius:0 14px 14px 0;border-left:0;box-shadow:none}
+ .bigt{font-size:20px;margin:10px 16px 0}
+ .tabs{padding:8px 12px 6px}.tab{font-size:11.5px;padding:5px 10px}
+ .rows{padding:2px 6px 8px}
+ .row{padding:8px 10px;border-radius:10px;border:1px solid transparent;background:transparent;margin-bottom:1px;gap:11px;box-shadow:none}
+ .row:hover{background:var(--p2);border-color:transparent}
+ .row.sel{background:color-mix(in srgb,var(--ac) 13%,transparent);border:1px solid color-mix(in srgb,var(--ac) 32%,transparent);box-shadow:none}
+ .av{width:38px;height:38px;font-size:15px;border-radius:12px;box-shadow:none}
+ .av.sm{width:32px;height:32px;font-size:13px}
+ .nm b{font-size:14.5px}.meta{font-size:11px}
+ .ch{height:54px;padding:0 16px}
+ .log{padding:12px 20px}
+ .m{max-width:64%;padding:7px 11px;border-radius:12px;font-size:14px;line-height:1.42;box-shadow:none}
+ .m.out{box-shadow:none}
+ /* --- sheets, Settings and the other panels --- */
+ .pan.sheetm .pcard,.pcard{max-width:440px;padding:6px 16px 14px;border-radius:16px;max-height:90vh}
+ .pan.sheetm .grab{display:none}
+ .hd{margin:6px 0 8px}.hd h3{font-size:17px}
+ .xb{width:28px;height:28px}.xb svg{width:15px;height:15px}
+ .sec{margin:12px 4px 6px;font-size:10px}
+ .grp{border-radius:12px}
+ .row2{min-height:38px;padding:5px 12px;gap:10px;font-size:13.5px}
+ .row2 .ic2{width:26px;height:26px;border-radius:8px}.row2 .ic2 svg{width:15px;height:15px}
+ .row2 .t small{font-size:11.5px}.row2 .v{font-size:12.5px}
+ .tg{width:36px;height:21px;border-radius:11px}.tg:after{width:15px;height:15px;left:3px;top:3px}.tg.on:after{left:18px}
+ .seg2{margin:4px 10px 8px;border-radius:10px;padding:2px}.seg2 span{padding:5px 6px;font-size:12px;border-radius:8px}
+ .prof{padding:9px 12px;gap:10px}
+ .pbtn{height:28px;padding:0 11px;font-size:12px;border-radius:14px}
+ .pan.sheetm .pb{height:34px;margin:8px 0 0;font-size:13px;border-radius:12px}
+ .pan.sheetm .grp .pb,.pan.sheetm .row2 .pb{height:28px}
+ .pcard input[type=text],.pcard input[type=password],.pcard textarea{padding:7px 10px;font-size:13px;border-radius:9px}
+ .pcard label{font-size:11px;margin:10px 0 4px}
+ .grp .pcardin{padding:9px 12px}
+ .warn{font-size:12px;line-height:1.45}
+ .qrbox{width:168px;border-radius:14px;margin:8px auto}
+ .skinrow{grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:9px 6px;padding:10px 12px}.skinrow i{width:34px;height:34px;border-radius:11px;margin-bottom:3px}.skinrow div{font-size:10.5px}
+ .bkcard{padding:9px 12px;border-radius:12px;margin:4px 0 2px}.bkcard b{font-size:13.5px}.bkcard small{font-size:11px}
+ .addr{font-size:10.5px}
+ .bkst{padding:8px 10px;font-size:12px}
+ .comp{margin:0 14px 12px;padding:5px;border-radius:14px}
+ .cb,.cb .ic{width:36px}.cb .ic{height:36px}
+}
