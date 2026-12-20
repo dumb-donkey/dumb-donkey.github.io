@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>Transmit</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a111b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Transmit"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon48.png"><link rel="stylesheet" href="app.css"></head><body>
 <div class="app" id="app">
  <div class="top">
-  <span class="brand"><span class="mk"><img src="icons/mark96.png?v=mxv489lk" alt=""></span>TRANSMIT</span>
+  <span class="brand"><span class="mk"><img src="icons/mark96.png?v=mxv57901" alt=""></span>TRANSMIT</span>
   <div class="updone" id="updone" hidden></div>
   <button type="button" class="btn pri" id="upd" data-act="updapp" hidden>Update ready: tap to refresh</button>
   <span class="conn warn" id="conn"><i></i><span id="connt">Connecting…</span></span>
@@ -12,7 +12,7 @@
  </div>
  <div class="main">
   <div class="list">
-   <div class="bigt">Chats</div>
+   <div class="bigt"><span id="bigtx">Chats</span><span class="bigact"><button type="button" class="mini" id="backall" data-act="gotoall" hidden>‹ Chats</button><button type="button" class="mini" id="markall2" data-act="markall" hidden>Mark all read</button></span></div>
    <div class="tabs"><button type="button" class="tab on" id="tabAll" data-t="all">All</button><button type="button" class="tab" id="tabUn" data-t="un">Unread <b id="ucount">0</b></button><button type="button" class="tab" id="tabArch" data-t="arch" hidden>Archived <b id="acount">0</b></button><button type="button" class="tab" id="tabGrp" data-t="grp">Groups</button><button type="button" class="tab mk" id="markall" data-act="markall" hidden>Mark all read</button></div>
    <div class="altbar" id="instbar" hidden><span class="t"><b>Install Transmit</b><small>Opens like an app and can alert you. One tap.</small></span><span class="pbtn on" id="instbtn" data-act="instbtn">Install</span><span class="altx" data-act="instskip" title="Not now">×</span></div>
    <div class="altbar" id="altbar" hidden><span class="t"><b>Get alerts when Transmit is closed</b><small>One tap. The alert never shows who wrote.</small></span><span class="pbtn on" data-act="askon">Turn on</span><span class="altx" data-act="askskip" title="Not now">×</span></div>
@@ -49,4 +49,4 @@
 <input type="file" id="rfile" hidden>
 <input type="file" id="afile" hidden>
 <input type="file" id="cfile" hidden>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script><script src="app.js?v=mxv489lk"></script></body></html>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script><script src="app.js?v=mxv57901"></script></body></html>

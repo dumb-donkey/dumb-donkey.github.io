@@ -21176,8 +21176,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxv489lk" : "dev";
-  var VERSION = true ? "0.18.28" : "";
+  var BUILD = true ? "mxv57901" : "dev";
+  var VERSION = true ? "0.18.29" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21301,6 +21301,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#tabArch").hidden = !nArch && tab !== "arch";
     if (!nArch && tab === "arch") tab = "all";
     $("#markall").hidden = !known().some((c) => unreadOf(c) > 0);
+    $("#bigtx").textContent = { all: "Chats", un: "Unread", grp: "Groups", arch: "Archived" }[tab] || "Chats";
+    $("#markall2").hidden = $("#markall").hidden;
+    $("#backall").hidden = tab !== "arch";
     $("#instbar").hidden = !(installNeeded() && !(Date.now() - (S.instHide || 0) < 2 * 864e5));
     $("#instbtn").textContent = deferredInstall ? "Install" : "How";
     $("#altbar").hidden = !(alertsNeeded() && !(Date.now() - (S.altHide || 0) < 3 * 864e5));
@@ -21331,6 +21334,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
         i4.setSelectionRange(fs, fs);
       }
     }
+    if (nArch && tab === "all" && !q) $("#dir").insertAdjacentHTML("beforeend", `<div class="archrow" data-act="gotoarch">Archived chats (${nArch}) \u203A</div>`);
     $("#tbbadge").textContent = totalUnread() || "";
   }
   function tick(m, c) {
@@ -23590,6 +23594,16 @@ Get Transmit: ${SHARE_URL}`;
       }
       all();
       return panChatOpts(c.pk, a === "optmute" ? c.muted ? "Muted: no sounds or alerts from this chat" : "Unmuted" : a === "optarch" ? c.archived ? "Archived" : "Back in your chats" : "Done");
+    }
+    if (a === "gotoarch") {
+      tab = "arch";
+      hl = 0;
+      return renderList();
+    }
+    if (a === "gotoall") {
+      tab = "all";
+      hl = 0;
+      return renderList();
     }
     if (a === "markall") {
       for (const c of known()) {

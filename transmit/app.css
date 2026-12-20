@@ -433,3 +433,10 @@ body::after{content:"";display:var(--scand);position:fixed;inset:0;pointer-event
 .codein{text-align:center;font:700 26px "CPR","Courier New",monospace!important;letter-spacing:.18em;text-transform:uppercase;padding:12px 8px!important}
 .pill{display:inline-block;font:600 11px system-ui;padding:2px 8px;border-radius:9px;background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}.pill.w{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
 @media (min-width:761px){.codebox{font-size:28px;padding:14px 8px}.codein{font-size:22px!important;padding:8px!important}}
+
+/* title row: carries Mark all read (and the way back from Archived) on the phone, where the top pills are gone */
+.bigt{display:flex;align-items:center;justify-content:space-between;gap:10px}.bigact{display:flex;gap:8px;align-items:center}
+.mini{height:28px;padding:0 11px;border-radius:14px;border:1px solid var(--rim);background:var(--glass);color:var(--ac);font:600 12px var(--ui);cursor:pointer}.mini[hidden]{display:none}
+.archrow{margin:6px 4px 90px;padding:13px 14px;border-radius:14px;border:1px dashed var(--bd2);color:var(--mu);text-align:center;font-size:13.5px;cursor:pointer}
+@media (min-width:761px){#markall2,#backall,.archrow{display:none!important}}
+@media (max-width:760px){.tabs{display:none}.bigt{margin:14px 18px 8px}}
