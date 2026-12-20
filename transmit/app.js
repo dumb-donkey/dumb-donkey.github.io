@@ -21463,8 +21463,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxvcnadh" : "dev";
-  var VERSION = true ? "0.18.35" : "";
+  var BUILD = true ? "mxvdk7kv" : "dev";
+  var VERSION = true ? "0.18.36" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21590,7 +21590,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#markall").hidden = !known().some((c) => unreadOf(c) > 0);
     $("#bigtx").textContent = { all: "Chats", un: "Unread", grp: "Groups", arch: "Archived", talk: "Talk" }[tab] || "Chats";
     $("#markall2").hidden = $("#markall").hidden;
-    $("#backall").hidden = tab !== "arch";
+    $("#backall").hidden = tab !== "arch" && tab !== "un";
+    $("#unchip").hidden = !(tab === "all" && nUn);
+    $("#unchip").textContent = "Unread (" + nUn + ")";
     $("#instbar").hidden = !(installNeeded() && !(Date.now() - (S.instHide || 0) < 2 * 864e5));
     $("#instbtn").textContent = deferredInstall ? "Install" : "How";
     $("#altbar").hidden = !(alertsNeeded() && !(Date.now() - (S.altHide || 0) < 3 * 864e5));
@@ -21600,7 +21602,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#tabUn").classList.toggle("on", tab === "un");
     $("#tabArch").classList.toggle("on", tab === "arch");
     $("#tabGrp").classList.toggle("on", tab === "grp");
-    for (const b of document.querySelectorAll(".tabbar [data-tb]")) b.classList.toggle("on", b.dataset.tb === "chats" && (tab === "all" || tab === "arch") || b.dataset.tb === "unread" && tab === "un" || b.dataset.tb === "groups" && tab === "grp" || b.dataset.tb === "talk" && tab === "talk");
+    for (const b of document.querySelectorAll(".tabbar [data-tb]")) b.classList.toggle("on", b.dataset.tb === "chats" && (tab === "all" || tab === "arch" || tab === "un") || b.dataset.tb === "unread" && tab === "un" || b.dataset.tb === "groups" && tab === "grp" || b.dataset.tb === "talk" && tab === "talk");
     $("#req").innerHTML = unknownList().length ? `<div class="reqs">${requestCards()}</div>` : "";
     for (const [pk, v] of Object.entries(nameKeep)) {
       const i4 = document.querySelector(`[data-name="${pk}"]`);
@@ -21649,14 +21651,16 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     const holes = Array.from({ length: 56 }, () => "<i></i>").join(""), bars = Array.from({ length: 12 }, () => '<i class="o"></i>').join("");
     $("#dir").innerHTML = `<div class="radio"><div class="rant"></div><div class="rknob"></div><div class="rled"></div>
-   <div class="rscr"><div class="r1"><span>CH ${String(idx + 1).padStart(2, "0")} / ${String(l.length).padStart(2, "0")}</span><span id="rsig">READY</span></div><div class="rch">${esc(dn(c).toUpperCase().slice(0, 12))}</div><div class="rml" id="rml">${bars}</div></div>
+   <div class="rscr"><div class="r1"><span>CH ${String(idx + 1).padStart(2, "0")} / ${String(l.length).padStart(2, "0")}</span><span id="rsig">READY</span></div><div class="rch">${esc(dn(c).toUpperCase().slice(0, 12))}</div><div class="rsub" id="rsub"></div><div class="rml" id="rml">${bars}</div></div>
    <div class="rgrille">${holes}</div>
-   <div class="rdial" data-act="talknext" style="--rot:${idx * 40 % 360}deg"><b></b></div><span class="rlab">CHANNEL</span>
-   <div class="rbtns"><div class="rk" data-act="talkprev">\u25C2 PREV</div><div class="rk" data-act="talknext">NEXT \u25B8</div><div class="rk" data-act="talkchat">OPEN CHAT</div></div>
+   <div class="rctl"><div class="rdw"><div class="rdial" data-act="talknext" style="--rot:${idx * 40 % 360}deg"><b></b></div><span class="rlab">CHANNEL</span></div>
+   <div class="rbtns"><div class="rk" data-act="talkprev">\u25C2 PREV</div><div class="rk" data-act="talknext">NEXT \u25B8</div><div class="rk" data-act="talkchat">OPEN CHAT</div></div></div>
    <div class="rptt" id="rptt">PUSH TO TALK<small>HOLD</small></div></div>`;
     talkPaint();
   }
   function talkPaint() {
+    const sub = $("#rsub");
+    if (sub) sub.textContent = TK.tx ? "TX " + String(Math.floor((Date.now() - (TK.txAt || Date.now())) / 1e3)).padStart(2, "0") + "s  \u25CF ON AIR" : TK.rx ? "INCOMING VOICE" : TK.heard ? "LAST HEARD " + TK.heard : "STANDBY  \xB7  HOLD TO TALK";
     const sg = $("#rsig");
     if (sg) {
       sg.textContent = talkStatus();
@@ -21670,6 +21674,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function talkStep(d) {
     const l = talkPeers();
     if (!l.length || TK.tx) return;
+    try {
+      navigator.vibrate && navigator.vibrate(8);
+    } catch (e) {
+    }
     const i4 = Math.max(0, l.findIndex((c) => c.pk === TK.pk));
     TK.pk = l[(i4 + d + l.length) % l.length].pk;
     click();
@@ -21690,7 +21698,12 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     TK.err = "";
     try {
       talkOn();
+      try {
+        navigator.vibrate && navigator.vibrate(18);
+      } catch (e) {
+      }
       TK.tx = { pk: c.pk };
+      TK.txAt = Date.now();
       talkPaint();
       const t = await startTalk((piece) => eng.control(c.pk, "talk", piece), (v) => {
         TK.lvl = v;
@@ -21721,6 +21734,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     TK.lvl = 0;
     talkPaint();
     talkOff();
+    try {
+      navigator.vibrate && navigator.vibrate([10, 40, 10]);
+    } catch (e) {
+    }
     await h.stop();
     talkPaint();
   }
@@ -21749,10 +21766,15 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
           TK.rx = null;
           TK.lvl = 0;
           rxOff();
+          TK.heard = (/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
           talkPaint();
         }
       });
       rxOn();
+      try {
+        navigator.vibrate && navigator.vibrate([25, 50, 25]);
+      } catch (e2) {
+      }
       if (tab === "talk") {
         TK.pk = d.pk;
         TK.sig = "";
@@ -21773,10 +21795,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     TK.rx.feed(d.seq, d.data, d.end);
   });
   setInterval(() => {
-    if (TK.rx && !TK.tx) {
-      TK.lvl = TK.rx.audio.paused ? 0 : 0.2 + Math.random() * 0.7;
-      talkPaint();
-    }
+    if (tab !== "talk") return;
+    if (TK.rx && !TK.tx) TK.lvl = TK.rx.audio.paused ? 0 : 0.2 + Math.random() * 0.7;
+    else if (!TK.tx) TK.lvl = Math.random() < 0.35 ? Math.random() * 0.14 : 0;
+    talkPaint();
   }, 150);
   document.addEventListener("pointerdown", (e) => {
     if (e.target.closest("#rptt")) {
@@ -23936,6 +23958,10 @@ Then tap + and choose Enter a code.`;
       } catch (err) {
       }
       return;
+    }
+    if (a === "gotounread") {
+      tab = "un";
+      return renderList();
     }
     if (a === "talknext") return talkStep(1);
     if (a === "talkprev") return talkStep(-1);
