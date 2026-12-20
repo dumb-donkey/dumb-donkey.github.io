@@ -21176,8 +21176,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxv5wjfi" : "dev";
-  var VERSION = true ? "0.18.30" : "";
+  var BUILD = true ? "mxv6gtua" : "dev";
+  var VERSION = true ? "0.18.31" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22401,7 +22401,7 @@ ${inviteLink()}`;
     const k = (await eng.codes()).filter((x) => !x.team).sort((a, b) => b.at - a.at)[0];
     const nameAsk = myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savenamec">Save name</span><div class="msgline" id="namemsg"></div>`;
     let body;
-    if (k) body = `<div class="codebox" id="codeshow">${esc(fmtCode(k.code))}</div><p class="warn" style="text-align:center">Send it by text, call, or in person.<br>Good for <b>24 hours</b>, or until they use it.</p><span class="pb on" data-act="codeshare">Share code + link to get Transmit</span><span class="pb" data-act="codecopy">Copy code only</span><p class="warn" style="font-size:11.5px;text-align:center">Sharing also sends the link to get Transmit, for someone who does not have it yet.</p><div class="bkst a" style="margin-top:12px"><b>WAITING</b>Not used yet \xB7 good until ${esc(new Date(k.exp * 1e3).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</div><div class="msgline" id="codemsg">${esc(err)}</div><span class="pb g" data-act="codemake">Make a new code</span>`;
+    if (k) body = `<div class="codebox" id="codeshow" data-act="codecopy">${esc(fmtCode(k.code))}</div><p class="warn" style="text-align:center">Send it by text, call, or in person.<br>Good for <b>24 hours</b>, or until they use it.</p><span class="pb on" data-act="codeshare">Send my code</span><p class="warn" style="font-size:11.5px;text-align:center">Tap the code to copy it. Sending also includes the link to get Transmit.</p><div class="bkst a" style="margin-top:12px"><b>WAITING</b>Not used yet \xB7 good until ${esc(new Date(k.exp * 1e3).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</div><div class="msgline" id="codemsg">${esc(err)}</div><span class="pb g" data-act="codemake">Make a new code</span>`;
     else if (codeUsedInfo && C.get(codeUsedInfo.pk)) {
       const u = C.get(codeUsedInfo.pk);
       body = `<div class="codebox" style="opacity:.35">\xB7 \xB7 \xB7 \xB7 - \xB7 \xB7 \xB7 \xB7</div><div class="bkst g" style="margin-top:10px"><b>USED</b>${esc(dn(u))} used your code. You are connected.</div><span class="pb on" data-act="open" data-pk="${u.pk}">Open chat with ${esc(dn(u))}</span><span class="pb" data-act="codemake">Get a new code</span><p class="warn" style="font-size:11.5px">A code stops working the moment it is used.</p>`;
@@ -22568,7 +22568,7 @@ ${inviteLink()}`;
     const dndV = dndOn() ? S.dndUntil - now3() > 3600 ? "tomorrow" : 3600 : 0;
     pan(`${head("Settings")}
   <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="Your name, e.g. Reza" autocomplete="off"><div class="addr">${esc(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div></div>
-  <div class="sec">Share Transmit</div><div class="grp"><div class="pcardin"><div class="warn" style="margin-top:0">Send people the link to get Transmit. It works on Android, iPhone and computers.</div><span class="pb on" data-act="sharelink">Share link</span><span class="pb" data-act="copyweb">Copy link</span></div></div>
+  <div class="sec">Share Transmit</div><div class="grp"><div class="pcardin"><div class="warn" style="margin-top:0">Know someone who needs Transmit? Send them the link. It works on Android, iPhone and computers.</div><span class="pb on" data-act="sharelink">Invite someone to Transmit</span></div></div>
   <div class="sec">Safety</div><div class="grp"><div class="pcardin"><button type="button" id="bled" class="bkcard bk-off" style="margin:0" data-act="bkopen"><i></i><span><b id="bktext">Backup</b><small id="bkdesc"></small></span><em>Open \u203A</em></button></div>
   ${switchRow("sync", "Keep my other devices in step", "Sends a private copy of what you send to your own account.", S.syncSelf !== false, "syncself")}
 </div>
@@ -23231,11 +23231,15 @@ ${inviteLink()}`;
     if (a === "codecopy") {
       const k = (await eng.codes()).filter((x) => !x.team).sort((x, y) => y.at - x.at)[0];
       if (!k) return;
+      const was = t.textContent;
       try {
         await navigator.clipboard.writeText(fmtCode(k.code));
         t.textContent = "Copied";
+        setTimeout(() => {
+          t.textContent = was;
+        }, 1200);
       } catch (err) {
-        t.textContent = fmtCode(k.code);
+        t.textContent = was;
       }
       return;
     }
