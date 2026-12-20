@@ -21176,8 +21176,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxv712lq" : "dev";
-  var VERSION = true ? "0.18.32" : "";
+  var BUILD = true ? "mxv7mvh5" : "dev";
+  var VERSION = true ? "0.18.33" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22461,7 +22461,7 @@ ${inviteLink()}`;
   async function panShare(err = "") {
     scanStop();
     const k = (await eng.codes()).filter((x) => !x.team).sort((a, b) => b.at - a.at)[0];
-    const nameAsk = myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savenamec">Save name</span><div class="msgline" id="namemsg"></div>`;
+    const nameAsk = myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Alex" autocomplete="off"><span class="pb on" data-act="savenamec">Save name</span><div class="msgline" id="namemsg"></div>`;
     let body;
     if (k) body = `<div class="codebox" id="codeshow" data-act="codecopy">${esc(fmtCode(k.code))}</div><p class="warn" style="text-align:center">Send it by text, call, or in person.<br>Good for <b>24 hours</b>, or until they use it.</p><span class="pb on" data-act="codeshare">Send my code</span><p class="warn" style="font-size:11.5px;text-align:center">Tap the code to copy it. Sending also includes the link to get Transmit.</p><div class="bkst a" style="margin-top:12px"><b>WAITING</b>Not used yet \xB7 good until ${esc(new Date(k.exp * 1e3).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</div><div class="msgline" id="codemsg">${esc(err)}</div><span class="pb g" data-act="codemake">Make a new code</span>`;
     else if (codeUsedInfo && C.get(codeUsedInfo.pk)) {
@@ -22566,7 +22566,7 @@ ${inviteLink()}`;
     const seg = addSeg(which);
     if (which === "invite") {
       pan(`${head("New chat")}${seg}
-    ${myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename2">Save name</span><div class="msgline" id="namemsg"></div>`}
+    ${myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Alex" autocomplete="off"><span class="pb on" data-act="savename2">Save name</span><div class="msgline" id="namemsg"></div>`}
     <div class="seg" style="margin:6px 0 10px">${[["new", "New to Transmit"], ["have", "Has Transmit"]].map(([v, l]) => `<button type="button" data-act="invmode" data-v="${v}" class="${invMode === v ? "on" : ""}">${l}</button>`).join("")}</div>
     <p class="warn" style="text-align:center">${invMode === "have" ? "For someone who already has Transmit: they tap <b>New \u2192 Scan</b> in Transmit and scan this. It only adds you." : "For someone new: they scan this with their phone camera. It installs Transmit and adds you."}</p>
     <div class="qrbox" id="invqr">${qrSvg(invMode === "have" ? makeInvite() : inviteLink())}</div>
@@ -22629,7 +22629,7 @@ ${inviteLink()}`;
     const wallOn = S.liveWall !== false && !calmMotion;
     const dndV = dndOn() ? S.dndUntil - now3() > 3600 ? "tomorrow" : 3600 : 0;
     pan(`${head("Settings")}
-  <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="Your name, e.g. Reza" autocomplete="off"><div class="addr">${esc(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div></div>
+  <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="Your name, e.g. Alex" autocomplete="off"><div class="addr">${esc(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div></div>
   <div class="sec">Share Transmit</div><div class="grp"><div class="pcardin"><div class="warn" style="margin-top:0">Know someone who needs Transmit? Send them the link. It works on Android, iPhone and computers.</div><span class="pb on" data-act="sharelink">Invite someone to Transmit</span></div></div>
   <div class="sec">Safety</div><div class="grp"><div class="pcardin"><button type="button" id="bled" class="bkcard bk-off" style="margin:0" data-act="bkopen"><i></i><span><b id="bktext">Backup</b><small id="bkdesc"></small></span><em>Open \u203A</em></button></div>
   ${switchRow("sync", "Keep my other devices in step", "Sends a private copy of what you send to your own account.", S.syncSelf !== false, "syncself")}
@@ -22753,7 +22753,7 @@ ${inviteLink()}`;
     all();
   }
   function panNudge() {
-    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. ${AND && AND.saveBackup ? "Your chats are backed up automatically: Transmit saves a copy into your Downloads folder every day. About once a week it will ask you to send a copy to your email or Drive." : AND ? "One more step keeps it safe: save a backup file. Keep it somewhere private (the Downloads folder is fine)." : "One more step keeps it safe: choose a backup folder. Transmit then saves into it automatically."}</p>${AND && AND.saveBackup ? '<span class="pb on" data-act="closepan">Got it</span>' : AND ? '<span class="pb on" data-act="bksave">Save a backup file</span><span class="pb g" data-act="closepan">Later</span>' : '<span class="pb on" data-act="nudgego">Choose backup folder</span><span class="pb g" data-act="closepan">Later</span>'}<div class="warn">${AND && AND.saveBackup ? "The backup files stay in your Downloads folder, even if you remove the app. On a new phone, tap Restore from a backup on the first screen." : `Without a backup, removing ${AND ? "the app" : "the extension"} erases the account for good. The Backup button at the top turns green once you are backed up.`}</div>`, true);
+    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Alex" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. ${AND && AND.saveBackup ? "Your chats are backed up automatically: Transmit saves a copy into your Downloads folder every day. About once a week it will ask you to send a copy to your email or Drive." : AND ? "One more step keeps it safe: save a backup file. Keep it somewhere private (the Downloads folder is fine)." : "One more step keeps it safe: choose a backup folder. Transmit then saves into it automatically."}</p>${AND && AND.saveBackup ? '<span class="pb on" data-act="closepan">Got it</span>' : AND ? '<span class="pb on" data-act="bksave">Save a backup file</span><span class="pb g" data-act="closepan">Later</span>' : '<span class="pb on" data-act="nudgego">Choose backup folder</span><span class="pb g" data-act="closepan">Later</span>'}<div class="warn">${AND && AND.saveBackup ? "The backup files stay in your Downloads folder, even if you remove the app. On a new phone, tap Restore from a backup on the first screen." : `Without a backup, removing ${AND ? "the app" : "the extension"} erases the account for good. The Backup button at the top turns green once you are backed up.`}</div>`, true);
   }
   async function panBackup() {
     const hasPw = !!await metaGet("bkpw");
