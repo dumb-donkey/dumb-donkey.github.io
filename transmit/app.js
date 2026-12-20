@@ -21176,8 +21176,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxv6gtua" : "dev";
-  var VERSION = true ? "0.18.31" : "";
+  var BUILD = true ? "mxv712lq" : "dev";
+  var VERSION = true ? "0.18.32" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22178,7 +22178,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     scanStop();
     $("#pan").classList.remove("on", "sheetm");
   }
-  var IC = { x: "M6 6l12 12M18 6L6 18", bell: "M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20h4", moon: "M20 14A8 8 0 1110 4a6 6 0 0010 10z", link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6", pen: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3", phone: "M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2", pin: "M12 17v5M8 3h8l-1 7 3 4H6l3-4z", mute: "M5 9v6h4l5 4V5L9 9zM18 9l4 6M22 9l-4 6", arch: "M3 5h18v4H3zM5 9v10h14V9M10 13h4", unread: "M4 6h16v12H4zM4 7l8 6 8-6", block: "M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", copy: "M9 9h11v11H9zM5 15V5h10", key: "M15 8a4 4 0 11-3 6.6L4 22v-3h3v-3h3l2.4-2.4", share: "M12 15V3M7 8l5-5 5 5M5 14v6h14v-6", down: "M12 4v12M7 11l5 5 5-5M5 20h14", sync: "M20 8a8 8 0 00-14-2M4 4v4h4M4 16a8 8 0 0014 2M20 20v-4h-4", chip: "M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4", type: "M5 5h14M12 5v14M9 19h6", lock: "M5 11h14v9H5zM8 11V8a4 4 0 018 0v3", dev: "M3 5h12v9H3zM7 18h4M19 8h-1v10h1z", qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v6h-6", sig: "M3 13.5L17 6.5 13.2 19 11.2 14zM15.5 3a8.5 8.5 0 015.5 5.5" };
+  var IC = { logout: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9", x: "M6 6l12 12M18 6L6 18", bell: "M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20h4", moon: "M20 14A8 8 0 1110 4a6 6 0 0010 10z", link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6", pen: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3", phone: "M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2", pin: "M12 17v5M8 3h8l-1 7 3 4H6l3-4z", mute: "M5 9v6h4l5 4V5L9 9zM18 9l4 6M22 9l-4 6", arch: "M3 5h18v4H3zM5 9v10h14V9M10 13h4", unread: "M4 6h16v12H4zM4 7l8 6 8-6", block: "M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", copy: "M9 9h11v11H9zM5 15V5h10", key: "M15 8a4 4 0 11-3 6.6L4 22v-3h3v-3h3l2.4-2.4", share: "M12 15V3M7 8l5-5 5 5M5 14v6h14v-6", down: "M12 4v12M7 11l5 5 5-5M5 20h14", sync: "M20 8a8 8 0 00-14-2M4 4v4h4M4 16a8 8 0 0014 2M20 20v-4h-4", chip: "M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4", type: "M5 5h14M12 5v14M9 19h6", lock: "M5 11h14v9H5zM8 11V8a4 4 0 018 0v3", dev: "M3 5h12v9H3zM7 18h4M19 8h-1v10h1z", qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v6h-6", sig: "M3 13.5L17 6.5 13.2 19 11.2 14zM15.5 3a8.5 8.5 0 015.5 5.5" };
   var svg = (k) => `<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
   var tgH = (on2) => `<i class="tg ${on2 ? "on" : ""}"></i>`;
   var rowH = (ic, title, sub, right = "", attrs = "", cls = "") => `<div class="row2 ${cls}" ${attrs}><span class="ic2">${svg(ic)}</span><span class="t">${title}${sub ? `<small>${sub}</small>` : ""}</span>${right ? `<span class="v">${right}</span>` : ""}</div>`;
@@ -22388,6 +22388,68 @@ ${inviteLink()}`;
     }, 300);
   }
   var addSeg = (which) => `<div class="seg">${[["code", "Code"], ["scan", "Scan"], ["join", "Paste"], ["group", "Group"]].map(([v, l]) => `<button type="button" data-act="addtab" data-v="${v}" class="${which === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  var outOK = false;
+  function panLogout() {
+    outOK = false;
+    const has = !!bkStat?.at, st = ledState(bkStat, bkFolder), here = AND ? "phone" : "device";
+    pan(`${head("Log out?")}<p class="warn" style="color:var(--tx);margin-top:0">This removes your account and all your chats from <b>this ${here}</b>. Nothing is deleted for the people you talked to.</p><div class="bkst ${has ? st.c : "r"}"><b>${esc(has ? st.t : "NO BACKUP YET")}</b>${has ? "Last backup " + esc(new Date(bkStat.at * 1e3).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : "You will not be able to get your chats back."}</div><span class="pb" data-act="outbk">Save a backup now</span><div class="chk" data-act="outchk"><i id="outbox"></i><span>I have a backup (or my 12 words), so I can log back in later.</span></div><span class="pb danger off" id="outgo" data-act="outgo">Log out</span><span class="pb g" data-act="closepan">Cancel</span><div class="msgline bad" id="wipemsg"></div>`, true);
+  }
+  function panDelete() {
+    pan(`${head("Delete everything?")}<p class="warn" style="color:var(--tx);margin-top:0">This cannot be undone. It erases:</p><ul class="dl"><li>All chats and messages on this ${AND ? "phone" : "device"}</li><li>Your account key, so nobody can ever read your old messages again</li><li>Alerts for this ${AND ? "phone" : "device"} (turned off)</li><li>Invite codes you made but nobody used</li>${AND ? "<li>Backup files Transmit saved in Downloads</li>" : ""}</ul><p class="warn" style="font-size:12px">People you wrote to keep what they already received.${AND ? "" : " Backup files you saved yourself stay where you put them."}</p><input type="text" id="delconf" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="pb danger off" id="delgo" data-act="delgo">Delete everything</span><span class="pb g" data-act="closepan">Cancel</span><div class="msgline bad" id="wipemsg"></div>`, true);
+    $("#delconf").addEventListener("input", () => {
+      $("#delgo").classList.toggle("off", $("#delconf").value.trim() !== "DELETE");
+    });
+  }
+  async function wipeDevice(del) {
+    const note = (t) => {
+      const m = $("#wipemsg");
+      if (m) {
+        m.className = "msgline";
+        m.textContent = t;
+      }
+    };
+    note("Working\u2026");
+    try {
+      if (AND && AND.disableAlerts) AND.disableAlerts();
+    } catch (e) {
+    }
+    try {
+      await alertsOff();
+    } catch (e) {
+    }
+    try {
+      for (const k of await eng.codes()) await eng.markCodeUsed(k.h);
+    } catch (e) {
+    }
+    try {
+      if (del && AND && AND.deleteBackups) AND.deleteBackups();
+    } catch (e) {
+    }
+    try {
+      if (AND && AND.clearAccount) AND.clearAccount();
+    } catch (e) {
+    }
+    try {
+      if (!WEB && window.chrome && chrome.alarms) chrome.alarms.clear("sweep");
+    } catch (e) {
+    }
+    try {
+      await eng.stop();
+    } catch (e) {
+    }
+    await wipeAll();
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch (e) {
+    }
+    try {
+      for (const k of await caches.keys()) await caches.delete(k);
+      for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    } catch (e) {
+    }
+    location.reload();
+  }
   var foundCode = null;
   var codeUsedInfo = null;
   var codeLook = 0;
@@ -22577,6 +22639,7 @@ ${inviteLink()}`;
   <div class="sec">Privacy</div><div class="grp">${switchRow("eye", "Read receipts", "They see you read their message.", S.receipts !== false, "receipts")}${switchRow("pen", "Typing indicator", "They see when you are typing. When off, you do not see theirs either.", S.typing !== false, "typingset")}${WEB ? "" : `<div class="row2 st"><span class="t">Check for messages when this window is closed</span></div>${segH("sweep", [[0, "Off"], [1, "1 min"], [10, "10 min"], [30, "30 min"]], S.sweepMin)}`}</div>
   ${blocked.length ? `<div class="sec">Blocked people</div><div class="grp">${blocked.map((c) => `<div class="row2 st"><span class="t">${esc(dn(c))}<small>${esc(npubOf(c.pk).slice(0, 14))}\u2026</small></span><span class="pbtn" data-act="unblock" data-pk="${c.pk}">Unblock</span></div>`).join("")}</div>` : ""}
   <div class="sec">About</div><div class="grp"><div class="row2 st"><span class="t">Transmit ${esc(VERSION)}<small>Updates itself when you open it.</small></span></div></div>
+  <div class="sec">Account</div><div class="grp">${rowH("logout", `Log out of this ${AND ? "phone" : "device"}`, "Removes your account and chats from here. You can bring them back from a backup.", "\u203A", 'data-act="logoutask"')}${rowH("trash", "Delete my account\u2026", "Erases everything and turns alerts off.", "\u203A", 'data-act="deleteask"', "danger")}</div>
   <details id="advd" ${reveal || advOpen ? "open" : ""}><summary class="sec" style="cursor:pointer;list-style:none">Advanced \u203A</summary>
   ${WEB ? `<div class="grp"><div class="pcardin">${await alertsCard()}<div class="msgline" id="updmsg"></div></div></div>` : ""}
   <div class="grp" style="margin-top:14px"><div class="pcardin"><div class="sec" style="margin:0 0 8px">Connection</div>${RELAYS.map((u) => `<div class="rl ${st[u] ? "ok" : ""}" data-u="${u}"><i></i>${esc(u.replace("wss://", ""))}</div>`).join("")}</div>${WEB ? `<div class="row2 st"><span class="ic2">${svg("down")}</span><span class="t">Update now<small>It already updates by itself. Use this only if something looks old.</small></span><span class="pbtn on" data-act="updapp">Update</span></div>` : ""}${WEB && deferredInstall ? rowH("phone", "Install Transmit on this device", "", "", 'data-act="installapp"') : ""}</div>
@@ -23270,6 +23333,32 @@ Then tap + and choose Enter a code.`;
       } catch (err) {
       }
       return;
+    }
+    if (a === "logoutask") return panLogout();
+    if (a === "deleteask") return panDelete();
+    if (a === "outbk") {
+      t.textContent = "Saving\u2026";
+      try {
+        await bkSaveFile();
+      } catch (err) {
+      }
+      t.textContent = "Backup saved";
+      return;
+    }
+    if (a === "outchk") {
+      outOK = !outOK;
+      $("#outbox").classList.toggle("on", outOK);
+      $("#outbox").textContent = outOK ? "\u2713" : "";
+      $("#outgo").classList.toggle("off", !outOK);
+      return;
+    }
+    if (a === "outgo") {
+      if (!outOK) return;
+      return wipeDevice(false);
+    }
+    if (a === "delgo") {
+      if ($("#delconf").value.trim() !== "DELETE") return;
+      return wipeDevice(true);
     }
     if (a === "codego") return codeGo();
     if (a === "savenamec") {
