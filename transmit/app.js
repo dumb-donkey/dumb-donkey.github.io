@@ -18302,6 +18302,13 @@ zoo`.split("\n");
         await metaSet("codes", list.filter((x) => x.h !== k.h));
         this.markCodeUsed(k.h).catch(() => {
         });
+        if (k.team) {
+          const t = await this.team();
+          if (t && t.owner && t.tid === k.team.tid && !t.members.some((m2) => m2.k === from) && !t.reqs.some((x) => x.k === from)) {
+            t.reqs.push({ k: from, n: theirName, at: now2() });
+            await metaSet("team", t);
+          }
+        }
         this.dispatchEvent(new CustomEvent("codeused", { detail: { pk: from, h: k.h, team: k.team || null } }));
         changed();
         return null;
@@ -18831,6 +18838,72 @@ zoo`.split("\n");
     async markCodeUsed(h) {
       const ev = finalizeEvent({ kind: 30078, created_at: now2() + 1, tags: [["d", h], ["used", "1"], ["expiration", String(now2() + 3600)]], content: "" }, this.sk);
       await firstOk(this.getPool().publish(RELAYS, ev));
+    }
+    // ---- team: a list of everyone on a team, published by the owner (signed, so nobody else can change it); the owner approves who is on it
+    async team() {
+      return await metaGet("team") || null;
+    }
+    async teamCreate(name) {
+      const myN = (await metaGet("profile"))?.name || "";
+      const t = { tid: bytesToHex(crypto.getRandomValues(new Uint8Array(6))), name: String(name || "My team").trim().slice(0, 40) || "My team", owner: true, members: [{ k: this.pk, n: myN }], reqs: [] };
+      await metaSet("team", t);
+      await this.teamPublish();
+      return t;
+    }
+    async teamPublish() {
+      const t = await this.team();
+      if (!t || !t.owner) return false;
+      const ev = finalizeEvent({ kind: 30078, created_at: now2(), tags: [["d", "tx-team-" + t.tid], ["t", "tx-team"]], content: JSON.stringify({ v: 1, name: t.name, members: t.members.slice(0, 200).map((m) => ({ k: m.k, n: String(m.n || "").slice(0, 40) })) }) }, this.sk);
+      return firstOk(this.getPool().publish(RELAYS, ev));
+    }
+    async teamApprove(k) {
+      const t = await this.team();
+      if (!t || !t.owner) return;
+      const r = t.reqs.find((x) => x.k === k);
+      t.reqs = t.reqs.filter((x) => x.k !== k);
+      if (r && !t.members.some((m) => m.k === k)) t.members.push({ k, n: r.n || "" });
+      await metaSet("team", t);
+      await this.teamPublish();
+    }
+    async teamDecline(k) {
+      const t = await this.team();
+      if (!t || !t.owner) return;
+      t.reqs = t.reqs.filter((x) => x.k !== k);
+      await metaSet("team", t);
+    }
+    async teamRemove(k) {
+      const t = await this.team();
+      if (!t || !t.owner || k === this.pk) return;
+      t.members = t.members.filter((m) => m.k !== k);
+      await metaSet("team", t);
+      await this.teamPublish();
+    }
+    async teamJoin(ownerPk, tid, name) {
+      const t = await this.team();
+      if (t) return false;
+      await metaSet("team", { tid, name, owner: false, ownerPk, members: [], at: now2() });
+      return true;
+    }
+    async teamRefresh() {
+      const t = await this.team();
+      if (!t || t.owner) return t;
+      const evs = await this.getPool().querySync(RELAYS, { kinds: [30078], authors: [t.ownerPk], "#d": ["tx-team-" + t.tid] }, { maxWait: 7e3 });
+      const ev = evs.sort((a, b) => b.created_at - a.created_at)[0];
+      if (!ev) return t;
+      try {
+        const j = JSON.parse(ev.content);
+        if (Array.isArray(j.members)) {
+          t.members = j.members.filter((m) => /^[0-9a-f]{64}$/.test(m.k)).slice(0, 200).map((m) => ({ k: m.k, n: String(m.n || "").slice(0, 40) }));
+          if (j.name) t.name = String(j.name).slice(0, 40);
+          t.at = now2();
+          await metaSet("team", t);
+        }
+      } catch (e) {
+      }
+      return t;
+    }
+    async teamLeave() {
+      await metaSet("team", null);
     }
     async profileTags() {
       const n = (await metaGet("profile"))?.name;
@@ -21176,8 +21249,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxv7mvh5" : "dev";
-  var VERSION = true ? "0.18.33" : "";
+  var BUILD = true ? "mxv8efyl" : "dev";
+  var VERSION = true ? "0.18.34" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22450,13 +22523,39 @@ ${inviteLink()}`;
     }
     location.reload();
   }
+  async function panTeam(note = "") {
+    scanStop();
+    const t = await eng.team();
+    if (!t) return pan(`${head("Team")}<p class="warn" style="margin-top:0">A team is one list of everyone you work with, so people can find each other without trading codes. Only the owner adds or removes people.</p><label>Name your team</label><input type="text" id="tname" maxlength="40" value="My team" autocomplete="off"><span class="pb on" data-act="teamcreate">Create a team</span><p class="warn" style="font-size:12px">Already on a team? Ask the owner for a team code, then use <b>Enter a code</b>.</p><span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
+    let fresh2 = t;
+    if (!t.owner) {
+      try {
+        fresh2 = await eng.teamRefresh() || t;
+      } catch (e) {
+      }
+    }
+    const ownerPk = t.owner ? eng.pk : t.ownerPk, me = eng.pk, mem = fresh2.members || [];
+    const rows = mem.map((m) => {
+      const c = C.get(m.k), nm = m.k === me ? myName || "You" : m.n || c && dn(c) || "Someone", role = m.k === ownerPk ? "Team owner" : "Team member";
+      const st = m.k === me ? '<span class="pill">you</span>' : c && c.status === "known" ? '<span class="pill">connected</span>' : `<span class="pbtn on" data-act="teamadd" data-k="${m.k}" data-n="${esc(m.n || "")}">Add</span>`;
+      return `<div class="tm"><span class="av">${esc(nm.slice(0, 1).toUpperCase())}</span><span class="t">${esc(nm)}<small>${role}</small></span>${st}${t.owner && m.k !== me ? `<span class="pbtn" data-act="teamrm" data-k="${m.k}" title="Remove from the team">\u2715</span>` : ""}</div>`;
+    }).join("");
+    let owner = "";
+    if (t.owner) {
+      const reqs = (t.reqs || []).map((r) => `<div class="tm"><span class="av">${esc((r.n || "?").slice(0, 1).toUpperCase())}</span><span class="t">${esc(r.n || "Someone")}<small>Wants to join</small></span><span class="pbtn on" data-act="teamapprove" data-k="${r.k}">Approve</span><span class="pbtn" data-act="teamdecline" data-k="${r.k}">No</span></div>`).join("");
+      const k = (await eng.codes()).filter((x) => x.team && x.team.tid === t.tid).sort((a, b) => b.at - a.at)[0];
+      owner = (reqs ? `<div class="sec">Waiting for your OK</div><div class="grp">${reqs}</div>` : "") + `<div class="sec">Add someone to the team</div><div class="grp"><div class="pcardin">${k ? `<div class="codebox" data-act="codecopy2" data-code="${esc(fmtCode(k.code))}" style="font-size:26px;padding:14px 8px">${esc(fmtCode(k.code))}</div><span class="pb on" data-act="teamshare">Send team code</span><p class="warn" style="font-size:11.5px;text-align:center">Good for 24 hours, one person. They enter it, then you approve them here.</p>` : '<p class="warn" style="margin-top:0">Make a team code and send it. They enter it, then you approve them here.</p>'}<span class="pb ${k ? "" : "on"}" data-act="teammake">${k ? "Make a new team code" : "Make a team code"}</span></div></div>`;
+    }
+    const wait = !t.owner && !mem.some((m) => m.k === me) ? '<div class="bkst a"><b>WAITING</b>The team owner has not approved you yet. Pull to refresh in a bit.</div>' : "";
+    pan(`${head(esc(fresh2.name || "Team"))}${note ? `<div class="msgline">${esc(note)}</div>` : ""}${wait}<div class="grp">${rows || '<div class="row2 st"><span class="t">No one here yet</span></div>'}</div>${owner}${t.owner ? "" : '<span class="pb g" data-act="teamrefresh">Refresh the list</span><span class="pb g" data-act="teamleave">Leave this team</span>'}<span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
+  }
   var foundCode = null;
   var codeUsedInfo = null;
   var codeLook = 0;
   var bigopt = (act, t, sub) => `<div class="bigopt" data-act="${act}"><b>${t}</b><small>${sub}</small></div>`;
   function panMenu() {
     scanStop();
-    pan(`${head("Add someone")}<p class="warn" style="margin-top:0">Connect with a person using a short code. No scanning.</p>${bigopt("codeshow", "Share my code", "Get a code to send to them")}${bigopt("codeenter", "Enter a code", "They sent you one")}<div class="sec">Other</div><div class="grp"><div class="row2" data-act="addtab" data-v="group"><span class="t">Make a group chat</span><span class="v">\u203A</span></div></div>`, true);
+    pan(`${head("Add someone")}<p class="warn" style="margin-top:0">Connect with a person using a short code. No scanning.</p>${bigopt("codeshow", "Share my code", "Get a code to send to them")}${bigopt("codeenter", "Enter a code", "They sent you one")}<div class="sec">Other</div><div class="grp"><div class="row2" data-act="addtab" data-v="group"><span class="t">Make a group chat</span><span class="v">\u203A</span></div><div class="row2" data-act="teamopen"><span class="t">Team<small>Everyone you work with, in one list</small></span><span class="v">\u203A</span></div></div>`, true);
   }
   async function panShare(err = "") {
     scanStop();
@@ -22525,7 +22624,7 @@ ${inviteLink()}`;
       if (info.pk === eng.pk) throw new Error("That is your own code.");
       foundCode = info;
       msg.textContent = "";
-      box.innerHTML = row2(info.name, "Found") + '<span class="pb on" data-act="codego">Connect</span>';
+      box.innerHTML = row2(info.name, info.team ? "Team: " + info.team.name : "Found") + '<span class="pb on" data-act="codego">' + (info.team ? "Connect and ask to join the team" : "Connect") + "</span>";
     } catch (e) {
       if (my !== codeLook) return;
       msg.className = "msgline bad";
@@ -22552,6 +22651,21 @@ ${inviteLink()}`;
     if (!info.paste) {
       try {
         await eng.useCode(info);
+      } catch (e) {
+      }
+    }
+    if (info.team) {
+      try {
+        if (await eng.teamJoin(info.pk, info.team.tid, info.team.name)) {
+          const b = $("#updone");
+          if (b) {
+            b.textContent = "\u2713 You asked to join " + info.team.name + ". The owner will approve you.";
+            b.hidden = false;
+            setTimeout(() => {
+              b.hidden = true;
+            }, 8e3);
+          }
+        }
       } catch (e) {
       }
     }
@@ -23139,7 +23253,7 @@ ${inviteLink()}`;
       if (c) C.set(c.pk, c);
       const b = $("#updone");
       if (b && c) {
-        b.textContent = "\u2713 " + dn(c) + " used your code. You are connected.";
+        b.textContent = e.detail.team ? "\u2713 " + dn(c) + " wants to join your team. Open + > Team to approve." : "\u2713 " + dn(c) + " used your code. You are connected.";
         b.hidden = false;
         setTimeout(() => {
           b.hidden = true;
@@ -23359,6 +23473,79 @@ Then tap + and choose Enter a code.`;
     if (a === "delgo") {
       if ($("#delconf").value.trim() !== "DELETE") return;
       return wipeDevice(true);
+    }
+    if (a === "teamopen") return panTeam();
+    if (a === "teamrefresh") return panTeam("Refreshed.");
+    if (a === "teamcreate") {
+      const n = ($("#tname")?.value || "").trim();
+      await eng.teamCreate(n);
+      return panTeam();
+    }
+    if (a === "teammake") {
+      const tm = await eng.team();
+      if (!tm || !tm.owner) return;
+      t.textContent = "Making\u2026";
+      try {
+        await eng.makeCode({ team: { tid: tm.tid, name: tm.name } });
+      } catch (err) {
+        return panTeam(err.message);
+      }
+      return panTeam();
+    }
+    if (a === "teamapprove") {
+      await eng.teamApprove(t.dataset.k);
+      return panTeam();
+    }
+    if (a === "teamdecline") {
+      await eng.teamDecline(t.dataset.k);
+      return panTeam();
+    }
+    if (a === "teamrm") {
+      await eng.teamRemove(t.dataset.k);
+      return panTeam();
+    }
+    if (a === "teamleave") {
+      await eng.teamLeave();
+      return panTeam();
+    }
+    if (a === "teamadd") {
+      const k = t.dataset.k;
+      if (!k || k === eng.pk || C.get(k)?.status === "known") return panTeam();
+      const nm = t.dataset.n || "New contact";
+      const c = { pk: k, name: nm, status: "known", pin: false, ts: 0, read: 0, ai: false, theirName: nm };
+      C.set(k, c);
+      await contactPut(c);
+      all();
+      doSend({ text: "Hi! I am on your Transmit team." }, k);
+      return panTeam();
+    }
+    if (a === "teamshare") {
+      const tm = await eng.team(), k = (await eng.codes()).filter((x) => tm && x.team && x.team.tid === tm.tid).sort((x, y) => y.at - x.at)[0];
+      if (!k) return;
+      const msg = `Join my team on Transmit (by Dumb Donkey). Team code: ${fmtCode(k.code)} (good for 24 hours).
+Get the app: ${SHARE_URL}
+Then tap + and choose Enter a code.`;
+      try {
+        if (navigator.share) await navigator.share({ text: msg });
+        else {
+          await navigator.clipboard.writeText(msg);
+          t.textContent = "Message copied";
+        }
+      } catch (err) {
+      }
+      return;
+    }
+    if (a === "codecopy2") {
+      const was = t.textContent;
+      try {
+        await navigator.clipboard.writeText(t.dataset.code);
+        t.textContent = "Copied";
+        setTimeout(() => {
+          t.textContent = was;
+        }, 1200);
+      } catch (err) {
+      }
+      return;
     }
     if (a === "codego") return codeGo();
     if (a === "savenamec") {
