@@ -440,3 +440,7 @@ body::after{content:"";display:var(--scand);position:fixed;inset:0;pointer-event
 .archrow{margin:6px 4px 90px;padding:13px 14px;border-radius:14px;border:1px dashed var(--bd2);color:var(--mu);text-align:center;font-size:13.5px;cursor:pointer}
 @media (min-width:761px){#markall2,#backall,.archrow{display:none!important}}
 @media (max-width:760px){.tabs{display:none}.bigt{margin:14px 18px 8px}}
+
+/* the + menu: two big choices */
+.bigopt{border:1px solid var(--bd2);border-radius:16px;padding:18px 16px;margin:10px 0;background:var(--p2);cursor:pointer}.bigopt:hover{border-color:var(--ac)}.bigopt b{display:block;font-size:17px}.bigopt small{color:var(--mu);font-size:12.5px}
+@media (min-width:761px){.bigopt{padding:13px 14px;border-radius:12px}.bigopt b{font-size:15px}}

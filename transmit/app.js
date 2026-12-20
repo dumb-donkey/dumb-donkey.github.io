@@ -21176,8 +21176,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxv57901" : "dev";
-  var VERSION = true ? "0.18.29" : "";
+  var BUILD = true ? "mxv5wjfi" : "dev";
+  var VERSION = true ? "0.18.30" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22388,41 +22388,67 @@ ${inviteLink()}`;
     }, 300);
   }
   var addSeg = (which) => `<div class="seg">${[["code", "Code"], ["scan", "Scan"], ["join", "Paste"], ["group", "Group"]].map(([v, l]) => `<button type="button" data-act="addtab" data-v="${v}" class="${which === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  var codeSub = "get";
   var foundCode = null;
   var codeUsedInfo = null;
   var codeLook = 0;
-  async function panCode(err = "", prefill = "") {
+  var bigopt = (act, t, sub) => `<div class="bigopt" data-act="${act}"><b>${t}</b><small>${sub}</small></div>`;
+  function panMenu() {
     scanStop();
-    foundCode = null;
-    const seg = addSeg("code"), sub = `<div class="seg" style="margin:10px 0 4px">${[["get", "Get a code"], ["enter", "Enter a code"]].map(([v, l]) => `<button type="button" data-act="codesub" data-v="${v}" class="${codeSub === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
-    if (codeSub === "enter") {
-      pan(`${head("New chat")}${seg}${sub}<p class="warn" style="text-align:center">Type the code your coworker sent you.</p><input type="text" id="cc" class="codein" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(prefill)}"><div id="codefound"></div><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc(err)}</div><span class="pb g" data-act="closepan">Cancel</span>`, true);
-      $("#cc").addEventListener("input", codeTyped);
-      if (prefill) codeTyped();
-      else $("#cc").focus();
-      return;
-    }
+    pan(`${head("Add someone")}<p class="warn" style="margin-top:0">Connect with a person using a short code. No scanning.</p>${bigopt("codeshow", "Share my code", "Get a code to send to them")}${bigopt("codeenter", "Enter a code", "They sent you one")}<div class="sec">Other</div><div class="grp"><div class="row2" data-act="addtab" data-v="group"><span class="t">Make a group chat</span><span class="v">\u203A</span></div></div>`, true);
+  }
+  async function panShare(err = "") {
+    scanStop();
     const k = (await eng.codes()).filter((x) => !x.team).sort((a, b) => b.at - a.at)[0];
     const nameAsk = myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savenamec">Save name</span><div class="msgline" id="namemsg"></div>`;
     let body;
-    if (k) body = `<div class="codebox" id="codeshow">${esc(fmtCode(k.code))}</div><p class="warn" style="text-align:center">Send this code to your coworker by text, call, or in person. It works for <b>24 hours</b>, or until they use it.</p><span class="pb on" data-act="codecopy">Copy code</span><span class="pb" data-act="codeshare">Share\u2026</span><div class="bkst a" style="margin-top:12px"><b>WAITING</b>Not used yet \xB7 good until ${esc(new Date(k.exp * 1e3).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</div><div class="msgline" id="codemsg">${esc(err)}</div><span class="pb g" data-act="codemake">Make a new code</span>`;
+    if (k) body = `<div class="codebox" id="codeshow">${esc(fmtCode(k.code))}</div><p class="warn" style="text-align:center">Send it by text, call, or in person.<br>Good for <b>24 hours</b>, or until they use it.</p><span class="pb on" data-act="codeshare">Share code + link to get Transmit</span><span class="pb" data-act="codecopy">Copy code only</span><p class="warn" style="font-size:11.5px;text-align:center">Sharing also sends the link to get Transmit, for someone who does not have it yet.</p><div class="bkst a" style="margin-top:12px"><b>WAITING</b>Not used yet \xB7 good until ${esc(new Date(k.exp * 1e3).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</div><div class="msgline" id="codemsg">${esc(err)}</div><span class="pb g" data-act="codemake">Make a new code</span>`;
     else if (codeUsedInfo && C.get(codeUsedInfo.pk)) {
       const u = C.get(codeUsedInfo.pk);
       body = `<div class="codebox" style="opacity:.35">\xB7 \xB7 \xB7 \xB7 - \xB7 \xB7 \xB7 \xB7</div><div class="bkst g" style="margin-top:10px"><b>USED</b>${esc(dn(u))} used your code. You are connected.</div><span class="pb on" data-act="open" data-pk="${u.pk}">Open chat with ${esc(dn(u))}</span><span class="pb" data-act="codemake">Get a new code</span><p class="warn" style="font-size:11.5px">A code stops working the moment it is used.</p>`;
-    } else body = `<p class="warn" style="text-align:center">Make a code and send it to someone. They type it in and you are connected. No scanning.</p><span class="pb on" data-act="codemake">Make a code</span><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc(err)}</div>`;
-    pan(`${head("New chat")}${seg}${sub}${nameAsk}${body}<p class="warn" style="font-size:11.5px">The code only gives your name and public address. It can never read your messages.</p><span class="pb g" data-act="invite">Show a QR code or link instead</span>`, true);
+    } else body = `<p class="warn" style="text-align:center;margin-top:0">Make a code and send it to someone. They type it in and you are connected.</p><span class="pb on" data-act="codemake">Make a code</span><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc(err)}</div>`;
+    pan(`${head("Share my code")}${nameAsk}${body}<span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
+  }
+  function panEnter(err = "", prefill = "") {
+    scanStop();
+    foundCode = null;
+    pan(`${head("Enter a code")}<p class="warn" style="text-align:center;margin-top:0">Type the code they sent you.</p><input type="text" id="cc" class="codein" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(prefill)}"><div id="codefound"></div><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc(err)}</div><p class="warn" style="font-size:11.5px;text-align:center">You can also paste an invite link or an address here.</p><span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
+    $("#cc").addEventListener("input", codeTyped);
+    if (prefill) codeTyped();
+    else $("#cc").focus();
   }
   async function codeTyped() {
     const inp = $("#cc");
     if (!inp) return;
-    const v = normCode(inp.value).slice(0, 8);
-    inp.value = v.length > 4 ? v.slice(0, 4) + "-" + v.slice(4) : v;
+    const raw = inp.value.trim();
     const box = $("#codefound"), msg = $("#codemsg");
     foundCode = null;
     box.innerHTML = "";
     msg.className = "msgline";
     msg.textContent = "";
+    const row2 = (name, sub) => `<div class="grp" style="margin-top:6px"><div class="row2 st"><span class="av sm">${esc((name || "?").slice(0, 1).toUpperCase())}</span><span class="t">${esc(name || "Someone")}<small>${esc(sub)}</small></span><span class="pill">found</span></div></div>`;
+    if (raw.length > 12) {
+      const r = parseInvite(raw);
+      if (!r) {
+        msg.className = "msgline bad";
+        msg.textContent = "That is not a code, invite or address.";
+        return;
+      }
+      if (r.error) {
+        msg.className = "msgline bad";
+        msg.textContent = r.error;
+        return;
+      }
+      if (r.pk === eng.pk) {
+        msg.className = "msgline bad";
+        msg.textContent = "That is your own invite.";
+        return;
+      }
+      foundCode = { pk: r.pk, name: r.name || "", paste: true };
+      box.innerHTML = row2(r.name, npubOf(r.pk).slice(0, 22) + "\u2026") + (r.name ? "" : '<label>What do you call them?</label><input type="text" id="an" maxlength="24" placeholder="e.g. Dana" autocomplete="off">') + '<span class="pb on" data-act="codego">Connect</span>';
+      return;
+    }
+    const v = normCode(raw).slice(0, 8);
+    inp.value = v.length > 4 ? v.slice(0, 4) + "-" + v.slice(4) : v;
     if (v.length < 8) return;
     if (!validCode(v)) {
       msg.className = "msgline bad";
@@ -22437,7 +22463,7 @@ ${inviteLink()}`;
       if (info.pk === eng.pk) throw new Error("That is your own code.");
       foundCode = info;
       msg.textContent = "";
-      box.innerHTML = `<div class="grp" style="margin-top:6px"><div class="row2 st"><span class="av sm">${esc((info.name || "?").slice(0, 1).toUpperCase())}</span><span class="t">${esc(info.name || "Someone")}<small>${esc(npubOf(info.pk).slice(0, 22))}\u2026</small></span><span class="pill">found</span></div></div><span class="pb on" data-act="codego">Start chat</span>`;
+      box.innerHTML = row2(info.name, "Found") + '<span class="pb on" data-act="codego">Connect</span>';
     } catch (e) {
       if (my !== codeLook) return;
       msg.className = "msgline bad";
@@ -22447,23 +22473,34 @@ ${inviteLink()}`;
   async function codeGo() {
     const info = foundCode;
     if (!info) return;
-    const old = C.get(info.pk), c = { ...old || {}, pk: info.pk, name: old?.name || info.name || "New contact", status: "known", pin: old?.pin || false, ts: old?.ts || 0, read: old?.read || 0, ai: old?.ai || false, theirName: old?.theirName || info.name || "" };
+    let nm = info.name;
+    if (info.paste && !nm) {
+      nm = ($("#an")?.value || "").trim();
+      if (!nm) {
+        $("#an")?.focus();
+        return;
+      }
+    }
+    const old = C.get(info.pk), c = { ...old || {}, pk: info.pk, name: old?.name || nm || "New contact", status: "known", pin: old?.pin || false, ts: old?.ts || 0, read: old?.read || 0, ai: old?.ai || false, theirName: old?.theirName || info.name || "" };
     C.set(info.pk, c);
     await contactPut(c);
     closePan();
     all();
     await open(info.pk);
-    try {
-      await eng.useCode(info);
-    } catch (e) {
+    if (!info.paste) {
+      try {
+        await eng.useCode(info);
+      } catch (e) {
+      }
     }
-    if (!old) doSend({ text: "Hi! I just joined Transmit with your code." }, info.pk);
+    if (!old) doSend({ text: info.paste ? "Hi! I just joined Transmit through your invite." : "Hi! I just joined Transmit with your code." }, info.pk);
   }
   function panAdd(which = "join", err = "", prefill = "") {
     scanStop();
     if (which === "group") return panNewGroup();
     if (which === "scan") return panScan();
-    if (which === "code") return panCode(err, prefill);
+    if (which === "menu") return panMenu();
+    if (which === "code") return panShare(err);
     const seg = addSeg(which);
     if (which === "invite") {
       pan(`${head("New chat")}${seg}
@@ -22507,10 +22544,7 @@ ${inviteLink()}`;
   }
   async function addSave() {
     const raw = $("#aa").value, r = parseInvite(raw), name = $("#an").value.trim();
-    if (!r && validCode(normCode(raw))) {
-      codeSub = "enter";
-      return panCode("", raw);
-    }
+    if (!r && validCode(normCode(raw))) return panEnter("", raw);
     if (!r) return panAdd("join", "That does not look like an invite or an address. Paste it again.", raw);
     if (r.error) return panAdd("join", r.error, raw);
     if (r.pk === eng.pk) return panAdd("join", "That is your own invite.", raw);
@@ -22534,7 +22568,7 @@ ${inviteLink()}`;
     const dndV = dndOn() ? S.dndUntil - now3() > 3600 ? "tomorrow" : 3600 : 0;
     pan(`${head("Settings")}
   <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="Your name, e.g. Reza" autocomplete="off"><div class="addr">${esc(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div></div>
-  <div class="sec">Share Transmit</div><div class="grp"><div class="pcardin"><div class="warn" style="margin-top:0">Anyone can scan this with their phone camera to get Transmit. Android phones install the app, iPhones and computers open the web version.</div><div class="qrbox">${qrSvg(SHARE_URL)}</div><div class="addr">${esc(SHARE_URL)}</div><span class="pb" data-act="copyweb">Copy link</span></div></div>
+  <div class="sec">Share Transmit</div><div class="grp"><div class="pcardin"><div class="warn" style="margin-top:0">Send people the link to get Transmit. It works on Android, iPhone and computers.</div><span class="pb on" data-act="sharelink">Share link</span><span class="pb" data-act="copyweb">Copy link</span></div></div>
   <div class="sec">Safety</div><div class="grp"><div class="pcardin"><button type="button" id="bled" class="bkcard bk-off" style="margin:0" data-act="bkopen"><i></i><span><b id="bktext">Backup</b><small id="bkdesc"></small></span><em>Open \u203A</em></button></div>
   ${switchRow("sync", "Keep my other devices in step", "Sends a private copy of what you send to your own account.", S.syncSelf !== false, "syncself")}
 </div>
@@ -23050,7 +23084,7 @@ ${inviteLink()}`;
       }
       bell();
       all();
-      if ($("#pan").classList.contains("on") && $("#codeshow, [data-act=codemake]")) panCode();
+      if ($("#pan").classList.contains("on") && $("#codeshow, [data-act=codemake]")) panShare();
     });
     eng.addEventListener("update", async (e) => {
       const { pk, id, ids } = e.detail, arr = M2.get(pk);
@@ -23152,7 +23186,7 @@ ${inviteLink()}`;
         tab = "grp";
         return goHome();
       }
-      if (k === "add") return panAdd("code");
+      if (k === "add") return panAdd("menu");
       if (k === "settings") return panSet();
     }
     const tabEl = e.target.closest(".tab[data-t]");
@@ -23181,19 +23215,18 @@ ${inviteLink()}`;
     if (a === "open") return open(t.dataset.pk);
     if (a === "qreply") return quickReply(t.dataset.pk);
     if (a === "addtab") return panAdd(t.dataset.v);
-    if (a === "codesub") {
-      codeSub = t.dataset.v === "enter" ? "enter" : "get";
-      return panCode();
-    }
+    if (a === "addmenu") return panMenu();
+    if (a === "codeshow") return panShare();
+    if (a === "codeenter") return panEnter();
     if (a === "codemake") {
       codeUsedInfo = null;
       t.textContent = "Making\u2026";
       try {
         await eng.makeCode();
       } catch (e2) {
-        return panCode(e2.message || "Could not make a code.");
+        return panShare(e2.message || "Could not make a code.");
       }
-      return panCode();
+      return panShare();
     }
     if (a === "codecopy") {
       const k = (await eng.codes()).filter((x) => !x.team).sort((x, y) => y.at - x.at)[0];
@@ -23209,8 +23242,21 @@ ${inviteLink()}`;
     if (a === "codeshare") {
       const k = (await eng.codes()).filter((x) => !x.team).sort((x, y) => y.at - x.at)[0];
       if (!k) return;
-      const msg = `Add me on Transmit with this code: ${fmtCode(k.code)} (good for 24 hours).
-Get Transmit: ${SHARE_URL}`;
+      const msg = `Add me on Transmit (by Dumb Donkey). My code: ${fmtCode(k.code)} (good for 24 hours).
+Get the app: ${SHARE_URL}
+Then tap + and choose Enter a code.`;
+      try {
+        if (navigator.share) await navigator.share({ text: msg });
+        else {
+          await navigator.clipboard.writeText(msg);
+          t.textContent = "Message copied";
+        }
+      } catch (err) {
+      }
+      return;
+    }
+    if (a === "sharelink") {
+      const msg = `Get Transmit (by Dumb Donkey), private messages with no account: ${SHARE_URL}`;
       try {
         if (navigator.share) await navigator.share({ text: msg });
         else {
@@ -23227,7 +23273,7 @@ Get Transmit: ${SHARE_URL}`;
       if (!v) return;
       await metaSet("profile", { name: v });
       myName = v;
-      return panCode();
+      return panShare();
     }
     if (a === "gcreate") return createGroup();
     if (a === "livewall") {
@@ -23683,7 +23729,7 @@ Get Transmit: ${SHARE_URL}`;
       return open(t.dataset.pk);
     }
     if (id === "go") return sendText();
-    if (id === "add") return panAdd("code");
+    if (id === "add") return panAdd("menu");
     if (id === "set") return panSet();
     if (id === "bled" || a === "bkopen") return panBackup();
     if (a === "closepan") return closePan();
@@ -24113,7 +24159,7 @@ Get Transmit: ${SHARE_URL}`;
       addEventListener("pageshow", () => catchUp());
       setInterval(() => catchUp(true), 6e4);
     }
-    window.TX = { qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
+    window.TX = { join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
       all();
     }, C: () => C, M: () => M2, open, S: () => S, ui: { tab: () => tab, sel: () => sel }, bk: { setStat: (o) => {
