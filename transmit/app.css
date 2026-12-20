@@ -1,3 +1,4 @@
+@font-face{font-family:"VT323";src:url(fonts/vt323-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"In";src:url(fonts/inter-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"In";src:url(fonts/inter-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"In";src:url(fonts/inter-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
@@ -453,3 +454,31 @@ body::after{content:"";display:var(--scand);position:fixed;inset:0;pointer-event
 
 /* team list */
 .tm{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:1px solid var(--rim)}.tm:first-child{border-top:0}.tm .av{width:36px;height:36px;font-size:14px;border-radius:11px;flex:none}.tm .t{flex:1;min-width:0}.tm .t small{display:block;color:var(--mu);font-size:11.5px}
+
+/* talk: the handheld radio */
+.radio{position:relative;margin:58px auto 20px;width:min(360px,calc(100% - 40px));height:640px;border-radius:44px 44px 36px 36px;background:linear-gradient(160deg,#2b3139,#14181d 45%,#1b2026);box-shadow:0 30px 60px #000c,inset 0 2px 0 #5a6470,inset 0 -3px 0 #0008,inset 2px 0 0 #3a424b,inset -2px 0 0 #0006;color:#cfd8e0;user-select:none;-webkit-user-select:none;touch-action:none}
+.rant{position:absolute;left:56px;top:-56px;width:20px;height:76px;border-radius:10px 10px 4px 4px;background:linear-gradient(90deg,#0c0f13,#3b434c 40%,#0c0f13);box-shadow:inset 0 2px 0 #667}
+.rknob{position:absolute;right:48px;top:-24px;width:54px;height:28px;border-radius:8px 8px 0 0;background:repeating-linear-gradient(90deg,#20262c 0 4px,#313941 4px 8px);box-shadow:inset 0 2px 0 #667}
+.rled{position:absolute;right:120px;top:22px;width:12px;height:12px;border-radius:50%;background:#2a4a3a;box-shadow:inset 0 -2px 3px #0008;transition:.15s}
+.radio.rxm .rled{background:#35ff9a;box-shadow:0 0 14px 3px #35ff9a99}.radio.tx .rled{background:#ff4a3a;box-shadow:0 0 14px 3px #ff4a3a99}
+.rscr{position:absolute;left:26px;right:26px;top:52px;height:170px;border-radius:14px;background:linear-gradient(#0e1a14,#0a130e);border:3px solid #0a0d10;box-shadow:inset 0 0 30px #000,0 1px 0 #5a6470;color:#7dffb4;font-family:'VT323','Courier Prime',monospace;padding:12px 16px;text-shadow:0 0 8px #3dff9a88}
+.rscr .r1{display:flex;justify-content:space-between;font-size:21px;opacity:.75}.rscr .rch{font-size:58px;line-height:62px;margin-top:10px;white-space:nowrap;overflow:hidden}
+.rml{display:flex;gap:3px;margin-top:14px;align-items:flex-end}.rml i{width:12px;height:12px;background:#7dffb4;transition:opacity .08s}.rml i.o{opacity:.15}
+.radio.tx .rscr{color:#ff9a8e;text-shadow:0 0 8px #ff4a3a88;background:linear-gradient(#1a0e0c,#130a09)}.radio.tx .rml i{background:#ff9a8e}
+.rgrille{position:absolute;left:56px;right:56px;top:250px;height:110px;display:grid;grid-template-columns:repeat(14,1fr);gap:7px 0;justify-items:center;align-content:space-between}
+.rgrille i{width:9px;height:9px;border-radius:50%;background:#050607;box-shadow:inset 0 2px 2px #000,0 1px 0 #4a525b}
+.rdial{position:absolute;left:30px;top:384px;width:112px;height:112px;border-radius:50%;background:conic-gradient(#3a424b,#222830,#3a424b,#222830,#3a424b);box-shadow:0 8px 14px #000a,inset 0 2px 2px #8a94;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rdial:after{content:"";width:88px;height:88px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a525b,#1a1e23);box-shadow:inset 0 -4px 6px #0008}
+.rdial b{position:absolute;left:calc(50% - 2.5px);top:8px;width:5px;height:20px;background:#35ff9a;border-radius:2px;box-shadow:0 0 8px #35ff9a;transform-origin:50% 48px;transform:rotate(var(--rot,0deg));z-index:2;transition:transform .25s}
+.rlab{position:absolute;left:58px;top:506px;font:600 10px system-ui;letter-spacing:.2em;color:#7b8794}
+.rbtns{position:absolute;right:30px;top:390px;display:flex;flex-direction:column;gap:9px;width:150px}
+.rk{height:36px;border-radius:10px;background:linear-gradient(#323a43,#1d2228);box-shadow:0 3px 0 #0a0c0f,inset 0 1px 0 #6a7480;display:flex;align-items:center;justify-content:center;font:600 11px system-ui;letter-spacing:.18em;color:#aab4be;cursor:pointer}.rk:active{transform:translateY(2px);box-shadow:0 1px 0 #0a0c0f,inset 0 1px 0 #6a7480}
+.rptt{position:absolute;left:26px;right:26px;bottom:28px;height:100px;border-radius:26px;background:linear-gradient(#e14b3b,#a52a1f);box-shadow:0 7px 0 #5c130c,0 14px 24px #000a,inset 0 2px 0 #ff9b8e;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff2ef;font:700 21px system-ui;letter-spacing:.2em;text-shadow:0 2px 0 #7a1a10;cursor:pointer}
+.rptt small{font-size:11px;letter-spacing:.2em;opacity:.8;margin-top:4px}.radio.tx .rptt{transform:translateY(5px);box-shadow:0 2px 0 #5c130c,0 6px 12px #000a,inset 0 2px 0 #ff9b8e;filter:brightness(1.12)}
+body.talktab .tabs,body.talktab #markall2{display:none}
+@media (max-width:760px){.radio{margin-top:48px;margin-bottom:110px}}
+
+.radio{height:590px;margin-top:54px}.rscr{height:150px;top:48px}.rscr .rch{font-size:54px;line-height:56px;margin-top:6px}.rml{margin-top:10px}
+.rgrille{top:222px;height:84px}.rdial{top:330px}.rlab{top:450px}.rbtns{top:336px}.rptt{height:92px;bottom:24px}
+body.talktab .bigt{display:none}
+@media (max-width:760px){.radio{margin-top:50px;margin-bottom:112px}}

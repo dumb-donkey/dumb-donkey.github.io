@@ -848,13 +848,13 @@
                 ModeByte2[ModeByte2["Kanji"] = 8] = "Kanji";
                 ModeByte2[ModeByte2["ECI"] = 7] = "ECI";
               })(ModeByte || (ModeByte = {}));
-              function decodeNumeric(stream, size) {
+              function decodeNumeric(stream2, size) {
                 var bytes = [];
                 var text = "";
                 var characterCountSize = [10, 12, 14][size];
-                var length = stream.readBits(characterCountSize);
+                var length = stream2.readBits(characterCountSize);
                 while (length >= 3) {
-                  var num2 = stream.readBits(10);
+                  var num2 = stream2.readBits(10);
                   if (num2 >= 1e3) {
                     throw new Error("Invalid numeric value above 999");
                   }
@@ -866,7 +866,7 @@
                   length -= 3;
                 }
                 if (length === 2) {
-                  var num2 = stream.readBits(7);
+                  var num2 = stream2.readBits(7);
                   if (num2 >= 100) {
                     throw new Error("Invalid numeric value above 99");
                   }
@@ -875,7 +875,7 @@
                   bytes.push(48 + a, 48 + b);
                   text += a.toString() + b.toString();
                 } else if (length === 1) {
-                  var num2 = stream.readBits(4);
+                  var num2 = stream2.readBits(4);
                   if (num2 >= 10) {
                     throw new Error("Invalid numeric value above 9");
                   }
@@ -931,13 +931,13 @@
                 "/",
                 ":"
               ];
-              function decodeAlphanumeric(stream, size) {
+              function decodeAlphanumeric(stream2, size) {
                 var bytes = [];
                 var text = "";
                 var characterCountSize = [9, 11, 13][size];
-                var length = stream.readBits(characterCountSize);
+                var length = stream2.readBits(characterCountSize);
                 while (length >= 2) {
-                  var v = stream.readBits(11);
+                  var v = stream2.readBits(11);
                   var a = Math.floor(v / 45);
                   var b = v % 45;
                   bytes.push(AlphanumericCharacterCodes[a].charCodeAt(0), AlphanumericCharacterCodes[b].charCodeAt(0));
@@ -945,19 +945,19 @@
                   length -= 2;
                 }
                 if (length === 1) {
-                  var a = stream.readBits(6);
+                  var a = stream2.readBits(6);
                   bytes.push(AlphanumericCharacterCodes[a].charCodeAt(0));
                   text += AlphanumericCharacterCodes[a];
                 }
                 return { bytes, text };
               }
-              function decodeByte(stream, size) {
+              function decodeByte(stream2, size) {
                 var bytes = [];
                 var text = "";
                 var characterCountSize = [8, 16, 16][size];
-                var length = stream.readBits(characterCountSize);
+                var length = stream2.readBits(characterCountSize);
                 for (var i4 = 0; i4 < length; i4++) {
-                  var b = stream.readBits(8);
+                  var b = stream2.readBits(8);
                   bytes.push(b);
                 }
                 try {
@@ -968,13 +968,13 @@
                 }
                 return { bytes, text };
               }
-              function decodeKanji(stream, size) {
+              function decodeKanji(stream2, size) {
                 var bytes = [];
                 var text = "";
                 var characterCountSize = [8, 10, 12][size];
-                var length = stream.readBits(characterCountSize);
+                var length = stream2.readBits(characterCountSize);
                 for (var i4 = 0; i4 < length; i4++) {
-                  var k = stream.readBits(13);
+                  var k = stream2.readBits(13);
                   var c = Math.floor(k / 192) << 8 | k % 192;
                   if (c < 7936) {
                     c += 33088;
@@ -988,7 +988,7 @@
               }
               function decode4(data, version) {
                 var _a, _b, _c, _d;
-                var stream = new BitStream_1.BitStream(data);
+                var stream2 = new BitStream_1.BitStream(data);
                 var size = version <= 9 ? 0 : version <= 26 ? 1 : 2;
                 var result = {
                   text: "",
@@ -996,25 +996,25 @@
                   chunks: [],
                   version
                 };
-                while (stream.available() >= 4) {
-                  var mode = stream.readBits(4);
+                while (stream2.available() >= 4) {
+                  var mode = stream2.readBits(4);
                   if (mode === ModeByte.Terminator) {
                     return result;
                   } else if (mode === ModeByte.ECI) {
-                    if (stream.readBits(1) === 0) {
+                    if (stream2.readBits(1) === 0) {
                       result.chunks.push({
                         type: Mode.ECI,
-                        assignmentNumber: stream.readBits(7)
+                        assignmentNumber: stream2.readBits(7)
                       });
-                    } else if (stream.readBits(1) === 0) {
+                    } else if (stream2.readBits(1) === 0) {
                       result.chunks.push({
                         type: Mode.ECI,
-                        assignmentNumber: stream.readBits(14)
+                        assignmentNumber: stream2.readBits(14)
                       });
-                    } else if (stream.readBits(1) === 0) {
+                    } else if (stream2.readBits(1) === 0) {
                       result.chunks.push({
                         type: Mode.ECI,
-                        assignmentNumber: stream.readBits(21)
+                        assignmentNumber: stream2.readBits(21)
                       });
                     } else {
                       result.chunks.push({
@@ -1023,7 +1023,7 @@
                       });
                     }
                   } else if (mode === ModeByte.Numeric) {
-                    var numericResult = decodeNumeric(stream, size);
+                    var numericResult = decodeNumeric(stream2, size);
                     result.text += numericResult.text;
                     (_a = result.bytes).push.apply(_a, numericResult.bytes);
                     result.chunks.push({
@@ -1031,7 +1031,7 @@
                       text: numericResult.text
                     });
                   } else if (mode === ModeByte.Alphanumeric) {
-                    var alphanumericResult = decodeAlphanumeric(stream, size);
+                    var alphanumericResult = decodeAlphanumeric(stream2, size);
                     result.text += alphanumericResult.text;
                     (_b = result.bytes).push.apply(_b, alphanumericResult.bytes);
                     result.chunks.push({
@@ -1039,7 +1039,7 @@
                       text: alphanumericResult.text
                     });
                   } else if (mode === ModeByte.Byte) {
-                    var byteResult = decodeByte(stream, size);
+                    var byteResult = decodeByte(stream2, size);
                     result.text += byteResult.text;
                     (_c = result.bytes).push.apply(_c, byteResult.bytes);
                     result.chunks.push({
@@ -1048,7 +1048,7 @@
                       text: byteResult.text
                     });
                   } else if (mode === ModeByte.Kanji) {
-                    var kanjiResult = decodeKanji(stream, size);
+                    var kanjiResult = decodeKanji(stream2, size);
                     result.text += kanjiResult.text;
                     (_d = result.bytes).push.apply(_d, kanjiResult.bytes);
                     result.chunks.push({
@@ -1058,7 +1058,7 @@
                     });
                   }
                 }
-                if (stream.available() === 0 || stream.readBits(stream.available()) === 0) {
+                if (stream2.available() === 0 || stream2.readBits(stream2.available()) === 0) {
                   return result;
                 }
               }
@@ -18313,9 +18313,14 @@ zoo`.split("\n");
         changed();
         return null;
       }
-      const ctl = ["typing", "receipt", "edit", "del", "react"].find((n) => tag(n));
+      const ctl = ["typing", "talk", "receipt", "edit", "del", "react"].find((n) => tag(n));
       if (ctl) {
         if (!c || c.status !== "known") return null;
+        if (ctl === "talk") {
+          const [, id, seq, end] = tag("talk");
+          this.dispatchEvent(new CustomEvent("talk", { detail: { pk: from, id, seq: +seq || 0, end: end === "1", mime: tag("mime")?.[1] || "", data: r.content || "" } }));
+          return null;
+        }
         await note();
         if (ctl === "typing") {
           this.dispatchEvent(new CustomEvent("typing", { detail: { pk: from } }));
@@ -18393,7 +18398,7 @@ zoo`.split("\n");
     async ingestSelf(r) {
       const tag = (n) => r.tags.find((t) => t[0] === n);
       const peer = r.tags.find((t) => t[0] === "p")?.[1];
-      if (!peer || peer === this.pk || !/^[0-9a-f]{64}$/.test(peer) || tag("typing")) return null;
+      if (!peer || peer === this.pk || !/^[0-9a-f]{64}$/.test(peer) || tag("typing") || tag("talk")) return null;
       let c = await contactGet(peer);
       if (c && c.status === "blocked") return null;
       if ((await metaGet("tomb") || {})[peer] >= r.created_at) return null;
@@ -18936,6 +18941,12 @@ zoo`.split("\n");
     // control messages: edit / delete for everyone / reaction / delivery + read receipts / typing. Never shown as chat messages.
     async control(toPk, type, p = {}) {
       if (String(toPk).startsWith("g:")) return this.groupControl(toPk, type, p);
+      if (type === "talk") {
+        const tk = [["p", toPk], ["talk", p.id, String(p.seq), p.end ? "1" : "0"]];
+        if (p.mime) tk.push(["mime", p.mime]);
+        await firstOk(this.getPool().publish(RELAYS, this.wrapEphemeral({ kind: 14, created_at: now2(), tags: tk, content: p.data || "" }, toPk)));
+        return [];
+      }
       const tags = [["p", toPk], ...await this.profileTags()];
       let content = "";
       if (type === "edit") {
@@ -18969,9 +18980,13 @@ zoo`.split("\n");
     recOff: () => recOff,
     recOn: () => recOn,
     receive: () => receive,
+    rxOff: () => rxOff,
+    rxOn: () => rxOn,
     send: () => send,
     setSound: () => setSound,
     stats: () => stats,
+    talkOff: () => talkOff,
+    talkOn: () => talkOn,
     typeKey: () => typeKey,
     typeSpace: () => typeSpace,
     unlock: () => unlock
@@ -19059,6 +19074,22 @@ zoo`.split("\n");
     noise(0, 0.22, 0.03, 600);
     tone(90, 0.02, 0.12, { type: "square", vol: 0.02 });
   });
+  var talkOn = () => play(() => {
+    noise(0, 0.05, 0.06, 1800);
+    tone(1200, 0.03, 0.07, { type: "square", vol: 0.03 });
+  });
+  var talkOff = () => play(() => {
+    tone(1500, 0, 0.07, { type: "square", vol: 0.03 });
+    tone(1e3, 0.09, 0.1, { type: "square", vol: 0.03 });
+    noise(0.18, 0.08, 0.05, 1500);
+  });
+  var rxOn = () => play(() => {
+    noise(0, 0.09, 0.07, 1200);
+    tone(900, 0.05, 0.05, { type: "square", vol: 0.02 });
+  });
+  var rxOff = () => play(() => {
+    noise(0, 0.14, 0.06, 1e3);
+  });
 
   // src/voice.js
   var b64 = (blob) => new Promise((r) => {
@@ -19067,9 +19098,9 @@ zoo`.split("\n");
     f.readAsDataURL(blob);
   });
   async function startRec(onTick) {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+    const stream2 = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
     const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/mp4";
-    const rec2 = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 14e3 });
+    const rec2 = new MediaRecorder(stream2, { mimeType: mime, audioBitsPerSecond: 14e3 });
     const chunks = [];
     rec2.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     const t0 = Date.now();
@@ -19085,7 +19116,7 @@ zoo`.split("\n");
       clearInterval(tick2);
       done = new Promise((res) => {
         rec2.onstop = async () => {
-          stream.getTracks().forEach((t) => t.stop());
+          stream2.getTracks().forEach((t) => t.stop());
           if (!keep) return res(null);
           const blob = new Blob(chunks, { type: mime }), ms = Date.now() - t0, a = await b64(blob);
           res({ audio: a, mime: mime.split(";")[0] + (mime.includes("codecs") ? ";codecs=opus" : ""), ms, tooBig: a.length > VOICE_MAX_B64, tooShort: ms < 500 });
@@ -19124,12 +19155,195 @@ zoo`.split("\n");
     return true;
   }
 
+  // src/talk.js
+  var MIME = "audio/webm;codecs=opus";
+  var b642 = (u8) => {
+    let s = "";
+    for (let i4 = 0; i4 < u8.length; i4 += 32768) s += String.fromCharCode.apply(null, u8.subarray(i4, i4 + 32768));
+    return btoa(s);
+  };
+  var unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  var talkSupported = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  var stream = null;
+  async function micOpen() {
+    if (stream && stream.getTracks().some((t) => t.readyState === "live")) return stream;
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+    return stream;
+  }
+  function micClose() {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+  }
+  async function startTalk(send2, onLevel) {
+    const s = await micOpen();
+    const mime = MediaRecorder.isTypeSupported(MIME) ? MIME : "audio/mp4";
+    const rec2 = new MediaRecorder(s, { mimeType: mime, audioBitsPerSecond: 24e3 });
+    const id = Math.random().toString(36).slice(2, 10);
+    let seq = 0, q2 = Promise.resolve(), stopped = false, meter = null, ac2 = null;
+    try {
+      ac2 = new (window.AudioContext || window.webkitAudioContext)();
+      const an = ac2.createAnalyser();
+      an.fftSize = 256;
+      ac2.createMediaStreamSource(s).connect(an);
+      const d = new Uint8Array(an.fftSize);
+      meter = setInterval(() => {
+        an.getByteTimeDomainData(d);
+        let m = 0;
+        for (const v of d) m = Math.max(m, Math.abs(v - 128));
+        onLevel && onLevel(Math.min(1, m / 70));
+      }, 80);
+    } catch (e) {
+    }
+    const push = (data, end) => {
+      const piece = { id, seq: seq++, mime: seq === 1 ? mime.split(";")[0] + (mime.includes("codecs") ? ";codecs=opus" : "") : "", data, end: !!end };
+      q2 = q2.then(() => send2(piece)).catch(() => {
+      });
+      return q2;
+    };
+    rec2.ondataavailable = async (e) => {
+      if (e.data && e.data.size) push(b642(new Uint8Array(await e.data.arrayBuffer())), false);
+    };
+    const done = new Promise((res) => {
+      rec2.onstop = async () => {
+        await new Promise((r) => setTimeout(r, 60));
+        await push("", true);
+        res();
+      };
+    });
+    rec2.start(300);
+    return { id, async stop() {
+      if (stopped) return done;
+      stopped = true;
+      clearInterval(meter);
+      try {
+        ac2 && ac2.close();
+      } catch (e) {
+      }
+      try {
+        rec2.stop();
+      } catch (e) {
+      }
+      return done;
+    } };
+  }
+  var Rx = class {
+    constructor(mime, onEnd) {
+      this.mime = mime || MIME;
+      this.next = 0;
+      this.held = /* @__PURE__ */ new Map();
+      this.ended = false;
+      this.gap = null;
+      this.onEnd = onEnd;
+      this.parts = [];
+      this.audio = new Audio();
+      this.audio.autoplay = true;
+      this.audio.preload = "auto";
+      this.mse = !!(window.MediaSource && MediaSource.isTypeSupported(this.mime));
+      this.q = [];
+      this.sb = null;
+      this.started = false;
+      if (this.mse) {
+        this.ms = new MediaSource();
+        this.audio.src = URL.createObjectURL(this.ms);
+        this.ms.addEventListener("sourceopen", () => {
+          if (this.sb) return;
+          try {
+            this.sb = this.ms.addSourceBuffer(this.mime);
+            this.sb.mode = "sequence";
+            this.sb.addEventListener("updateend", () => this.pump());
+            this.pump();
+          } catch (e) {
+            this.mse = false;
+          }
+        });
+      }
+      this.audio.addEventListener("ended", () => this.finish());
+    }
+    feed(seq, data, end) {
+      if (end) {
+        this.endSeq = seq;
+      }
+      if (data) this.held.set(seq, unb64(data));
+      this.drain();
+    }
+    drain() {
+      while (this.held.has(this.next)) {
+        this.push(this.held.get(this.next));
+        this.held.delete(this.next);
+        this.next++;
+      }
+      if (this.endSeq !== void 0 && this.next >= this.endSeq) return this.close();
+      if (this.held.size && !this.gap) this.gap = setTimeout(() => {
+        this.gap = null;
+        if (this.held.size) {
+          this.next = Math.min(...this.held.keys());
+          this.drain();
+        }
+      }, 1200);
+    }
+    push(u8) {
+      this.parts.push(u8);
+      if (!this.mse) return;
+      this.q.push(u8);
+      this.pump();
+    }
+    pump() {
+      if (!this.sb || this.sb.updating || !this.q.length) {
+        if (this.sb && !this.sb.updating && !this.q.length && this.closing) {
+          try {
+            if (this.ms.readyState === "open") this.ms.endOfStream();
+          } catch (e) {
+          }
+        }
+        return;
+      }
+      try {
+        this.sb.appendBuffer(this.q.shift());
+        if (!this.started) {
+          this.started = true;
+          this.audio.play().catch(() => {
+          });
+        }
+      } catch (e) {
+      }
+    }
+    close() {
+      if (this.ended) return;
+      this.ended = true;
+      clearTimeout(this.gap);
+      if (this.mse) {
+        this.closing = true;
+        this.pump();
+      } else {
+        const blob = new Blob(this.parts, { type: this.mime.split(";")[0] });
+        this.audio.src = URL.createObjectURL(blob);
+        this.audio.play().catch(() => this.finish());
+      }
+    }
+    finish() {
+      if (this.done) return;
+      this.done = true;
+      try {
+        URL.revokeObjectURL(this.audio.src);
+      } catch (e) {
+      }
+      this.onEnd && this.onEnd();
+    }
+    stop() {
+      try {
+        this.audio.pause();
+      } catch (e) {
+      }
+      this.finish();
+    }
+  };
+
   // src/backup.js
   var backup_exports = {};
   __export(backup_exports, {
     _makeLegacy: () => _makeLegacy,
     acctTag: () => acctTag,
-    b64: () => b642,
+    b64: () => b643,
     download: () => download,
     fileName: () => fileName,
     findBackups: () => findBackups,
@@ -19154,17 +19368,17 @@ zoo`.split("\n");
   var DATED = /^transmit-backup-(?:[a-z0-9]{6,12}-)?\d{4}-\d\d-\d\d\.json$/;
   var acctTag = (npub) => npub ? String(npub).slice(5, 13) : "";
   var tagOfName = (n) => (n.match(/^transmit-backup-([a-z0-9]{6,12})-\d{4}-/) || [])[1] || "";
-  var b642 = (u8) => {
+  var b643 = (u8) => {
     let s = "";
     for (let i4 = 0; i4 < u8.length; i4 += 32768) s += String.fromCharCode(...u8.subarray(i4, i4 + 32768));
     return btoa(s);
   };
-  var unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  var unb642 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
   async function aesKey(secret, salt, usage) {
     const km = await crypto.subtle.importKey("raw", enc.encode(String(secret)), "PBKDF2", false, ["deriveKey"]);
     return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: ITER, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, usage);
   }
-  var pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  var pipe = async (bytes, stream2) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream2)).arrayBuffer());
   var sha = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text)))].map((x) => x.toString(16).padStart(2, "0")).join("");
   var integrity = (contacts, msgs) => sha(JSON.stringify([contacts, msgs]));
   async function snapshot() {
@@ -19188,7 +19402,7 @@ zoo`.split("\n");
     if (!password) return { bytes: enc.encode(text), counts };
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(password, salt, ["encrypt"]), enc.encode(text)));
-    return { bytes: enc.encode(JSON.stringify({ app: ENC, v: 1, kdf: "PBKDF2-SHA256", iter: ITER, salt: b642(salt), iv: b642(iv), data: b642(ct) })), counts };
+    return { bytes: enc.encode(JSON.stringify({ app: ENC, v: 1, kdf: "PBKDF2-SHA256", iter: ITER, salt: b643(salt), iv: b643(iv), data: b643(ct) })), counts };
   }
   async function readLegacy(bytes, secret, kind) {
     let plain;
@@ -19221,7 +19435,7 @@ zoo`.split("\n");
         if (!secret) throw new Error("This backup has a PIN. Type it to open it.");
         try {
           const j = JSON.parse(text);
-          text = dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(j.iv) }, await aesKey(secret, unb64(j.salt), ["decrypt"]), unb64(j.data)));
+          text = dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb642(j.iv) }, await aesKey(secret, unb642(j.salt), ["decrypt"]), unb642(j.data)));
         } catch (e) {
           throw new Error("Wrong PIN, or the file is damaged.");
         }
@@ -19292,8 +19506,8 @@ zoo`.split("\n");
   }
   function download(bytes, name) {
     if (window.TxAndroid && window.TxAndroid.saveFile) {
-      if (/^transmit-backup-/.test(name) && window.TxAndroid.saveBackup) window.TxAndroid.saveBackup(name, b642(bytes), 7);
-      else window.TxAndroid.saveFile(name, "application/json", b642(bytes));
+      if (/^transmit-backup-/.test(name) && window.TxAndroid.saveBackup) window.TxAndroid.saveBackup(name, b643(bytes), 7);
+      else window.TxAndroid.saveFile(name, "application/json", b643(bytes));
       return;
     }
     const a = document.createElement("a");
@@ -21249,8 +21463,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxv8efyl" : "dev";
-  var VERSION = true ? "0.18.34" : "";
+  var BUILD = true ? "mxvcnadh" : "dev";
+  var VERSION = true ? "0.18.35" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21374,7 +21588,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#tabArch").hidden = !nArch && tab !== "arch";
     if (!nArch && tab === "arch") tab = "all";
     $("#markall").hidden = !known().some((c) => unreadOf(c) > 0);
-    $("#bigtx").textContent = { all: "Chats", un: "Unread", grp: "Groups", arch: "Archived" }[tab] || "Chats";
+    $("#bigtx").textContent = { all: "Chats", un: "Unread", grp: "Groups", arch: "Archived", talk: "Talk" }[tab] || "Chats";
     $("#markall2").hidden = $("#markall").hidden;
     $("#backall").hidden = tab !== "arch";
     $("#instbar").hidden = !(installNeeded() && !(Date.now() - (S.instHide || 0) < 2 * 864e5));
@@ -21386,7 +21600,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#tabUn").classList.toggle("on", tab === "un");
     $("#tabArch").classList.toggle("on", tab === "arch");
     $("#tabGrp").classList.toggle("on", tab === "grp");
-    for (const b of document.querySelectorAll(".tabbar [data-tb]")) b.classList.toggle("on", b.dataset.tb === "chats" && (tab === "all" || tab === "arch") || b.dataset.tb === "unread" && tab === "un" || b.dataset.tb === "groups" && tab === "grp");
+    for (const b of document.querySelectorAll(".tabbar [data-tb]")) b.classList.toggle("on", b.dataset.tb === "chats" && (tab === "all" || tab === "arch") || b.dataset.tb === "unread" && tab === "un" || b.dataset.tb === "groups" && tab === "grp" || b.dataset.tb === "talk" && tab === "talk");
     $("#req").innerHTML = unknownList().length ? `<div class="reqs">${requestCards()}</div>` : "";
     for (const [pk, v] of Object.entries(nameKeep)) {
       const i4 = document.querySelector(`[data-name="${pk}"]`);
@@ -21394,7 +21608,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     if (nameFocus) document.querySelector(`[data-name="${nameFocus}"]`)?.focus();
     hl = Math.min(hl, Math.max(0, r.length - 1));
-    if (tab === "un") $("#dir").innerHTML = unr.length ? unr.map(card).join("") : `<div class="empty">All caught up.<br>Nothing unread.</div>`;
+    document.body.classList.toggle("talktab", tab === "talk");
+    if (tab !== "talk") talkLeave();
+    if (tab === "talk") renderTalk();
+    else if (tab === "un") $("#dir").innerHTML = unr.length ? unr.map(card).join("") : `<div class="empty">All caught up.<br>Nothing unread.</div>`;
     else $("#dir").innerHTML = r.map(row).join("") || `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`;
     for (const [pk, v] of Object.entries(keep)) {
       const i4 = document.querySelector(`[data-reply="${pk}"]`);
@@ -21410,6 +21627,175 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (nArch && tab === "all" && !q) $("#dir").insertAdjacentHTML("beforeend", `<div class="archrow" data-act="gotoarch">Archived chats (${nArch}) \u203A</div>`);
     $("#tbbadge").textContent = totalUnread() || "";
   }
+  var TK = { pk: null, tx: null, rx: null, rxPk: null, rxId: null, sig: "", lvl: 0, busy: false };
+  var talkPeers = () => known().filter((c) => !c.group && c.pk !== eng.pk).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  var talkCur = () => {
+    const l = talkPeers();
+    return l.find((c) => c.pk === TK.pk) || l[0] || null;
+  };
+  function talkStatus() {
+    return TK.tx ? "TRANSMITTING" : TK.rx ? "RECEIVING" : TK.err ? TK.err : "READY";
+  }
+  function renderTalk() {
+    const l = talkPeers(), c = talkCur();
+    if (c) TK.pk = c.pk;
+    const idx = c ? l.indexOf(c) : 0, sig = [l.map((x) => x.pk).join(), c && c.pk, c && dn(c)].join("|");
+    if ($("#dir .radio") && TK.sig === sig) return;
+    TK.sig = sig;
+    if ($("#req")) $("#req").innerHTML = "";
+    if (!c) {
+      $("#dir").innerHTML = '<div class="empty">Nobody to talk to yet.<br>Add someone with the + button first.</div>';
+      return;
+    }
+    const holes = Array.from({ length: 56 }, () => "<i></i>").join(""), bars = Array.from({ length: 12 }, () => '<i class="o"></i>').join("");
+    $("#dir").innerHTML = `<div class="radio"><div class="rant"></div><div class="rknob"></div><div class="rled"></div>
+   <div class="rscr"><div class="r1"><span>CH ${String(idx + 1).padStart(2, "0")} / ${String(l.length).padStart(2, "0")}</span><span id="rsig">READY</span></div><div class="rch">${esc(dn(c).toUpperCase().slice(0, 12))}</div><div class="rml" id="rml">${bars}</div></div>
+   <div class="rgrille">${holes}</div>
+   <div class="rdial" data-act="talknext" style="--rot:${idx * 40 % 360}deg"><b></b></div><span class="rlab">CHANNEL</span>
+   <div class="rbtns"><div class="rk" data-act="talkprev">\u25C2 PREV</div><div class="rk" data-act="talknext">NEXT \u25B8</div><div class="rk" data-act="talkchat">OPEN CHAT</div></div>
+   <div class="rptt" id="rptt">PUSH TO TALK<small>HOLD</small></div></div>`;
+    talkPaint();
+  }
+  function talkPaint() {
+    const sg = $("#rsig");
+    if (sg) {
+      sg.textContent = talkStatus();
+      document.querySelector(".radio")?.classList.toggle("tx", !!TK.tx);
+      document.querySelector(".radio")?.classList.toggle("rxm", !!TK.rx);
+    }
+    const bs = document.querySelectorAll("#rml i");
+    const on2 = Math.round(TK.lvl * bs.length);
+    bs.forEach((b, i4) => b.classList.toggle("o", i4 >= on2));
+  }
+  function talkStep(d) {
+    const l = talkPeers();
+    if (!l.length || TK.tx) return;
+    const i4 = Math.max(0, l.findIndex((c) => c.pk === TK.pk));
+    TK.pk = l[(i4 + d + l.length) % l.length].pk;
+    click();
+    renderTalk();
+  }
+  async function talkDown() {
+    const c = talkCur();
+    if (!c || TK.tx || TK.busy) return;
+    if (!talkSupported()) {
+      TK.err = "NO MIC HERE";
+      return talkPaint();
+    }
+    if (TK.rx) {
+      TK.rx.stop();
+      TK.rx = null;
+    }
+    TK.busy = true;
+    TK.err = "";
+    try {
+      talkOn();
+      TK.tx = { pk: c.pk };
+      talkPaint();
+      const t = await startTalk((piece) => eng.control(c.pk, "talk", piece), (v) => {
+        TK.lvl = v;
+        talkPaint();
+      });
+      if (TK.tx) TK.tx.h = t;
+      else t.stop();
+      if (TK.upEarly) {
+        TK.upEarly = false;
+        talkUp();
+      }
+    } catch (e) {
+      TK.tx = null;
+      TK.err = "MIC BLOCKED";
+      error();
+    }
+    TK.busy = false;
+    talkPaint();
+  }
+  async function talkUp() {
+    if (!TK.tx) return;
+    if (!TK.tx.h) {
+      TK.upEarly = true;
+      return;
+    }
+    const h = TK.tx.h;
+    TK.tx = null;
+    TK.lvl = 0;
+    talkPaint();
+    talkOff();
+    await h.stop();
+    talkPaint();
+  }
+  function talkLeave() {
+    if (TK.tx) talkUp();
+    if (TK.rx) {
+      TK.rx.stop();
+      TK.rx = null;
+    }
+    micClose();
+    TK.sig = "";
+  }
+  eng.addEventListener("talk", (e) => {
+    const d = e.detail, c = C.get(d.pk);
+    if (!c || c.status !== "known" || TK.tx) return;
+    if (!TK.rx || TK.rxId !== d.id) {
+      if (d.seq !== 0 && !TK.rx) {
+        if (!TK.late) TK.late = {};
+        return;
+      }
+      if (TK.rx) TK.rx.stop();
+      TK.rxId = d.id;
+      TK.rxPk = d.pk;
+      TK.rx = new Rx(d.mime, () => {
+        if (TK.rxId === d.id) {
+          TK.rx = null;
+          TK.lvl = 0;
+          rxOff();
+          talkPaint();
+        }
+      });
+      rxOn();
+      if (tab === "talk") {
+        TK.pk = d.pk;
+        TK.sig = "";
+        renderTalk();
+      } else {
+        const b = $("#updone");
+        if (b) {
+          b.textContent = "\u{1F4FB} " + dn(c) + " is talking. Open Talk to answer.";
+          b.hidden = false;
+          setTimeout(() => {
+            b.hidden = true;
+          }, 4e3);
+        }
+      }
+    }
+    TK.lvl = 0.3 + Math.random() * 0.6;
+    talkPaint();
+    TK.rx.feed(d.seq, d.data, d.end);
+  });
+  setInterval(() => {
+    if (TK.rx && !TK.tx) {
+      TK.lvl = TK.rx.audio.paused ? 0 : 0.2 + Math.random() * 0.7;
+      talkPaint();
+    }
+  }, 150);
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#rptt")) {
+      e.preventDefault();
+      e.target.closest("#rptt").setPointerCapture?.(e.pointerId);
+      talkDown();
+    }
+  });
+  document.addEventListener("pointerup", () => talkUp());
+  document.addEventListener("pointercancel", () => talkUp());
+  document.addEventListener("keydown", (e) => {
+    if (tab === "talk" && e.code === "Space" && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || "")) {
+      e.preventDefault();
+      talkDown();
+    }
+  });
+  document.addEventListener("keyup", (e) => {
+    if (tab === "talk" && e.code === "Space") talkUp();
+  });
   function tick(m, c) {
     if (m.dir !== "out" || m.local) return "";
     if (c && c.group) return m.sent === null || m.sent === void 0 ? ` \xB7 <span class="wait">Sending${m.n ? " " + (m.prog || 0) + "/" + m.n : ""}\u2026</span>` : m.sent === 0 ? ' \xB7 <span class="bad">\u2717 Not sent</span>' : ` \xB7 <span title="${m.sent} of ${m.total} members' relays took it">\u2713 Sent</span>`;
@@ -22961,7 +23347,7 @@ ${inviteLink()}`;
     bkBusy = true;
     try {
       const { bytes, counts } = await makeBackup({ password: await metaGet("bkpw") }), name = fileName(/* @__PURE__ */ new Date(), acctTag(eng.npub));
-      const r = String(AND.saveBackup(name, b642(bytes), 7));
+      const r = String(AND.saveBackup(name, b643(bytes), 7));
       if (r !== "ok") throw new Error(r.replace(/^error: /, ""));
       bkStat = { at: now3(), dir: "Downloads", name, counts };
       await metaSet("bkstat", bkStat);
@@ -22985,7 +23371,7 @@ ${inviteLink()}`;
   var bkRemind = () => !!(AND && AND.shareFile && bkStat?.at && !bkStat.err && Date.now() - (S.bkAsk || S.bkFirst || Date.now()) > 7 * 864e5);
   async function bkSend() {
     const { bytes } = await makeBackup({ password: await metaGet("bkpw") }), name = fileName(/* @__PURE__ */ new Date(), acctTag(eng.npub));
-    AND.shareFile(name, "application/json", b642(bytes));
+    AND.shareFile(name, "application/json", b643(bytes));
     S.bkAsk = Date.now();
     await saveSettings();
     renderList();
@@ -23363,6 +23749,10 @@ ${inviteLink()}`;
         tab = "grp";
         return goHome();
       }
+      if (k === "talk") {
+        tab = "talk";
+        return goHome();
+      }
       if (k === "add") return panAdd("menu");
       if (k === "settings") return panSet();
     }
@@ -23544,6 +23934,16 @@ Then tap + and choose Enter a code.`;
           t.textContent = was;
         }, 1200);
       } catch (err) {
+      }
+      return;
+    }
+    if (a === "talknext") return talkStep(1);
+    if (a === "talkprev") return talkStep(-1);
+    if (a === "talkchat") {
+      const c = talkCur();
+      if (c) {
+        tab = "all";
+        open(c.pk);
       }
       return;
     }
@@ -24439,7 +24839,7 @@ Then tap + and choose Enter a code.`;
       addEventListener("pageshow", () => catchUp());
       setInterval(() => catchUp(true), 6e4);
     }
-    window.TX = { join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
+    window.TX = { talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
       all();
     }, C: () => C, M: () => M2, open, S: () => S, ui: { tab: () => tab, sel: () => sel }, bk: { setStat: (o) => {
