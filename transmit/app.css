@@ -500,3 +500,8 @@ body.talktab .bigt,body.talktab .tabs,body.talktab #markall2{display:none}
 .rscr .r1,.rscr .rch,.rscr .rml{animation:rboot .7s steps(8) 1}@keyframes rboot{from{opacity:0}}
 .rptt{transition:transform .05s,box-shadow .05s}.rptt:not(:active){animation:rpulse 3s ease-in-out infinite}@keyframes rpulse{50%{box-shadow:0 7px 0 #5c130c,0 14px 24px #000a,0 0 24px #e14b3b55,inset 0 2px 0 #ff9b8e}}
 .radio.tx .rptt{animation:none}
+
+/* games */
+.pan.gamem{padding:0;align-items:stretch;background:#02060c}.pan.gamem .pcard{max-width:none;max-height:none;width:100%;height:100%;border-radius:0;border:0;padding:0;background:transparent;box-shadow:none}
+.gmback{display:block;margin:8px 10px 2px;position:relative;z-index:5;background:#0008;border:1px solid var(--bd2);color:var(--tx);border-radius:16px;padding:7px 14px;font-size:13px}
+.pan.gamem .pcard{position:relative}

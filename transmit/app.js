@@ -10116,11 +10116,11 @@
     abytes(bytes);
     if (hasHexBuiltin)
       return bytes.toHex();
-    let hex = "";
+    let hex2 = "";
     for (let i4 = 0; i4 < bytes.length; i4++) {
-      hex += hexes[bytes[i4]];
+      hex2 += hexes[bytes[i4]];
     }
-    return hex;
+    return hex2;
   }
   var asciis = { _0: 48, _9: 57, A: 65, F: 70, a: 97, f: 102 };
   function asciiToBase16(ch) {
@@ -10132,21 +10132,21 @@
       return ch - (asciis.a - 10);
     return;
   }
-  function hexToBytes(hex) {
-    if (typeof hex !== "string")
-      throw new Error("hex string expected, got " + typeof hex);
+  function hexToBytes(hex2) {
+    if (typeof hex2 !== "string")
+      throw new Error("hex string expected, got " + typeof hex2);
     if (hasHexBuiltin)
-      return Uint8Array.fromHex(hex);
-    const hl2 = hex.length;
+      return Uint8Array.fromHex(hex2);
+    const hl2 = hex2.length;
     const al = hl2 / 2;
     if (hl2 % 2)
       throw new Error("hex string expected, got unpadded hex of length " + hl2);
     const array = new Uint8Array(al);
     for (let ai = 0, hi = 0; ai < al; ai++, hi += 2) {
-      const n1 = asciiToBase16(hex.charCodeAt(hi));
-      const n2 = asciiToBase16(hex.charCodeAt(hi + 1));
+      const n1 = asciiToBase16(hex2.charCodeAt(hi));
+      const n2 = asciiToBase16(hex2.charCodeAt(hi + 1));
       if (n1 === void 0 || n2 === void 0) {
-        const char = hex[hi] + hex[hi + 1];
+        const char = hex2[hi] + hex2[hi + 1];
         throw new Error('hex string expected, got non-hex character "' + char + '" at index ' + hi);
       }
       array[ai] = n1 * 16 + n2;
@@ -10744,13 +10744,13 @@
     return n;
   }
   function numberToHexUnpadded(num2) {
-    const hex = abignumber(num2).toString(16);
-    return hex.length & 1 ? "0" + hex : hex;
+    const hex2 = abignumber(num2).toString(16);
+    return hex2.length & 1 ? "0" + hex2 : hex2;
   }
-  function hexToNumber(hex) {
-    if (typeof hex !== "string")
-      throw new Error("hex string expected, got " + typeof hex);
-    return hex === "" ? _0n : BigInt("0x" + hex);
+  function hexToNumber(hex2) {
+    if (typeof hex2 !== "string")
+      throw new Error("hex string expected, got " + typeof hex2);
+    return hex2 === "" ? _0n : BigInt("0x" + hex2);
   }
   function bytesToNumberBE(bytes) {
     return hexToNumber(bytesToHex(bytes));
@@ -11669,12 +11669,12 @@
         const { Err: E } = DER;
         if (num2 < _0n4)
           throw new E("integer: negative integers are not allowed");
-        let hex = numberToHexUnpadded(num2);
-        if (Number.parseInt(hex[0], 16) & 8)
-          hex = "00" + hex;
-        if (hex.length & 1)
+        let hex2 = numberToHexUnpadded(num2);
+        if (Number.parseInt(hex2[0], 16) & 8)
+          hex2 = "00" + hex2;
+        if (hex2.length & 1)
           throw new E("unexpected DER parsing assertion: unpadded hex");
-        return hex;
+        return hex2;
       },
       decode(data) {
         const { Err: E } = DER;
@@ -11771,9 +11771,9 @@
           y = Fp.neg(y);
         return { x, y };
       } else if (length === uncomp && head2 === 4) {
-        const L = Fp.BYTES;
-        const x = Fp.fromBytes(tail.subarray(0, L));
-        const y = Fp.fromBytes(tail.subarray(L, L * 2));
+        const L2 = Fp.BYTES;
+        const x = Fp.fromBytes(tail.subarray(0, L2));
+        const y = Fp.fromBytes(tail.subarray(L2, L2 * 2));
         if (!isValidXY(x, y))
           throw new Error("bad point: is not on curve");
         return { x, y };
@@ -11889,8 +11889,8 @@
         P.assertValidity();
         return P;
       }
-      static fromHex(hex) {
-        return Point2.fromBytes(hexToBytes(hex));
+      static fromHex(hex2) {
+        return Point2.fromBytes(hexToBytes(hex2));
       }
       get x() {
         return this.toAffine().x;
@@ -12271,13 +12271,13 @@
           format = "compact";
           bytes = bytes.subarray(1);
         }
-        const L = lengths.signature / 2;
-        const r = bytes.subarray(0, L);
-        const s = bytes.subarray(L, L * 2);
+        const L2 = lengths.signature / 2;
+        const r = bytes.subarray(0, L2);
+        const s = bytes.subarray(L2, L2 * 2);
         return new Signature(Fn2.fromBytes(r), Fn2.fromBytes(s), recid);
       }
-      static fromHex(hex, format) {
-        return this.fromBytes(hexToBytes(hex), format);
+      static fromHex(hex2, format) {
+        return this.fromBytes(hexToBytes(hex2), format);
       }
       assertRecovery() {
         const { recovery } = this;
@@ -12824,18 +12824,18 @@
   }
   function getHex64(json, field) {
     let len = field.length + 3;
-    let idx = json.indexOf(`"${field}":`) + len;
-    let s = json.slice(idx).indexOf(`"`) + idx + 1;
+    let idx3 = json.indexOf(`"${field}":`) + len;
+    let s = json.slice(idx3).indexOf(`"`) + idx3 + 1;
     return json.slice(s, s + 64);
   }
   function getSubscriptionId(json) {
-    let idx = json.slice(0, 22).indexOf(`"EVENT"`);
-    if (idx === -1)
+    let idx3 = json.slice(0, 22).indexOf(`"EVENT"`);
+    if (idx3 === -1)
       return null;
-    let pstart = json.slice(idx + 7 + 1).indexOf(`"`);
+    let pstart = json.slice(idx3 + 7 + 1).indexOf(`"`);
     if (pstart === -1)
       return null;
-    let start = idx + 7 + 1 + pstart;
+    let start = idx3 + 7 + 1 + pstart;
     let pend = json.slice(start + 1, 80).indexOf(`"`);
     if (pend === -1)
       return null;
@@ -13436,23 +13436,23 @@
   function newHll() {
     return new Uint8Array(M);
   }
-  function hllDecode(hex) {
-    if (hex.length !== HLL_HEX_LENGTH || !/^[0-9a-f]+$/.test(hex))
+  function hllDecode(hex2) {
+    if (hex2.length !== HLL_HEX_LENGTH || !/^[0-9a-f]+$/.test(hex2))
       return void 0;
     const registers = new Uint8Array(M);
     for (let i22 = 0; i22 < M; i22++) {
-      registers[i22] = parseInt(hex.slice(i22 * 2, i22 * 2 + 2), 16);
+      registers[i22] = parseInt(hex2.slice(i22 * 2, i22 * 2 + 2), 16);
     }
     return registers;
   }
   function hllEncode(registers) {
     if (registers.length !== M)
       throw new Error(`invalid number of registers ${registers.length}`);
-    let hex = "";
+    let hex2 = "";
     for (let i22 = 0; i22 < M; i22++) {
-      hex += registers[i22].toString(16).padStart(2, "0");
+      hex2 += registers[i22].toString(16).padStart(2, "0");
     }
-    return hex;
+    return hex2;
   }
   function mergeHll(target, source) {
     if (target.length === 0)
@@ -15443,8 +15443,8 @@
     }
     return result;
   }
-  function npubEncode(hex) {
-    return encodeBytes("npub", hexToBytes(hex));
+  function npubEncode(hex2) {
+    return encodeBytes("npub", hexToBytes(hex2));
   }
   function encodeBech32(prefix, data) {
     let words = bech32.toWords(data);
@@ -17633,9 +17633,9 @@ zoo`.split("\n");
   var Id160 = /* @__PURE__ */ (() => Uint8Array.from(new Array(16).fill(0).map((_, i4) => i4)))();
   var Pi160 = /* @__PURE__ */ (() => Id160.map((i4) => (9 * i4 + 5) % 16))();
   var idxLR = /* @__PURE__ */ (() => {
-    const L = [Id160];
+    const L2 = [Id160];
     const R = [Pi160];
-    const res = [L, R];
+    const res = [L2, R];
     for (let i4 = 0; i4 < 4; i4++)
       for (let j of res)
         j.push(j[i4].map((k) => Rho160[k]));
@@ -17650,8 +17650,8 @@ zoo`.split("\n");
     [14, 11, 12, 14, 8, 6, 5, 5, 15, 12, 15, 14, 9, 9, 8, 6],
     [15, 12, 13, 13, 9, 5, 8, 6, 14, 11, 12, 11, 8, 6, 5, 5]
   ].map((i4) => Uint8Array.from(i4));
-  var shiftsL160 = /* @__PURE__ */ idxL.map((idx, i4) => idx.map((j) => shifts160[i4][j]));
-  var shiftsR160 = /* @__PURE__ */ idxR.map((idx, i4) => idx.map((j) => shifts160[i4][j]));
+  var shiftsL160 = /* @__PURE__ */ idxL.map((idx3, i4) => idx3.map((j) => shifts160[i4][j]));
+  var shiftsR160 = /* @__PURE__ */ idxR.map((idx3, i4) => idx3.map((j) => shifts160[i4][j]));
   var Kl160 = /* @__PURE__ */ Uint32Array.from([
     0,
     1518500249,
@@ -17867,14 +17867,14 @@ zoo`.split("\n");
         const m1 = m && m[1];
         if (!m || m.length !== 3 || typeof m1 !== "string")
           throw new Error("invalid child index: " + c);
-        let idx = +m1;
-        if (!Number.isSafeInteger(idx) || idx >= HARDENED_OFFSET) {
+        let idx3 = +m1;
+        if (!Number.isSafeInteger(idx3) || idx3 >= HARDENED_OFFSET) {
           throw new Error("Invalid index");
         }
         if (m[2] === "'") {
-          idx += HARDENED_OFFSET;
+          idx3 += HARDENED_OFFSET;
         }
-        child = child.deriveChild(idx);
+        child = child.deriveChild(idx3);
       }
       return child;
     }
@@ -18313,6 +18313,17 @@ zoo`.split("\n");
         changed();
         return null;
       }
+      if (tag("game")) {
+        if (!c || c.status !== "known" || (r.content || "").length > 4e3) return null;
+        let msg;
+        try {
+          msg = JSON.parse(r.content);
+        } catch (e) {
+          return null;
+        }
+        this.dispatchEvent(new CustomEvent("game", { detail: { pk: from, gid: String(tag("game")[1]).slice(0, 32), msg, at: r.created_at } }));
+        return null;
+      }
       const ctl = ["typing", "talk", "receipt", "edit", "del", "react"].find((n) => tag(n));
       if (ctl) {
         if (!c || c.status !== "known") return null;
@@ -18722,8 +18733,8 @@ zoo`.split("\n");
       return this.attq;
     }
     async attPiece(r, pk, dir, c, from) {
-      const t = r.tags.find((x) => x[0] === "att"), [, fid, name, mime, size, i4, n] = t, idx = +i4, total = +n, bytes = +size;
-      if (!/^[0-9a-f]{16}$/.test(fid || "") || !(total >= 1 && total <= Math.ceil(ATT_MAX * 1.4 / ATT_CHUNK) + 1) || !(idx >= 0 && idx < total) || !(bytes > 0 && bytes <= ATT_MAX)) return null;
+      const t = r.tags.find((x) => x[0] === "att"), [, fid, name, mime, size, i4, n] = t, idx3 = +i4, total = +n, bytes = +size;
+      if (!/^[0-9a-f]{16}$/.test(fid || "") || !(total >= 1 && total <= Math.ceil(ATT_MAX * 1.4 / ATT_CHUNK) + 1) || !(idx3 >= 0 && idx3 < total) || !(bytes > 0 && bytes <= ATT_MAX)) return null;
       const part = String(r.content || "");
       if (!part || part.length > ATT_CHUNK + 8 || !B64.test(part)) return null;
       let m = await msgGet(fid);
@@ -18742,7 +18753,7 @@ zoo`.split("\n");
       const cap = r.tags.find((x) => x[0] === "cap"), re = r.tags.find((x) => x[0] === "e" && x[3] === "reply");
       if (cap && !m.text) m.text = String(cap[1] || "").slice(0, 1e3);
       if (re && !m.replyTo) m.replyTo = re[1];
-      m.parts[idx] = part;
+      m.parts[idx3] = part;
       if (Object.keys(m.parts).length < total) {
         await msgPut(m);
         return null;
@@ -18941,6 +18952,11 @@ zoo`.split("\n");
     // control messages: edit / delete for everyone / reaction / delivery + read receipts / typing. Never shown as chat messages.
     async control(toPk, type, p = {}) {
       if (String(toPk).startsWith("g:")) return this.groupControl(toPk, type, p);
+      if (type === "game") {
+        const gt = [["p", toPk], ["game", String(p.gid).slice(0, 32)]];
+        await firstOk(this.getPool().publish(RELAYS, wrapEvent({ kind: 14, created_at: now2(), tags: gt, content: JSON.stringify(p.msg) }, this.sk, toPk, !!p.alert)));
+        return [];
+      }
       if (type === "talk") {
         const tk = [["p", toPk], ["talk", p.id, String(p.seq), p.end ? "1" : "0"]];
         if (p.mime) tk.push(["mime", p.mime]);
@@ -19338,6 +19354,1929 @@ zoo`.split("\n");
     }
   };
 
+  // games/battleship/battleship.js
+  var SIZE = 10;
+  var FLEET = [["Carrier", 5], ["Battleship", 4], ["Cruiser", 3], ["Submarine", 3], ["Destroyer", 2]];
+  var N = SIZE * SIZE;
+  var idx = (r, c) => r * SIZE + c;
+  var hex = (u8) => [...u8].map((b) => b.toString(16).padStart(2, "0")).join("");
+  var sha = async (s) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))));
+  var newSalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
+  var lenOf = (name) => (FLEET.find((f) => f[0] === name) || [0, 0])[1];
+  function randomFleet(rng = Math.random) {
+    for (; ; ) {
+      const used = /* @__PURE__ */ new Set(), ships = [];
+      for (const [name, len] of FLEET) {
+        for (let tries = 0; tries < 200; tries++) {
+          const h = rng() < 0.5, r = Math.floor(rng() * (h ? SIZE : SIZE - len + 1)), c = Math.floor(rng() * (h ? SIZE - len + 1 : SIZE));
+          const cells = Array.from({ length: len }, (_, k) => h ? idx(r, c + k) : idx(r + k, c));
+          if (cells.some((x) => used.has(x))) continue;
+          cells.forEach((x) => used.add(x));
+          ships.push({ name, cells });
+          break;
+        }
+      }
+      if (ships.length === FLEET.length) return ships;
+    }
+  }
+  function validFleet(ships) {
+    if (!Array.isArray(ships) || ships.length !== FLEET.length) return false;
+    const used = /* @__PURE__ */ new Set();
+    for (const [name, len] of FLEET) {
+      const s = ships.find((x) => x && x.name === name);
+      if (!s || !Array.isArray(s.cells) || s.cells.length !== len) return false;
+      const cs = [...s.cells].sort((a, b) => a - b);
+      if (cs.some((x) => !Number.isInteger(x) || x < 0 || x >= N)) return false;
+      const rows = cs.map((x) => Math.floor(x / SIZE)), cols = cs.map((x) => x % SIZE);
+      const horiz = rows.every((r) => r === rows[0]) && cols.every((c, k) => c === cols[0] + k);
+      const vert = cols.every((c) => c === cols[0]) && rows.every((r, k) => r === rows[0] + k);
+      if (!horiz && !vert) return false;
+      for (const x of cs) {
+        if (used.has(x)) return false;
+        used.add(x);
+      }
+    }
+    return true;
+  }
+  var boardString = (ships) => FLEET.map(([n]) => n + ":" + ships.find((s) => s.name === n).cells.slice().sort((a, b) => a - b).join(",")).join(";");
+  var Game = class _Game {
+    // host = the player who invited (fires first). send(msg) delivers to the opponent. onChange() after any state change. onEvent(name) for sounds.
+    // onSave(game): called just BEFORE every outgoing message; store game.toJSON() there.
+    constructor({ host, send: send2, onChange = () => {
+    }, onEvent = () => {
+    }, onSave = null, rng = Math.random }) {
+      Object.assign(this, { host: !!host, send: send2, onChange, onEvent, onSave, rng });
+      this.phase = "placing";
+      this.ships = randomFleet(rng);
+      this.salt = newSalt();
+      this.myCommit = null;
+      this.theirCommit = null;
+      this.sentReady = false;
+      this.hostTurn = true;
+      this.shotsAtMe = /* @__PURE__ */ new Map();
+      this.myShots = /* @__PURE__ */ new Map();
+      this.myN = 0;
+      this.theirN = 0;
+      this.pending = null;
+      this.answers = /* @__PURE__ */ new Map();
+      this.sunkMine = [];
+      this.sunkTheirs = [];
+      this.early = [];
+      this.late = null;
+      this.winner = null;
+      this.verdict = null;
+      this.revealSent = false;
+      this.theirShips = null;
+    }
+    get myTurn() {
+      return this.phase === "playing" && !this.pending && this.hostTurn === this.host;
+    }
+    // every message leaves through here: state is saved FIRST, so a crash can never leave the other side ahead of us
+    out(m) {
+      try {
+        this.onSave && this.onSave(this);
+      } catch (e) {
+      }
+      this.send(m);
+    }
+    changed() {
+      try {
+        this.onChange(this);
+      } catch (e) {
+      }
+    }
+    emit(n) {
+      try {
+        this.onEvent(n);
+      } catch (e) {
+      }
+    }
+    setFleet(ships) {
+      if (this.phase !== "placing" || !validFleet(ships)) return false;
+      this.ships = ships.map((s) => ({ name: s.name, cells: [...s.cells] }));
+      this.changed();
+      return true;
+    }
+    shuffle() {
+      if (this.phase === "placing") {
+        this.ships = randomFleet(this.rng);
+        this.changed();
+      }
+    }
+    async ready() {
+      if (this.phase !== "placing" || !validFleet(this.ships)) return false;
+      this.myCommit = await sha(boardString(this.ships) + "|" + this.salt);
+      this.sentReady = true;
+      this.phase = "waiting";
+      this.out({ t: "ready", c: this.myCommit });
+      await this.start();
+      this.changed();
+      return true;
+    }
+    async start() {
+      if (this.phase !== "waiting" || !this.sentReady || !this.theirCommit) return;
+      this.phase = "playing";
+      this.emit("start");
+      const q2 = this.early.sort((a, b) => a.n - b.n);
+      this.early = [];
+      for (const m of q2) await this.receive(m);
+    }
+    fire(i4) {
+      if (!Number.isInteger(i4) || i4 < 0 || i4 >= N || !this.myTurn || this.myShots.has(i4)) return false;
+      this.myN++;
+      this.pending = { n: this.myN, i: i4 };
+      this.out({ t: "shot", n: this.myN, i: i4 });
+      this.emit("fire");
+      this.changed();
+      return true;
+    }
+    quit() {
+      if (this.phase === "over") return;
+      this.out({ t: "quit" });
+      this.phase = "over";
+      this.winner = "them";
+      this.verdict = "forfeit";
+      this.changed();
+    }
+    // Say again whatever the other side may have missed (message lost, app restarted, connection dropped). Safe to call any time; repeats are ignored.
+    nudge() {
+      if (this.phase === "waiting" && this.myCommit) this.out({ t: "ready", c: this.myCommit });
+      else if (this.phase === "playing" && this.pending) this.out({ t: "shot", n: this.pending.n, i: this.pending.i });
+      else if (this.phase === "over" && this.winner === "them" && this.revealSent) {
+        const a = this.answers.get(this.theirN);
+        if (a) this.out(a);
+        this.out(this.endMsg());
+      }
+    }
+    endMsg() {
+      return { t: "end", b: this.ships, k: this.salt };
+    }
+    async receive(m) {
+      if (!m || typeof m !== "object") return;
+      if (m.t === "ready") {
+        if (typeof m.c === "string" && /^[0-9a-f]{64}$/.test(m.c) && !this.theirCommit) {
+          this.theirCommit = m.c;
+          await this.start();
+          this.changed();
+        }
+      } else if (m.t === "shot") {
+        const { n, i: i4 } = m;
+        if (!Number.isInteger(n) || !Number.isInteger(i4) || n < 1 || i4 < 0 || i4 >= N) return;
+        if (this.phase !== "playing" && this.phase !== "over") {
+          this.early.push(m);
+          return;
+        }
+        if (n <= this.theirN) {
+          const a = this.answers.get(n);
+          if (a) this.out(a);
+          if (this.phase === "over" && this.winner === "them" && this.revealSent) this.out(this.endMsg());
+          return;
+        }
+        if (this.phase !== "playing" || n !== this.theirN + 1 || this.shotsAtMe.has(i4)) return;
+        if (this.hostTurn === this.host) {
+          if (!this.early.some((e) => e.n === n)) this.early.push(m);
+          return;
+        }
+        let hit = false, ship = null;
+        for (const s of this.ships) if (s.cells.includes(i4)) {
+          hit = true;
+          ship = s;
+        }
+        this.shotsAtMe.set(i4, hit);
+        this.theirN = n;
+        if (!hit) this.hostTurn = this.host;
+        let sunk = null;
+        if (ship && ship.cells.every((x) => this.shotsAtMe.get(x))) {
+          sunk = ship.name;
+          this.sunkMine.push(sunk);
+        }
+        const res = { t: "res", n, i: i4, hit, s: sunk };
+        this.answers.set(n, res);
+        this.out(res);
+        this.emit(sunk ? "sunk-mine" : hit ? "hit-mine" : "miss-mine");
+        if (this.sunkMine.length === FLEET.length) {
+          this.phase = "over";
+          this.winner = "them";
+          this.revealSent = true;
+          this.out(this.endMsg());
+          this.emit("lost");
+        }
+        this.changed();
+      } else if (m.t === "res") {
+        const p = this.pending;
+        if (!p || m.n !== p.n || m.i !== p.i) return;
+        const hit = !!m.hit, s = typeof m.s === "string" && lenOf(m.s) && hit && !this.sunkTheirs.includes(m.s) ? m.s : null;
+        this.myShots.set(p.i, { hit, s });
+        this.pending = null;
+        if (!hit) this.hostTurn = !this.host;
+        if (s) this.sunkTheirs.push(s);
+        this.emit(s ? "sunk" : hit ? "hit" : "miss");
+        if (this.sunkTheirs.length === FLEET.length) {
+          this.phase = "over";
+          this.winner = "me";
+          this.verdict = "unverified";
+          this.emit("won");
+        }
+        this.changed();
+        if (this.early.length) {
+          const q2 = this.early.splice(0).sort((a, b) => a.n - b.n);
+          for (const e of q2) await this.receive(e);
+        }
+        if (this.late) {
+          const l = this.late;
+          this.late = null;
+          await this.receive(l);
+        }
+      } else if (m.t === "end" || m.t === "reveal") {
+        if (this.pending) {
+          this.late = m;
+          return;
+        }
+        const ok = await this.verifyTheirs(m.b, m.k);
+        if (validFleet(m.b)) this.theirShips = m.b;
+        this.verdict = ok ? "fair" : "cheat";
+        if (this.phase !== "over") {
+          this.phase = "over";
+          this.winner = "me";
+        }
+        if (m.t === "end" && !this.revealSent) {
+          this.revealSent = true;
+          this.out({ t: "reveal", b: this.ships, k: this.salt });
+        }
+        this.changed();
+      } else if (m.t === "quit") {
+        if (this.phase !== "over") {
+          this.phase = "over";
+          this.winner = "me";
+          this.verdict = "forfeit";
+          this.changed();
+        }
+      }
+    }
+    async verifyTheirs(ships, salt) {
+      if (!validFleet(ships) || typeof salt !== "string" || !this.theirCommit) return false;
+      if (await sha(boardString(ships) + "|" + salt) !== this.theirCommit) return false;
+      const at = /* @__PURE__ */ new Map();
+      ships.forEach((s) => s.cells.forEach((x) => at.set(x, s)));
+      for (const [i4, r] of this.myShots) if (!!at.get(i4) !== r.hit) return false;
+      for (const s of ships) if (s.cells.every((x) => this.myShots.has(x)) !== this.sunkTheirs.includes(s.name)) return false;
+      return true;
+    }
+    // save / restore so a reload does not lose the game
+    toJSON() {
+      return {
+        host: this.host,
+        hostTurn: this.hostTurn,
+        phase: this.phase,
+        ships: this.ships,
+        salt: this.salt,
+        myCommit: this.myCommit,
+        theirCommit: this.theirCommit,
+        sentReady: this.sentReady,
+        shotsAtMe: [...this.shotsAtMe],
+        myShots: [...this.myShots],
+        myN: this.myN,
+        theirN: this.theirN,
+        pending: this.pending,
+        answers: [...this.answers],
+        sunkMine: this.sunkMine,
+        sunkTheirs: this.sunkTheirs,
+        early: this.early,
+        winner: this.winner,
+        verdict: this.verdict,
+        revealSent: this.revealSent
+      };
+    }
+    static restore(o, opts) {
+      const g = new _Game({ ...opts, host: o.host });
+      if (o.hostTurn === void 0) o.hostTurn = o.host ? o.myN === o.theirN : o.theirN !== o.myN + 1 ? !o.host : o.host;
+      Object.assign(g, o, { shotsAtMe: new Map(o.shotsAtMe), myShots: new Map(o.myShots), answers: new Map(o.answers) });
+      return g;
+    }
+  };
+  function botPick(game, rng = Math.random) {
+    const shots = game.myShots, resolved = /* @__PURE__ */ new Set(), isHit = (x) => shots.get(x) && shots.get(x).hit;
+    for (const [i4, r] of shots) {
+      if (!r.s) continue;
+      const len = lenOf(r.s);
+      for (const [dr, dc] of [[0, 1], [1, 0]]) {
+        const run2 = [i4], r0 = Math.floor(i4 / SIZE), c0 = i4 % SIZE;
+        for (const sg of [-1, 1]) for (let k = 1; k < SIZE; k++) {
+          const rr = r0 + dr * sg * k, cc = c0 + dc * sg * k;
+          if (rr < 0 || cc < 0 || rr >= SIZE || cc >= SIZE) break;
+          const x = idx(rr, cc);
+          if (!isHit(x) || resolved.has(x)) break;
+          run2.push(x);
+        }
+        if (run2.length >= len) {
+          run2.sort((a, b) => a - b).slice(0, len).forEach((x) => resolved.add(x));
+          break;
+        }
+      }
+    }
+    const live = (x) => isHit(x) && !resolved.has(x), score = new Array(N).fill(0);
+    for (const [name, len] of FLEET) {
+      if (game.sunkTheirs.includes(name)) continue;
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) for (const [dr, dc] of [[0, 1], [1, 0]]) {
+        if (r + dr * (len - 1) >= SIZE || c + dc * (len - 1) >= SIZE) continue;
+        const cells = Array.from({ length: len }, (_, k) => idx(r + dr * k, c + dc * k));
+        if (cells.some((x) => shots.has(x) && !live(x))) continue;
+        const w = 1 + cells.filter(live).length * 60;
+        cells.forEach((x) => {
+          if (!shots.has(x)) score[x] += w;
+        });
+      }
+    }
+    let best = -1, pool = [];
+    for (let x = 0; x < N; x++) {
+      if (shots.has(x)) continue;
+      if (score[x] > best) {
+        best = score[x];
+        pool = [x];
+      } else if (score[x] === best) pool.push(x);
+    }
+    return pool[Math.floor(rng() * pool.length)];
+  }
+  function attachBot(game, { delay = 450 } = {}) {
+    const prev2 = game.onChange;
+    let timer = 0;
+    const think = () => {
+      if (timer || !game.myTurn) return;
+      timer = setTimeout(() => {
+        timer = 0;
+        if (game.myTurn) game.fire(botPick(game, game.rng));
+      }, delay + Math.random() * delay);
+    };
+    game.onChange = (g) => {
+      prev2 && prev2(g);
+      think();
+    };
+    if (game.phase === "placing") game.ready();
+    return game;
+  }
+
+  // games/shared/commandcenter.js
+  var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  var rnd = (a, b) => a + Math.random() * (b - a);
+  var hexRgb = (v) => {
+    const m = String(v).trim().match(/^#([0-9a-f]{6})$/i);
+    return m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4), 16)] : [79, 209, 255];
+  };
+  var CSS2 = `
+.cc{--a:var(--ba,#4fd1ff);--ar:var(--bar,79,209,255);position:relative;max-width:980px;margin:0 auto;padding:8px 10px 16px;color:#d4efff;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;overflow:hidden;isolation:isolate;border-radius:14px}
+.cc.red{--a:#ff4d5e;--ar:255,77,94}
+.cc-bg,.cc-fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.cc-bg{z-index:-1}.cc-fx{z-index:7}
+.cc-top{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.18em;padding:6px 2px;border-bottom:1px solid rgba(var(--ar),.4)}
+.cc-title{flex:1;color:var(--a);text-shadow:0 0 10px var(--a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--a);margin-right:7px;box-shadow:0 0 8px var(--a);animation:ccblink 1.4s infinite}
+.cc-clock{opacity:.85;font-variant-numeric:tabular-nums}
+.cc-wx{font:inherit;font-size:10px;letter-spacing:.12em;color:inherit;background:rgba(var(--ar),.12);border:1px solid rgba(var(--ar),.5);border-radius:4px;padding:3px 6px;cursor:pointer}
+.cc-sig{display:flex;gap:2px;align-items:flex-end;height:12px}.cc-sig i{width:3px;background:var(--a);opacity:.9;transition:height .4s}
+.cc-tick{overflow:hidden;white-space:nowrap;font-size:9px;letter-spacing:.14em;opacity:.5;border-bottom:1px solid rgba(var(--ar),.18);padding:3px 0}
+.cc-tick div{display:inline-block;animation:cctick 60s linear infinite}
+.cc-main{display:block}
+.cc-wrap{position:relative;max-width:440px;margin:10px auto;padding:6px;border:1px solid rgba(var(--ar),.5);border-radius:6px;background:rgba(2,10,20,.55);box-shadow:0 0 30px rgba(var(--ar),.12) inset,0 0 22px rgba(var(--ar),.16)}
+.cc-wrap.turn{animation:ccturn 1.6s ease-in-out infinite}
+.cc.red .cc-wrap{animation:ccred .55s ease-in-out infinite}
+.cc-c{position:absolute;width:14px;height:14px;border:2px solid var(--a);z-index:4;filter:drop-shadow(0 0 4px var(--a))}
+.cc-c.tl{left:-3px;top:-3px;border-right:0;border-bottom:0}.cc-c.tr{right:-3px;top:-3px;border-left:0;border-bottom:0}.cc-c.bl{left:-3px;bottom:-3px;border-right:0;border-top:0}.cc-c.br{right:-3px;bottom:-3px;border-left:0;border-top:0}
+.cc-stage{position:relative;z-index:1}
+.cc-scan{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden;border-radius:4px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px);animation:ccflick 6s infinite}
+.cc-scan::after{content:'';position:absolute;left:0;right:0;height:28%;background:linear-gradient(180deg,transparent,rgba(var(--ar),.08),transparent);animation:ccscan 5.5s linear infinite}
+.cc-lb{position:absolute;left:0;right:0;height:0;background:#000;z-index:6;transition:height .5s ease}.cc-lb.t{top:0}.cc-lb.b{bottom:0}
+.cc-wrap.cin .cc-lb{height:22px}
+.cc-side{max-width:440px;margin:0 auto}
+.cc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cc-stat{border:1px solid rgba(var(--ar),.35);border-radius:5px;padding:5px 2px 4px;text-align:center;background:rgba(var(--ar),.06)}
+.cc-stat b{display:block;font-size:17px;color:var(--a);text-shadow:0 0 8px var(--a);font-variant-numeric:tabular-nums}
+.cc-stat span{font-size:8px;letter-spacing:.16em;opacity:.65}
+.cc-meters{margin-top:8px;display:grid;gap:5px}
+.cc-m{display:flex;align-items:center;gap:8px;font-size:9px;letter-spacing:.14em}.cc-m>span{width:74px;opacity:.75}
+.cc-m div{flex:1;display:flex;gap:2px}.cc-m i{flex:1;height:8px;background:rgba(var(--ar),.12);border-radius:1px}.cc-m i.on{background:var(--a);box-shadow:0 0 6px var(--a)}.cc-m.low i.on{background:#ff4d5e;box-shadow:0 0 6px #ff4d5e}
+.cc-comms{margin-top:10px;border:1px solid rgba(var(--ar),.35);border-radius:6px;background:rgba(0,8,16,.62);padding:7px 9px;font-size:11px;line-height:1.55;min-height:10.6em}
+.cc-comms h4{margin:0 0 4px;font-size:9px;letter-spacing:.24em;opacity:.55;font-weight:400;display:flex;justify-content:space-between}
+.cc-l{white-space:normal;word-break:break-word}.cc-l .t{opacity:.45;margin-right:4px}.cc-l b{font-weight:600;letter-spacing:.06em}
+.cc-l.good{color:#7dffb0}.cc-l.bad{color:#ff8791}.cc-l.alert{color:#ffd24a}.cc-l.dim{opacity:.6}
+.cc-l:last-child .x::after{content:'\\2588';animation:ccblink .8s infinite;margin-left:2px;opacity:.8}
+@keyframes ccblink{50%{opacity:.25}}@keyframes cctick{to{transform:translateX(-50%)}}@keyframes ccscan{from{top:-30%}to{top:110%}}
+@keyframes ccflick{0%,96%,100%{opacity:1}97%{opacity:.82}98%{opacity:1}99%{opacity:.9}}
+@keyframes ccturn{0%,100%{box-shadow:0 0 30px rgba(var(--ar),.12) inset,0 0 14px rgba(var(--ar),.18)}50%{box-shadow:0 0 36px rgba(var(--ar),.22) inset,0 0 30px rgba(var(--ar),.5)}}
+@keyframes ccred{0%,100%{box-shadow:0 0 30px rgba(255,77,94,.15) inset,0 0 14px rgba(255,77,94,.25)}50%{box-shadow:0 0 50px rgba(255,77,94,.4) inset,0 0 36px rgba(255,77,94,.7)}}
+@media(min-width:820px){.cc-main{display:grid;grid-template-columns:minmax(0,440px) minmax(280px,1fr);gap:16px;align-items:start}.cc-wrap{margin:10px 0}.cc-side{max-width:none;margin:10px 0 0}}
+@media(prefers-reduced-motion:reduce){.cc *{animation:none!important}}`;
+  function createCommandCenter(root, { title = "GAME", callsign = "CAPTAIN" } = {}) {
+    root.innerHTML = `<style>${CSS2}</style><div class="cc"><canvas class="cc-bg"></canvas><canvas class="cc-fx"></canvas>
+    <div class="cc-top"><span class="cc-title"><i class="cc-dot"></i>CMD // ${esc(title)} // ${esc(callsign)}</span><span class="cc-clock">T+00:00</span><button type="button" class="cc-wx"></button><span class="cc-sig"><i></i><i></i><i></i><i></i></span></div>
+    <div class="cc-tick"><div></div></div>
+    <div class="cc-main"><div class="cc-wrap"><span class="cc-c tl"></span><span class="cc-c tr"></span><span class="cc-c bl"></span><span class="cc-c br"></span><div class="cc-stage"></div><div class="cc-scan"></div><div class="cc-lb t"></div><div class="cc-lb b"></div></div>
+    <div class="cc-side"><div class="cc-stats"></div><div class="cc-meters"></div><div class="cc-comms"><h4><span>COMMS // ENCRYPTED</span><span>LIVE</span></h4><div class="cc-log"></div></div></div></div></div>`;
+    const $2 = (s) => root.querySelector(s), el = $2(".cc"), wrap = $2(".cc-wrap"), bg = $2(".cc-bg"), fxc = $2(".cc-fx"), logEl = $2(".cc-log"), statsEl = $2(".cc-stats"), metersEl = $2(".cc-meters"), wxBtn = $2(".cc-wx"), clockEl = $2(".cc-clock"), sig = [...root.querySelectorAll(".cc-sig i")];
+    const t0 = Date.now(), clock = () => {
+      const s = Math.floor((Date.now() - t0) / 1e3);
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+    const api = { stage: $2(".cc-stage"), wx: "clear", onLog: null, onLightning: null };
+    const bits = ["SAT-LINK " + Math.random().toString(16).slice(2, 8).toUpperCase(), "SONAR ARRAY ONLINE", "REACTOR 94%", "DEPTH 214M", "ENCRYPTION AES-256", "RELAY HANDSHAKE OK", "GPS LOCK 9 SATS", "COMMS CLEAR", "WIND 14KT", "SEA STATE 3", "RADAR SWEEP 360", "FUEL 78%"];
+    $2(".cc-tick div").textContent = (bits.join("  \u25AA  ") + "  \u25AA  ").repeat(4);
+    const queue = [];
+    let typing = false, lastLog = Date.now();
+    const pump = () => {
+      if (typing || !queue.length) return;
+      typing = true;
+      const m = queue.shift();
+      lastLog = Date.now();
+      const line2 = document.createElement("div");
+      line2.className = "cc-l " + m.kind;
+      line2.innerHTML = `<span class="t">${clock()}</span><b>${esc(m.src)}</b> \u25B8 <span class="x"></span>`;
+      logEl.appendChild(line2);
+      while (logEl.children.length > 7) logEl.firstChild.remove();
+      const x = line2.querySelector(".x"), step = queue.length > 2 ? 5 : 2;
+      let i4 = 0;
+      try {
+        api.onLog && api.onLog(m);
+      } catch (e) {
+      }
+      const tick2 = () => {
+        if (!root.isConnected) return;
+        i4 += step;
+        x.textContent = m.text.slice(0, i4);
+        if (i4 < m.text.length) setTimeout(tick2, 20);
+        else {
+          typing = false;
+          pump();
+        }
+      };
+      tick2();
+    };
+    api.log = (text, kind = "info", src = "OPS") => {
+      queue.push({ text: String(text), kind, src });
+      if (queue.length > 6) queue.splice(0, queue.length - 6);
+      pump();
+    };
+    let amb = [];
+    api.ambient = (lines) => {
+      amb = lines || [];
+    };
+    const chatter = setInterval(() => {
+      if (amb.length && !queue.length && !typing && Date.now() - lastLog > 9e3) {
+        const l = amb[Math.floor(Math.random() * amb.length)];
+        api.log(l[1], "dim", l[0]);
+      }
+    }, 3e3);
+    const stats2 = /* @__PURE__ */ new Map(), meters = /* @__PURE__ */ new Map();
+    api.stat = (key, value, { suffix = "" } = {}) => {
+      let e = stats2.get(key);
+      if (!e) {
+        const d = document.createElement("div");
+        d.className = "cc-stat";
+        d.innerHTML = `<b>0</b><span>${esc(key)}</span>`;
+        statsEl.appendChild(d);
+        e = { b: d.firstChild, cur: 0, to: 0, text: false, suffix };
+        stats2.set(key, e);
+      }
+      e.suffix = suffix;
+      if (typeof value === "number") {
+        e.to = value;
+        e.text = false;
+      } else {
+        e.text = true;
+        e.b.textContent = value;
+      }
+    };
+    api.meter = (key, value, max) => {
+      let e = meters.get(key);
+      if (!e) {
+        const d = document.createElement("div");
+        d.className = "cc-m";
+        d.innerHTML = `<span>${esc(key)}</span><div>${"<i></i>".repeat(max)}</div>`;
+        metersEl.appendChild(d);
+        e = { d, segs: [...d.querySelectorAll("i")] };
+        meters.set(key, e);
+      }
+      e.segs.forEach((s, i4) => s.classList.toggle("on", i4 < value));
+      e.d.classList.toggle("low", value / max <= 0.3);
+    };
+    let altTimer = 0;
+    api.alert = (level, ms) => {
+      el.classList.toggle("red", level === "red");
+      clearTimeout(altTimer);
+      if (level && ms) altTimer = setTimeout(() => el.classList.remove("red"), ms);
+    };
+    api.turn = (on2) => wrap.classList.toggle("turn", !!on2);
+    let cinT = 0;
+    api.cinematic = (ms = 2e3) => {
+      wrap.classList.add("cin");
+      clearTimeout(cinT);
+      cinT = setTimeout(() => wrap.classList.remove("cin"), ms);
+    };
+    let shk = 0;
+    api.shake = (p = 0.6) => {
+      shk = Math.max(shk, p);
+    };
+    const flashes = [];
+    api.flash = (c = "255,255,255", ms = 250) => flashes.push({ c, t0: performance.now(), d: ms });
+    const WX = ["clear", "night", "storm"];
+    api.weather = (k) => {
+      api.wx = WX.includes(k) ? k : "clear";
+      wxBtn.textContent = "WX " + api.wx.toUpperCase();
+      if (api.wx !== "storm") bolts.length = 0;
+    };
+    wxBtn.onclick = () => api.weather(WX[(WX.indexOf(api.wx) + 1) % WX.length]);
+    const dust = Array.from({ length: 50 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(4e-3, 0.02), s: rnd(0.6, 1.8), a: rnd(0.1, 0.5) }));
+    const drops = Array.from({ length: 150 }, () => ({ x: Math.random(), y: Math.random(), l: rnd(10, 26), v: rnd(0.9, 1.5) })), bolts = [];
+    let W = 0, H = 0, AC = [79, 209, 255], last = 0, raf = 0, nextBolt = 4, lightA = 0, accAt = -9, T = 0;
+    const fit = () => {
+      const r = el.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = Math.max(1, Math.round(r.width));
+      H = Math.max(1, Math.round(r.height));
+      for (const c of [bg, fxc]) {
+        c.width = Math.round(W * dpr);
+        c.height = Math.round(H * dpr);
+        c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    ro && ro.observe(el);
+    fit();
+    const A = (a) => `rgba(${AC[0]},${AC[1]},${AC[2]},${a})`;
+    const drawBg = (dt) => {
+      const c = bg.getContext("2d");
+      c.clearRect(0, 0, W, H);
+      const g = c.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#061b30");
+      g.addColorStop(1, "#010710");
+      c.fillStyle = g;
+      c.fillRect(0, 0, W, H);
+      c.strokeStyle = A(0.05);
+      c.lineWidth = 1;
+      const off = T * 12 % 40;
+      c.beginPath();
+      for (let y = -40 + off; y < H; y += 40) {
+        c.moveTo(0, y);
+        c.lineTo(W, y);
+      }
+      for (let x = 0; x < W; x += 40) {
+        c.moveTo(x, 0);
+        c.lineTo(x, H);
+      }
+      c.stroke();
+      c.strokeStyle = A(0.1);
+      c.beginPath();
+      c.arc(W * 0.85, H * 0.12, 90, 0, 6.283);
+      c.arc(W * 0.85, H * 0.12, 55, 0, 6.283);
+      c.stroke();
+      const a = T * 0.8;
+      c.beginPath();
+      c.moveTo(W * 0.85, H * 0.12);
+      c.lineTo(W * 0.85 + Math.cos(a) * 90, H * 0.12 + Math.sin(a) * 90);
+      c.stroke();
+      for (const d of dust) {
+        d.y -= d.v * dt;
+        if (d.y < 0) {
+          d.y = 1;
+          d.x = Math.random();
+        }
+        c.fillStyle = A(d.a * 0.6);
+        c.fillRect(d.x * W, d.y * H, d.s, d.s);
+      }
+    };
+    const drawFx = (dt) => {
+      const c = fxc.getContext("2d");
+      c.clearRect(0, 0, W, H);
+      if (api.wx === "night") {
+        c.fillStyle = "rgba(0,8,26,.3)";
+        c.fillRect(0, 0, W, H);
+        for (const [x0, ph] of [[W * 0.1, 0], [W * 0.9, 2]]) {
+          const ang = -Math.PI / 2 + Math.sin(T * 0.5 + ph) * 0.65, L2 = H * 1.1, sp = 0.13;
+          const g = c.createLinearGradient(x0, H, x0 + Math.cos(ang) * L2, H + Math.sin(ang) * L2);
+          g.addColorStop(0, "rgba(210,235,255,.2)");
+          g.addColorStop(1, "rgba(210,235,255,0)");
+          c.fillStyle = g;
+          c.beginPath();
+          c.moveTo(x0, H);
+          c.lineTo(x0 + Math.cos(ang - sp) * L2, H + Math.sin(ang - sp) * L2);
+          c.lineTo(x0 + Math.cos(ang + sp) * L2, H + Math.sin(ang + sp) * L2);
+          c.closePath();
+          c.fill();
+        }
+      }
+      if (api.wx === "storm") {
+        c.fillStyle = "rgba(6,14,28,.28)";
+        c.fillRect(0, 0, W, H);
+        c.strokeStyle = "rgba(200,225,255,.32)";
+        c.lineWidth = 1;
+        c.beginPath();
+        for (const d of drops) {
+          d.y += d.v * dt * 1.6;
+          d.x -= d.v * dt * 0.25;
+          if (d.y > 1) {
+            d.y = -0.05;
+            d.x = Math.random() * 1.2;
+          }
+          const x = d.x * W, y = d.y * H;
+          c.moveTo(x, y);
+          c.lineTo(x - d.l * 0.25, y + d.l);
+        }
+        c.stroke();
+        nextBolt -= dt;
+        if (nextBolt <= 0) {
+          nextBolt = rnd(6, 13);
+          lightA = 1;
+          try {
+            api.onLightning && api.onLightning();
+          } catch (e) {
+          }
+          let x = rnd(W * 0.2, W * 0.8), y = 0;
+          const pts = [[x, y]];
+          while (y < H * 0.6) {
+            x += rnd(-30, 30);
+            y += rnd(18, 40);
+            pts.push([x, y]);
+          }
+          bolts.push({ pts, t: 0 });
+        }
+        if (lightA > 0) {
+          c.fillStyle = `rgba(215,232,255,${lightA * 0.34})`;
+          c.fillRect(0, 0, W, H);
+          lightA = Math.max(0, lightA - dt * (Math.random() < 0.1 ? 0.3 : 2.4));
+        }
+        for (let i4 = bolts.length - 1; i4 >= 0; i4--) {
+          const b = bolts[i4];
+          b.t += dt;
+          if (b.t > 0.25) {
+            bolts.splice(i4, 1);
+            continue;
+          }
+          c.strokeStyle = `rgba(235,245,255,${1 - b.t / 0.25})`;
+          c.lineWidth = 2.2;
+          c.shadowColor = "#bcd8ff";
+          c.shadowBlur = 14;
+          c.beginPath();
+          b.pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
+          c.stroke();
+          c.shadowBlur = 0;
+        }
+      }
+      const now4 = performance.now();
+      for (let i4 = flashes.length - 1; i4 >= 0; i4--) {
+        const f = flashes[i4], u = (now4 - f.t0) / f.d;
+        if (u >= 1) {
+          flashes.splice(i4, 1);
+          continue;
+        }
+        c.fillStyle = `rgba(${f.c},${(1 - u) * 0.35})`;
+        c.fillRect(0, 0, W, H);
+      }
+    };
+    const frame = (ts) => {
+      raf = requestAnimationFrame(frame);
+      if (!root.isConnected) {
+        cancelAnimationFrame(raf);
+        clearInterval(chatter);
+        clearInterval(clk);
+        return;
+      }
+      if (document.hidden) {
+        last = ts;
+        return;
+      }
+      const dt = Math.min(0.05, (ts - last) / 1e3 || 0.016);
+      last = ts;
+      T += dt;
+      if (T - accAt > 1.5) {
+        accAt = T;
+        const v = getComputedStyle(root).getPropertyValue("--ac");
+        AC = hexRgb(v);
+        el.style.setProperty("--ba", `rgb(${AC})`);
+        el.style.setProperty("--bar", AC.join(","));
+      }
+      drawBg(dt);
+      drawFx(dt);
+      for (const e of stats2.values()) if (!e.text) {
+        e.cur += (e.to - e.cur) * Math.min(1, dt * 8);
+        const v = Math.abs(e.to - e.cur) < 0.5 ? e.to : e.cur;
+        e.b.textContent = Math.round(v) + e.suffix;
+      }
+      if (shk > 0.01) {
+        wrap.style.transform = `translate(${rnd(-1, 1) * shk * 6}px,${rnd(-1, 1) * shk * 6}px)`;
+        shk *= 0.9;
+      } else if (wrap.style.transform) wrap.style.transform = "";
+    };
+    const clk = setInterval(() => {
+      clockEl.textContent = "T+" + clock();
+      sig.forEach((s, i4) => {
+        s.style.height = Math.round(4 + (i4 + 1) * 2 + Math.random() * 3) + "px";
+      });
+    }, 1e3);
+    api.weather("clear");
+    raf = requestAnimationFrame(frame);
+    api.destroy = () => {
+      cancelAnimationFrame(raf);
+      clearInterval(chatter);
+      clearInterval(clk);
+      ro && ro.disconnect();
+      root.innerHTML = "";
+    };
+    return api;
+  }
+
+  // games/battleship/ui.js
+  var L = "ABCDEFGHIJ";
+  var idx2 = (r, c) => r * SIZE + c;
+  var lenOf2 = (n) => (FLEET.find((f) => f[0] === n) || [0, 0])[1];
+  var rnd2 = (a, b) => a + Math.random() * (b - a);
+  var esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  var rgb = (v) => {
+    const m = String(v).trim().match(/^#([0-9a-f]{6})$/i);
+    return m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4), 16)] : [79, 209, 255];
+  };
+  function makeSound() {
+    let ac2 = null, muted = false;
+    try {
+      muted = localStorage.getItem("bs-mute") === "1";
+    } catch (e) {
+    }
+    const ctx2 = () => ac2 || (ac2 = new (window.AudioContext || window.webkitAudioContext)());
+    const tone2 = (f, t, d, { type = "sine", vol = 0.08, to } = {}) => {
+      const c = ctx2(), o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + t;
+      o.type = type;
+      o.frequency.setValueAtTime(f, t0);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + d);
+      g.gain.setValueAtTime(1e-4, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(1e-4, t0 + d);
+      o.connect(g).connect(c.destination);
+      o.start(t0);
+      o.stop(t0 + d + 0.05);
+    };
+    const noise2 = (t, d, { vol = 0.15, type = "lowpass", f = 800 } = {}) => {
+      const c = ctx2(), n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0);
+      for (let i4 = 0; i4 < n; i4++) x[i4] = (Math.random() * 2 - 1) * Math.pow(1 - i4 / n, 2);
+      const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = b;
+      fl.type = type;
+      fl.frequency.value = f;
+      g.gain.value = vol;
+      s.connect(fl).connect(g).connect(c.destination);
+      s.start(c.currentTime + t);
+    };
+    const S2 = {
+      start: () => {
+        tone2(220, 0, 0.5, { type: "sawtooth", vol: 0.05, to: 440 });
+        tone2(660, 0.35, 0.3, { vol: 0.06 });
+      },
+      ping: () => tone2(1500, 0, 0.45, { vol: 0.06, to: 750 }),
+      hit: () => {
+        noise2(0, 0.6, { vol: 0.3, f: 700 });
+        tone2(95, 0, 0.45, { type: "sawtooth", vol: 0.14, to: 32 });
+      },
+      miss: () => noise2(0, 0.4, { vol: 0.14, type: "bandpass", f: 1700 }),
+      sunk: () => {
+        S2.hit();
+        noise2(0.15, 0.9, { vol: 0.2, f: 400 });
+        tone2(110, 0.3, 1, { type: "square", vol: 0.05, to: 60 });
+      },
+      win: () => [523, 659, 784, 1047, 1319].forEach((f, i4) => tone2(f, i4 * 0.13, 0.5, { type: "triangle", vol: 0.09 })),
+      lose: () => [392, 330, 262, 196].forEach((f, i4) => tone2(f, i4 * 0.28, 0.6, { type: "sawtooth", vol: 0.05 })),
+      radio: () => {
+        noise2(0, 0.1, { vol: 0.05, type: "bandpass", f: 2600 });
+        tone2(1900, 0.09, 0.04, { vol: 0.015 });
+      },
+      thunder: () => {
+        noise2(0.1, 1.8, { vol: 0.32, f: 170 });
+        noise2(0.5, 1.4, { vol: 0.18, f: 110 });
+      }
+    };
+    let ambNodes = null;
+    const amb = (on2) => {
+      try {
+        if (on2 && !muted && !ambNodes) {
+          const c = ctx2(), g = c.createGain(), lp = c.createBiquadFilter(), o1 = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
+          g.gain.value = 1e-4;
+          g.gain.exponentialRampToValueAtTime(0.03, c.currentTime + 2);
+          lp.type = "lowpass";
+          lp.frequency.value = 230;
+          o1.type = o2.type = "sawtooth";
+          o1.frequency.value = 55;
+          o2.frequency.value = 55.7;
+          lfo.frequency.value = 0.12;
+          lg.gain.value = 70;
+          lfo.connect(lg).connect(lp.frequency);
+          o1.connect(lp);
+          o2.connect(lp);
+          lp.connect(g).connect(c.destination);
+          [o1, o2, lfo].forEach((o) => o.start());
+          ambNodes = { stop() {
+            g.gain.cancelScheduledValues(c.currentTime);
+            g.gain.setTargetAtTime(1e-4, c.currentTime, 0.3);
+            setTimeout(() => [o1, o2, lfo].forEach((o) => {
+              try {
+                o.stop();
+              } catch (e) {
+              }
+            }), 1500);
+          } };
+        } else if ((!on2 || muted) && ambNodes) {
+          ambNodes.stop();
+          ambNodes = null;
+        }
+      } catch (e) {
+      }
+    };
+    return { amb, play(n) {
+      if (muted) return;
+      try {
+        S2[n] && S2[n]();
+      } catch (e) {
+      }
+    }, unlock() {
+      try {
+        ctx2().resume();
+      } catch (e) {
+      }
+    }, get muted() {
+      return muted;
+    }, toggle() {
+      muted = !muted;
+      try {
+        localStorage.setItem("bs-mute", muted ? "1" : "0");
+      } catch (e) {
+      }
+      return muted;
+    } };
+  }
+  var CSS3 = `
+.cc .bsx{padding:2px;max-width:none}
+.bsx{max-width:440px;margin:0 auto;padding:10px;color:#d4efff;font-family:inherit;-webkit-user-select:none;user-select:none}
+.bsx-top{display:flex;gap:8px;align-items:stretch}
+.bsx-status{flex:1;border:1px solid var(--a);border-radius:8px;padding:9px 11px;font-size:13px;letter-spacing:.07em;text-transform:uppercase;min-height:2.7em;display:flex;align-items:center;background:linear-gradient(90deg,rgba(var(--ar),.18),rgba(var(--ar),.03));text-shadow:0 0 8px var(--a);box-shadow:0 0 14px rgba(var(--ar),.25) inset}
+.bsx-status.me{animation:bsxp 1.1s ease-in-out infinite}
+.bsx-mute{width:44px;border:1px solid var(--a);border-radius:8px;background:rgba(var(--ar),.1);color:inherit;font-size:18px;cursor:pointer}
+.bsx-lab{margin:12px 2px 5px;font-size:11px;letter-spacing:.22em;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.bsx-lab>span:first-child{opacity:.8}
+.bsx canvas{display:block;margin:0 auto;border-radius:10px;border:1px solid rgba(var(--ar),.6);box-shadow:0 0 22px rgba(var(--ar),.28),0 0 2px var(--a)}
+.bsx-hint{text-align:center;font-size:11px;opacity:.6;margin-top:6px;letter-spacing:.05em}
+.bsx-tally{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:10px;letter-spacing:.06em;flex-basis:100%}.bsx-tally:empty{display:none}
+.bsx-t{opacity:.9}.bsx-t i{font-style:normal;letter-spacing:-1px;color:var(--a)}
+.bsx-t.dead{text-decoration:line-through;color:#ff6b6b;opacity:.75}.bsx-t.dead i{color:#ff6b6b}
+.bsx-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bsx-bar button{flex:1;min-width:90px;font:inherit;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:12px 10px;border-radius:8px;border:1px solid var(--a);background:rgba(var(--ar),.1);color:#d4efff;cursor:pointer}
+.bsx-bar button.go{background:linear-gradient(180deg,var(--a),rgba(var(--ar),.7));color:#001018;font-weight:700;border-color:transparent;animation:bsxp 1.4s ease-in-out infinite}
+.bsx-bar button:disabled{opacity:.35;animation:none;cursor:not-allowed}
+@keyframes bsxp{0%,100%{box-shadow:0 0 8px rgba(var(--ar),.25) inset,0 0 0 rgba(var(--ar),0)}50%{box-shadow:0 0 16px rgba(var(--ar),.45) inset,0 0 14px rgba(var(--ar),.35)}}
+@media(prefers-reduced-motion:reduce){.bsx *{animation:none!important}}`;
+  function mountBattleship(root, game, opts = {}) {
+    const names = opts.names || { me: "YOUR", them: "ENEMY" }, snd = makeSound(), sfx = opts.sfx || ((n) => {
+      if (opts.sound !== false) snd.play(n);
+    });
+    const ownCC = !opts.cc, cc = opts.cc || createCommandCenter(root, { title: opts.title || "BATTLESHIP", callsign: opts.callsign || "CAPTAIN" }), host = cc.stage;
+    host.innerHTML = `<style>${CSS3}</style><div class="bsx"><div class="bsx-top"><div class="bsx-status"></div><button type="button" class="bsx-mute" aria-label="Sound"></button></div>
+    <div id="bsx-seabox"><div class="bsx-lab"><span>${esc2(names.them)} WATERS</span><span class="bsx-tally" data-t="them"></span></div><canvas class="bsx-sea" style="touch-action:none"></canvas><div class="bsx-hint">Press, slide to aim, release to fire</div></div>
+    <div class="bsx-lab"><span>${esc2(names.me)} FLEET</span><span class="bsx-tally" data-t="me"></span></div><canvas class="bsx-fleet" style="touch-action:none"></canvas><div class="bsx-hint" id="bsx-fhint">Drag a ship to move it. Tap a ship to turn it.</div>
+    <div class="bsx-bar"></div></div>`;
+    const $2 = (s) => root.querySelector(s), el = { status: $2(".bsx-status"), mute: $2(".bsx-mute"), seabox: $2("#bsx-seabox"), bar: $2(".bsx-bar"), fhint: $2("#bsx-fhint"), tt: $2("[data-t=them]"), tm: $2("[data-t=me]"), seaHint: $2("#bsx-seabox .bsx-hint") };
+    const mk = (cv) => ({ cv, cx: cv.getContext("2d"), W: 0, cell: 0, ox: 0, oy: 0 });
+    const sea = mk($2(".bsx-sea")), fleet = mk($2(".bsx-fleet")), boards = { sea, fleet };
+    let AC = [79, 209, 255], ui = { draft: game.ships.map((s) => ({ name: s.name, cells: [...s.cells] })), aim: -1, down: false, drag: null, bad: 0, celebrate: 0 };
+    const fx = [], parts = [], hidden = { sea: /* @__PURE__ */ new Set(), fleet: /* @__PURE__ */ new Set() };
+    let shake = 0, T = 0, last = 0, raf = 0, colorAt = -9, flash = 0;
+    let lastH = 0, RT = 0, slowUntil = 0, lastAim = -2;
+    const cam = { sea: null, fleet: null }, sinking = /* @__PURE__ */ new Map(), sinkWait = /* @__PURE__ */ new Set();
+    const A = (a) => `rgba(${AC[0]},${AC[1]},${AC[2]},${a})`;
+    const pos = (B, i4) => ({ x: B.ox + (i4 % SIZE + 0.5) * B.cell, y: B.oy + (Math.floor(i4 / SIZE) + 0.5) * B.cell });
+    const cellAt = (B, e) => {
+      const r = B.cv.getBoundingClientRect(), px = (e.clientX - r.left) * (B.W / r.width), py = (e.clientY - r.top) * (B.W / r.height), c = Math.floor((px - B.ox) / B.cell), rr = Math.floor((py - B.oy) / B.cell);
+      return { c, r: rr, i: c >= 0 && rr >= 0 && c < SIZE && rr < SIZE ? idx2(rr, c) : -1 };
+    };
+    const placing = () => game.phase === "placing";
+    const size = (B, W) => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      B.W = W;
+      B.ox = Math.round(W * 0.075);
+      B.oy = B.ox;
+      B.cell = (W - B.ox) / SIZE;
+      B.cv.style.width = W + "px";
+      B.cv.style.height = W + "px";
+      B.cv.width = Math.round(W * dpr);
+      B.cv.height = Math.round(W * dpr);
+      B.cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    let lastW = 0;
+    const layout = () => {
+      const W = Math.max(220, Math.min(420, (host.clientWidth || 380) - 12));
+      lastW = host.clientWidth;
+      lastH = window.innerHeight;
+      el.seabox.style.display = placing() ? "none" : "";
+      const avail = Math.max(300, (window.innerHeight || 900) - 410), seaW = placing() ? W : Math.max(190, Math.min(W, Math.round(avail * 0.62))), fleetW = placing() ? Math.min(W, Math.max(220, Math.round(avail * 0.8))) : Math.max(130, Math.min(Math.round(W * 0.66), Math.round(avail * 0.38)));
+      size(sea, seaW);
+      size(fleet, fleetW);
+      if (typeof drawAll === "function") drawAll();
+    };
+    const tally = (sunk) => FLEET.map(([n, l]) => `<span class="bsx-t${sunk.includes(n) ? " dead" : ""}">${esc2(n)} <i>${"\u25AE".repeat(l)}</i></span>`).join("");
+    const statusText = () => {
+      if (game.phase === "placing") return "Deploy your fleet, captain";
+      if (game.phase === "waiting") return "Fleet locked. Waiting for the other captain\u2026";
+      if (game.phase === "playing") {
+        const lastMine = game.myShots.get(lastKey(game.myShots)), lastTheirs = game.shotsAtMe.get(lastKey(game.shotsAtMe));
+        if (game.pending) return "Torpedo in the water\u2026";
+        if (game.myTurn) return lastMine && lastMine.hit ? "Direct hit! Fire again, captain!" : "Your shot, captain!";
+        return lastTheirs ? `${names.them} scored a hit and fires again\u2026` : `${names.them} is taking aim\u2026`;
+      }
+      const v = { fair: "Both fleets checked: fair play.", cheat: "CHEAT DETECTED: their fleet does not match their answers.", unverified: "Checking their fleet\u2026", forfeit: "The other captain left." }[game.verdict] || "";
+      return (game.winner === "me" ? "Victory! " : "Defeated. ") + v;
+    };
+    const sync = () => {
+      const wasPlacing = el.seabox.style.display === "none", p = placing();
+      if (wasPlacing !== p) layout();
+      el.status.textContent = statusText();
+      el.status.classList.toggle("me", game.myTurn);
+      el.tt.innerHTML = tally(game.sunkTheirs);
+      el.tm.innerHTML = p ? "" : tally(game.sunkMine);
+      el.fhint.style.display = p ? "" : "none";
+      el.seaHint.style.display = game.myTurn && game.myN < 3 ? "" : "none";
+      el.mute.textContent = snd.muted ? "\u{1F507}" : "\u{1F50A}";
+      const raw = game.phase === "playing" && game.hostTurn === game.host;
+      if (raw !== ui.rawTurn) {
+        ui.rawTurn = raw;
+        cc.turn(raw);
+        if (raw && ui.started && game.myN + game.theirN > 0) say("FLEET CMD", pick(["Your turn, captain. Choose your target.", "The enemy is silent. Your move.", "Guns are ready. Waiting on your order."]), "info");
+      }
+      const FC = FLEET.reduce((a, f) => a + f[1], 0), hits = [...game.myShots.values()].filter((v) => v.hit).length, hurt = [...game.shotsAtMe.values()].filter(Boolean).length;
+      cc.stat("SHOTS", game.myN);
+      cc.stat("HITS", hits);
+      cc.stat("ACCURACY", game.myN ? Math.round(100 * hits / game.myN) : 0, { suffix: "%" });
+      cc.stat("TARGET", ui.aim >= 0 ? coord(ui.aim) : "--");
+      cc.meter("YOUR HULL", FC - hurt, FC);
+      cc.meter("ENEMY", FC - hits, FC);
+      snd.amb(game.phase === "playing" && !opts.sfx && opts.sound !== false);
+      const ready = p && validFleet(ui.draft);
+      el.bar.innerHTML = p ? `<button type="button" data-a="shuf">Shuffle</button><button type="button" data-a="go" class="go"${ready ? "" : " disabled"}>Ready!</button>` : game.phase === "over" ? `<button type="button" data-a="close" class="go">Close</button>${opts.onAgain ? '<button type="button" data-a="again">Play again</button>' : ""}` : `<button type="button" data-a="quit">Give up</button>`;
+    };
+    const boom = (b, x, y, big, soft) => {
+      const B = boards[b], k = B.cell / 32;
+      for (let i4 = 0; i4 < (big ? 90 : 46); i4++) {
+        const a = rnd2(0, 6.283), sp = rnd2(30, big ? 300 : 180) * k;
+        parts.push({ b, k: "fire", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 25 * k, t: 0, max: rnd2(0.45, big ? 1.5 : 1), s: rnd2(2, big ? 8 : 5) * k });
+      }
+      for (let i4 = 0; i4 < (big ? 26 : 14); i4++) {
+        const a = rnd2(0, 6.283), sp = rnd2(60, big ? 340 : 220) * k;
+        parts.push({ b, k: "chunk", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 90 * k, t: 0, max: rnd2(0.6, 1.2), s: rnd2(1.5, 3.5) * k, rot: rnd2(0, 6), vr: rnd2(-12, 12) });
+      }
+      for (let i4 = 0; i4 < 24; i4++) {
+        const a = rnd2(0, 6.283), sp = rnd2(120, 380) * k;
+        parts.push({ b, k: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, max: rnd2(0.25, 0.6), s: 1.5, h: rnd2(28, 55) });
+      }
+      fx.push({ b, k: "ring", x, y, t: 0, d: 0.6, r: B.cell * (big ? 3 : 1.5), c: "255,170,60" }, { b, k: "ring", x, y, t: -0.05, d: 0.45, r: B.cell * (big ? 4.4 : 2.3), c: "255,235,180" }, { b, k: "flash", x, y, t: 0, d: 0.28, r: B.cell * (soft ? 1.3 : big ? 3 : 1.5) }, ...soft ? [] : [{ b, k: "tint", t: 0, d: 0.35, c: b === "fleet" ? "255,60,40" : "255,190,80" }]);
+      shake = Math.max(shake, big ? 1 : 0.55);
+    };
+    const splash = (b, x, y) => {
+      const B = boards[b], k = B.cell / 32;
+      fx.push({ b, k: "column", x, y, t: 0, d: 0.75, h: B.cell * 1.9 }, { b, k: "ring", x, y, t: 0, d: 0.8, r: B.cell * 1.3, c: "200,235,255" }, { b, k: "ring", x, y, t: -0.12, d: 0.8, r: B.cell * 0.8, c: "200,235,255" });
+      for (let i4 = 0; i4 < 26; i4++) {
+        const a = rnd2(-2.3, -0.84), sp = rnd2(80, 230) * k;
+        parts.push({ b, k: "drop", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, max: rnd2(0.45, 0.9), s: rnd2(1.5, 3.2) * k });
+      }
+    };
+    const text = (b, str, x, y, col, size2) => {
+      for (let i4 = fx.length - 1; i4 >= 0; i4--) if (fx[i4].k === "text" && fx[i4].b === b) fx.splice(i4, 1);
+      fx.push({ b, k: "text", str, x, y, t: 0, d: 1.3, col, size: size2 });
+    };
+    const shell = (b, from, to, done) => fx.push({ b, k: "shell", from, to, t: 0, d: 0.5, done, arc: boards[b].W * 0.2 });
+    const firework = () => {
+      const B = sea, x = rnd2(B.W * 0.15, B.W * 0.85), y = rnd2(B.W * 0.12, B.W * 0.5), h = rnd2(0, 360);
+      for (let i4 = 0; i4 < 46; i4++) {
+        const a = i4 / 46 * 6.283, sp = rnd2(60, 130);
+        parts.push({ b: "sea", k: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, max: rnd2(0.9, 1.5), s: 2.2, h: h + rnd2(-20, 20) });
+      }
+      fx.push({ b: "sea", k: "flash", x, y, t: 0, d: 0.2, r: 40 });
+    };
+    const lastKey = (m) => {
+      let k = -1;
+      for (const x of m.keys()) k = x;
+      return k;
+    };
+    const coord = (i4) => L[i4 % SIZE] + (Math.floor(i4 / SIZE) + 1), say = (src, txt, kind) => cc.log(txt, kind, src), pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const P = {
+      hit: (c) => pick([`Direct hit at ${c}! Target is burning.`, `Contact confirmed at ${c}. We got her!`, `Impact at ${c}. Enemy vessel damaged.`]),
+      miss: (c) => pick([`Splash at ${c}. Nothing but water.`, `Negative contact at ${c}.`, `Shot wide at ${c}. Recalibrating.`]),
+      hitMine: (c) => pick([`We're hit at ${c}! Fires on deck!`, `Impact at ${c}! Damage control, move!`, `Hull breach at ${c}! Brace for more!`]),
+      missMine: (c) => pick([`Enemy round missed us at ${c}.`, `Splash at ${c}. That was close.`, `Enemy shell fell short at ${c}.`])
+    };
+    const guessRun = (i4, len) => {
+      const hit = (x) => {
+        const q2 = game.myShots.get(x);
+        return q2 && q2.hit;
+      };
+      for (const [dr, dc] of [[0, 1], [1, 0]]) {
+        const run2 = [i4], r0 = Math.floor(i4 / SIZE), c0 = i4 % SIZE;
+        for (const sg of [-1, 1]) for (let k = 1; k < SIZE; k++) {
+          const rr = r0 + dr * sg * k, c2 = c0 + dc * sg * k;
+          if (rr < 0 || c2 < 0 || rr >= SIZE || c2 >= SIZE || !hit(idx2(rr, c2))) break;
+          run2.push(idx2(rr, c2));
+        }
+        if (run2.length >= len) return run2.sort((x, y) => x - y).slice(0, len);
+      }
+      return [i4];
+    };
+    const camZoom = (name, pt, z, d) => {
+      cam[name] = { x: pt.x, y: pt.y, z, t0: RT, d };
+    }, slow = (sec) => {
+      slowUntil = RT + sec;
+    };
+    const chain2 = (b, cells, gap) => cells.forEach((c, k) => {
+      const q2 = pos(boards[b], c);
+      fx.push({ b, k: "call", t: -k * gap, d: 0.01, done: () => {
+        boom(b, q2.x, q2.y, false, true);
+        if (k % 2 === 0) sfx("hit");
+      } });
+    });
+    const onEvent = (n) => {
+      if (n === "start") {
+        ui.started = true;
+        sfx("start");
+        cc.cinematic(1500);
+        cc.flash("255,255,255", 300);
+        text("sea", "BATTLE STATIONS", sea.W / 2, sea.W * 0.5, "#ffffff", 26);
+        say("FLEET CMD", pick(["Battle stations! All hands to quarters.", "General quarters. This is not a drill."]), "alert");
+        return;
+      }
+      if (n === "fire") {
+        sfx("ping");
+        const i4 = game.pending && game.pending.i;
+        if (i4 != null) {
+          shell("sea", { x: sea.W / 2, y: sea.W + 10 }, pos(sea, i4));
+          fx.push({ b: "sea", k: "flash", x: sea.W / 2, y: sea.W - 2, t: 0, d: 0.2, r: sea.cell * 1 });
+          say("GUNNERY", `Firing on ${coord(i4)}\u2026`, "dim");
+        }
+        return;
+      }
+      if (n === "hit" || n === "miss" || n === "sunk") {
+        const i4 = lastKey(game.myShots), p = pos(sea, i4), r = game.myShots.get(i4);
+        if (n === "miss") {
+          splash("sea", p.x, p.y);
+          sfx("miss");
+          text("sea", "MISS", p.x, p.y - 8, "#bfe6ff", 15);
+          say("SONAR", P.miss(coord(i4)), "info");
+          return;
+        }
+        boom("sea", p.x, p.y, n === "sunk");
+        sfx(n === "sunk" ? "sunk" : "hit");
+        cc.flash("255,190,80", 220);
+        cc.shake(n === "sunk" ? 0.9 : 0.4);
+        text("sea", n === "sunk" ? `${r.s.toUpperCase()} SUNK!` : "DIRECT HIT! FIRE AGAIN", sea.W / 2, n === "sunk" ? sea.W * 0.42 : Math.max(40, p.y - 22), n === "sunk" ? "#ffd24a" : "#ff9a4a", n === "sunk" ? 28 : 17);
+        if (n === "sunk") {
+          chain2("sea", guessRun(i4, lenOf2(r.s)), 0.16);
+          slow(1.1);
+          camZoom("sea", p, 1.22, 1.8);
+          cc.cinematic(1700);
+          say("FLEET CMD", `Confirmed kill! Enemy ${r.s} is going down!`, "good");
+        } else {
+          camZoom("sea", p, 1.14, 0.8);
+          say("SONAR", P.hit(coord(i4)), "good");
+        }
+        return;
+      }
+      if (n === "hit-mine" || n === "miss-mine" || n === "sunk-mine") {
+        const i4 = lastKey(game.shotsAtMe), p = pos(fleet, i4), nm = n === "sunk-mine" ? game.sunkMine[game.sunkMine.length - 1] : null;
+        hidden.fleet.add(i4);
+        if (nm) sinkWait.add(nm);
+        shell("fleet", { x: fleet.W / 2 + rnd2(-30, 30), y: -10 }, p, () => {
+          hidden.fleet.delete(i4);
+          if (n === "miss-mine") {
+            splash("fleet", p.x, p.y);
+            sfx("miss");
+            say("LOOKOUT", P.missMine(coord(i4)), "info");
+            return;
+          }
+          boom("fleet", p.x, p.y, !!nm);
+          sfx(nm ? "sunk" : "hit");
+          cc.alert("red", nm ? 4300 : 1600);
+          cc.shake(nm ? 1 : 0.7);
+          cc.flash("255,40,30", 300);
+          say("DAMAGE CONTROL", P.hitMine(coord(i4)), "bad");
+          if (nm) {
+            sinkWait.delete(nm);
+            sinking.set(nm, RT);
+            chain2("fleet", game.ships.find((q2) => q2.name === nm).cells, 0.16);
+            slow(1.1);
+            camZoom("fleet", p, 1.2, 1.8);
+            cc.cinematic(1700);
+            text("fleet", "SHIP LOST", fleet.W / 2, fleet.W * 0.45, "#ff6b6b", 20);
+            say("DAMAGE CONTROL", `We lost the ${nm}! All hands abandon ship!`, "bad");
+          } else camZoom("fleet", p, 1.12, 0.7);
+        });
+        return;
+      }
+      if (n === "won") {
+        sfx("win");
+        ui.celebrate = T + 5;
+        text("sea", "VICTORY!", sea.W / 2, sea.W * 0.5, "#ffd24a", 40);
+        cc.cinematic(2e3);
+        cc.flash("255,230,150", 450);
+        cc.alert(null);
+        say("FLEET CMD", "Enemy fleet destroyed. Victory is ours, captain!", "good");
+      }
+      if (n === "lost") {
+        sfx("lose");
+        text("fleet", "DEFEAT", fleet.W / 2, fleet.W * 0.5, "#ff6b6b", 30);
+        say("FLEET CMD", "Our fleet is lost. Fall back, captain.", "bad");
+      }
+    };
+    const prevEvent = game.onEvent;
+    game.onEvent = (n) => {
+      prevEvent && prevEvent(n);
+      onEvent(n);
+    };
+    const prevChange = game.onChange;
+    game.onChange = (g) => {
+      prevChange && prevChange(g);
+      sync();
+    };
+    const water = (B, sea_) => {
+      const { cx, W } = B, g = cx.createLinearGradient(0, 0, 0, W);
+      g.addColorStop(0, "#07305a");
+      g.addColorStop(0.5, "#041d38");
+      g.addColorStop(1, "#010a15");
+      cx.fillStyle = g;
+      cx.fillRect(0, 0, W, W);
+      cx.save();
+      cx.globalCompositeOperation = "lighter";
+      for (let k = 0; k < 8; k++) {
+        const x = (Math.sin(T * 0.17 + k * 2.1) * 0.5 + 0.5) * W, y = (Math.cos(T * 0.13 + k * 1.3) * 0.5 + 0.5) * W, r = B.cell * (2.2 + k % 3), c = cx.createRadialGradient(x, y, 0, x, y, r);
+        c.addColorStop(0, A(0.085));
+        c.addColorStop(1, A(0));
+        cx.fillStyle = c;
+        cx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      cx.restore();
+      for (const [n, amp, sp, al, lw, fr] of [[18, 3, 1.4, 0.08, 1, 0.045], [8, 6, 0.7, 0.055, 2.4, 0.02]]) {
+        cx.strokeStyle = A(al);
+        cx.lineWidth = lw;
+        for (let k = 0; k < n; k++) {
+          cx.beginPath();
+          for (let x = 0; x <= W; x += 6) {
+            const y = B.oy + (k + 0.5) * (W - B.oy) / n + Math.sin(x * fr + T * sp + k * 1.3) * amp * (cc.wx === "storm" ? 2.2 : 1);
+            x ? cx.lineTo(x, y) : cx.moveTo(x, y);
+          }
+          cx.stroke();
+        }
+      }
+      cx.fillStyle = "#fff";
+      for (let k = 0; k < 34; k++) {
+        const v2 = Math.sin(T * 2.3 + k * 12.9898) * 0.5 + 0.5;
+        if (v2 > 0.9) {
+          const x = k * 73.7 % W, y = B.oy + k * 41.3 % (W - B.oy), q2 = (v2 - 0.9) * 10;
+          cx.globalAlpha = q2 * 0.75;
+          cx.fillRect(x - 3 * q2, y, 6 * q2, 1);
+          cx.fillRect(x, y - 3 * q2, 1, 6 * q2);
+        }
+      }
+      cx.globalAlpha = 1;
+      cx.strokeStyle = A(0.3);
+      cx.lineWidth = 1;
+      cx.beginPath();
+      for (let i4 = 0; i4 <= SIZE; i4++) {
+        const p = B.ox + i4 * B.cell, q2 = B.oy + i4 * B.cell;
+        cx.moveTo(p, B.oy);
+        cx.lineTo(p, W);
+        cx.moveTo(B.ox, q2);
+        cx.lineTo(W, q2);
+      }
+      cx.stroke();
+      cx.strokeStyle = A(0.9);
+      cx.lineWidth = 2;
+      cx.shadowColor = A(1);
+      cx.shadowBlur = 12;
+      cx.strokeRect(B.ox, B.oy, W - B.ox, W - B.oy);
+      cx.shadowBlur = 0;
+      cx.fillStyle = A(0.8);
+      cx.font = `${Math.max(9, B.cell * 0.36)}px sans-serif`;
+      cx.textAlign = "center";
+      cx.textBaseline = "middle";
+      for (let i4 = 0; i4 < SIZE; i4++) {
+        cx.fillText(L[i4], B.ox + (i4 + 0.5) * B.cell, B.oy * 0.5);
+        cx.fillText(String(i4 + 1), B.ox * 0.5, B.oy + (i4 + 0.5) * B.cell);
+      }
+      if (sea_ && game.phase !== "over") {
+        cx.save();
+        cx.beginPath();
+        cx.rect(B.ox, B.oy, W - B.ox, W - B.oy);
+        cx.clip();
+        const mx = B.ox + (W - B.ox) / 2, my = B.oy + (W - B.oy) / 2, R = W * 0.8, a0 = T * 1.1;
+        cx.strokeStyle = A(0.1);
+        for (let r = 1; r <= 4; r++) {
+          cx.beginPath();
+          cx.arc(mx, my, R / 4 * r * 0.62, 0, 6.283);
+          cx.stroke();
+        }
+        for (let k = 0; k < 34; k++) {
+          cx.fillStyle = A((1 - k / 34) * 0.2);
+          cx.beginPath();
+          cx.moveTo(mx, my);
+          cx.arc(mx, my, R, a0 - (k + 1) * 0.04, a0 - k * 0.04);
+          cx.closePath();
+          cx.fill();
+        }
+        cx.strokeStyle = A(0.65);
+        cx.lineWidth = 1.5;
+        cx.beginPath();
+        cx.moveTo(mx, my);
+        cx.lineTo(mx + Math.cos(a0) * R, my + Math.sin(a0) * R);
+        cx.stroke();
+        cx.restore();
+      }
+      const v = cx.createRadialGradient(W / 2, W / 2, W * 0.35, W / 2, W / 2, W * 0.78);
+      v.addColorStop(0, "rgba(0,0,0,0)");
+      v.addColorStop(1, "rgba(0,0,0,.45)");
+      cx.fillStyle = v;
+      cx.fillRect(0, 0, W, W);
+    };
+    const ship = (B, s, o = {}) => {
+      const { cx, cell } = B, len = s.cells.length, first = Math.min(...s.cells), r0 = Math.floor(first / SIZE), c0 = first % SIZE;
+      const horiz = len > 1 ? Math.abs(s.cells[1] - s.cells[0]) === 1 : true, Lw = len * cell, Hh = cell, dead = !!o.sunk, nm = s.name, sub = nm === "Submarine", car = nm === "Carrier";
+      const bob = dead ? 0 : Math.sin(T * 1.3 + first * 0.7) * cell * 0.014 * (cc.wx === "storm" ? 2.6 : 1), sinkE = o.sinkU == null ? 1 : o.sinkU;
+      cx.save();
+      cx.globalAlpha = o.alpha == null ? 1 : o.alpha;
+      if (horiz) cx.translate(B.ox + c0 * cell, B.oy + r0 * cell + bob);
+      else {
+        cx.translate(B.ox + (c0 + 1) * cell - bob, B.oy + r0 * cell);
+        cx.rotate(Math.PI / 2);
+      }
+      if (dead) {
+        cx.translate(Lw / 2, Hh / 2);
+        cx.rotate(0.05 + 0.22 * sinkE * (Math.sin(first) > 0 ? 1 : -1));
+        cx.scale(1 - 0.08 * sinkE, 1 - 0.14 * sinkE);
+        cx.globalAlpha *= 1 - 0.38 * sinkE;
+        cx.translate(-Lw / 2, -Hh / 2);
+        cx.fillStyle = `rgba(0,0,0,${0.34 * sinkE})`;
+        cx.beginPath();
+        cx.ellipse(Lw / 2, Hh / 2, Lw * (0.5 + 0.35 * sinkE), Hh * (0.62 + 0.45 * sinkE), 0, 0, 6.283);
+        cx.fill();
+      }
+      const p = Hh * 0.09, t = car ? 0.07 : 0.13;
+      const hull = sub ? () => {
+        cx.beginPath();
+        cx.moveTo(p, Hh * 0.5);
+        cx.quadraticCurveTo(p, Hh * 0.2, Hh * 0.6, Hh * 0.2);
+        cx.lineTo(Lw - Hh * 0.6, Hh * 0.2);
+        cx.quadraticCurveTo(Lw - p, Hh * 0.25, Lw - p, Hh * 0.5);
+        cx.quadraticCurveTo(Lw - p, Hh * 0.75, Lw - Hh * 0.6, Hh * 0.8);
+        cx.lineTo(Hh * 0.6, Hh * 0.8);
+        cx.quadraticCurveTo(p, Hh * 0.8, p, Hh * 0.5);
+        cx.closePath();
+      } : () => {
+        cx.beginPath();
+        cx.moveTo(p, Hh * (t + 0.12));
+        cx.lineTo(Lw - Hh * 0.62, Hh * t);
+        cx.quadraticCurveTo(Lw - p * 0.4, Hh * 0.5, Lw - Hh * 0.62, Hh * (1 - t));
+        cx.lineTo(p, Hh * (1 - t - 0.12));
+        cx.quadraticCurveTo(-p * 0.2, Hh * 0.5, p, Hh * (t + 0.12));
+        cx.closePath();
+      };
+      if (!dead) {
+        cx.save();
+        cx.strokeStyle = "rgba(215,242,255,.2)";
+        cx.lineWidth = Hh * 0.17;
+        cx.lineJoin = "round";
+        hull();
+        cx.stroke();
+        for (let k = 0; k < 3; k++) {
+          const y = Hh * (0.34 + k * 0.16) + Math.sin(T * 3 + k) * 1.5;
+          cx.strokeStyle = `rgba(215,242,255,${0.13 - k * 0.02})`;
+          cx.lineWidth = 1.4;
+          cx.beginPath();
+          cx.moveTo(0, y);
+          cx.lineTo(-Hh * (0.5 + 0.25 * Math.sin(T * 2 + k * 2) + k * 0.1), y + (k - 1) * 3);
+          cx.stroke();
+        }
+        cx.restore();
+      }
+      cx.shadowColor = "rgba(0,0,0,.6)";
+      cx.shadowBlur = 7;
+      cx.shadowOffsetY = 2.5;
+      const g = cx.createLinearGradient(0, 0, 0, Hh);
+      if (sub) {
+        g.addColorStop(0, dead ? "#4a3030" : "#46617a");
+        g.addColorStop(0.5, dead ? "#2c1a1a" : "#26384a");
+        g.addColorStop(1, dead ? "#180d0d" : "#101c28");
+      } else {
+        g.addColorStop(0, dead ? "#5a3c3c" : "#c3d4de");
+        g.addColorStop(0.5, dead ? "#3a2424" : "#8499ab");
+        g.addColorStop(1, dead ? "#241414" : "#4c6073");
+      }
+      cx.fillStyle = g;
+      hull();
+      cx.fill();
+      cx.shadowBlur = 0;
+      cx.shadowOffsetY = 0;
+      cx.lineWidth = 1.4;
+      cx.strokeStyle = o.edge || (dead ? "rgba(255,90,60,.7)" : A(0.9));
+      hull();
+      cx.stroke();
+      const col = { dk: dead ? "#1a0e0e" : "#34444f", lt: dead ? "#6a4a4a" : "#a9bdca", deck: dead ? "#2a1818" : "#dce8ef" };
+      const tur = (x, r) => {
+        cx.fillStyle = col.dk;
+        cx.beginPath();
+        cx.arc(x, Hh / 2, r, 0, 6.283);
+        cx.fill();
+        cx.strokeStyle = col.lt;
+        cx.lineWidth = 1;
+        cx.stroke();
+        cx.fillStyle = dead ? "#000" : "#141d25";
+        cx.fillRect(x, Hh / 2 - r * 0.55, r * 2, r * 0.24);
+        cx.fillRect(x, Hh / 2 + r * 0.31, r * 2, r * 0.24);
+      };
+      const radar = (x, y) => {
+        if (dead) return;
+        cx.save();
+        cx.translate(x, y);
+        cx.rotate(T * 3 + x);
+        cx.strokeStyle = "#eaf7ff";
+        cx.lineWidth = 1.3;
+        cx.beginPath();
+        cx.moveTo(-Hh * 0.11, 0);
+        cx.lineTo(Hh * 0.11, 0);
+        cx.stroke();
+        cx.restore();
+        cx.fillStyle = "#eaf7ff";
+        cx.beginPath();
+        cx.arc(x, y, 1.4, 0, 6.283);
+        cx.fill();
+      };
+      const tower = (x, w, h) => {
+        cx.fillStyle = col.deck;
+        cx.fillRect(x, Hh * 0.5 - h / 2, w, h);
+        cx.strokeStyle = "rgba(0,0,0,.5)";
+        cx.lineWidth = 1;
+        cx.strokeRect(x, Hh * 0.5 - h / 2, w, h);
+      };
+      cx.strokeStyle = "rgba(0,0,0,.22)";
+      cx.lineWidth = 1;
+      cx.beginPath();
+      cx.moveTo(Hh * 0.35, Hh * 0.5);
+      cx.lineTo(Lw - Hh * 0.8, Hh * 0.5);
+      cx.stroke();
+      if (car) {
+        cx.fillStyle = dead ? "rgba(20,10,10,.6)" : "rgba(34,48,60,.6)";
+        cx.fillRect(Hh * 0.45, Hh * 0.16, Lw - Hh * 1.55, Hh * 0.68);
+        cx.setLineDash([Hh * 0.2, Hh * 0.14]);
+        cx.strokeStyle = "rgba(255,255,255,.55)";
+        cx.lineWidth = 1.2;
+        cx.beginPath();
+        cx.moveTo(Hh * 0.55, Hh * 0.5);
+        cx.lineTo(Lw - Hh * 1.2, Hh * 0.5);
+        cx.stroke();
+        cx.setLineDash([]);
+        cx.strokeStyle = "rgba(255,255,255,.35)";
+        cx.beginPath();
+        cx.moveTo(Hh * 0.8, Hh * 0.3);
+        cx.lineTo(Lw - Hh * 1.3, Hh * 0.68);
+        cx.stroke();
+        tower(Lw * 0.62, Hh * 0.5, Hh * 0.2);
+        radar(Lw * 0.62 + Hh * 0.25, Hh * 0.5);
+        if (!dead) for (const px of [Hh * 0.85, Hh * 1.6, Lw * 0.45]) {
+          cx.strokeStyle = "#c9d7e0";
+          cx.lineWidth = 1.6;
+          cx.beginPath();
+          cx.moveTo(px, Hh * 0.7);
+          cx.lineTo(px + Hh * 0.26, Hh * 0.7);
+          cx.moveTo(px + Hh * 0.08, Hh * 0.6);
+          cx.lineTo(px + Hh * 0.08, Hh * 0.8);
+          cx.stroke();
+        }
+      } else if (nm === "Battleship") {
+        tur(Hh * 0.72, Hh * 0.17);
+        tur(Hh * 1.38, Hh * 0.17);
+        tur(Lw - Hh * 1.4, Hh * 0.17);
+        tower(Lw * 0.47, Hh * 0.4, Hh * 0.3);
+        radar(Lw * 0.47 + Hh * 0.2, Hh * 0.5);
+        cx.fillStyle = col.dk;
+        cx.beginPath();
+        cx.arc(Lw * 0.47 + Hh * 0.62, Hh * 0.5, Hh * 0.1, 0, 6.283);
+        cx.fill();
+      } else if (nm === "Cruiser") {
+        tur(Hh * 0.66, Hh * 0.16);
+        tur(Hh * 1.3, Hh * 0.15);
+        tower(Lw * 0.5, Hh * 0.34, Hh * 0.26);
+        radar(Lw * 0.5 + Hh * 0.17, Hh * 0.5);
+        cx.strokeStyle = col.lt;
+        cx.lineWidth = 1.2;
+        cx.beginPath();
+        cx.arc(Lw - Hh * 0.85, Hh * 0.5, Hh * 0.17, 0, 6.283);
+        cx.stroke();
+        cx.fillStyle = col.lt;
+        cx.fillRect(Lw - Hh * 0.93, Hh * 0.46, Hh * 0.16, Hh * 0.08);
+      } else if (sub) {
+        cx.fillStyle = col.dk;
+        cx.beginPath();
+        cx.roundRect ? cx.roundRect(Lw * 0.42, Hh * 0.33, Hh * 0.55, Hh * 0.34, Hh * 0.12) : cx.rect(Lw * 0.42, Hh * 0.33, Hh * 0.55, Hh * 0.34);
+        cx.fill();
+        cx.strokeStyle = col.lt;
+        cx.lineWidth = 1;
+        cx.stroke();
+        cx.beginPath();
+        cx.moveTo(Lw * 0.42 + Hh * 0.38, Hh * 0.33);
+        cx.lineTo(Lw * 0.42 + Hh * 0.38, Hh * 0.2);
+        cx.stroke();
+        cx.strokeStyle = "rgba(160,200,230,.35)";
+        cx.beginPath();
+        cx.moveTo(Hh * 0.7, Hh * 0.2);
+        cx.lineTo(Hh * 0.55, Hh * 0.08);
+        cx.moveTo(Hh * 0.7, Hh * 0.8);
+        cx.lineTo(Hh * 0.55, Hh * 0.92);
+        cx.stroke();
+      } else {
+        tur(Hh * 0.62, Hh * 0.15);
+        cx.fillStyle = col.dk;
+        cx.fillRect(Lw - Hh * 1.05, Hh * 0.36, Hh * 0.4, Hh * 0.28);
+        cx.strokeStyle = col.lt;
+        cx.lineWidth = 1;
+        cx.strokeRect(Lw - Hh * 1.05, Hh * 0.36, Hh * 0.4, Hh * 0.28);
+        tower(Lw * 0.45, Hh * 0.28, Hh * 0.22);
+        radar(Lw * 0.45 + Hh * 0.14, Hh * 0.5);
+      }
+      cx.restore();
+    };
+    const fire = (cx, x, y, cell, i4) => {
+      const f = 0.82 + 0.18 * Math.sin(T * 9 + i4 * 1.7), r = cell * 0.7;
+      cx.save();
+      cx.globalCompositeOperation = "lighter";
+      const g = cx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "rgba(255,225,140,.6)");
+      g.addColorStop(1, "rgba(255,90,20,0)");
+      cx.fillStyle = g;
+      cx.beginPath();
+      cx.arc(x, y, r, 0, 6.283);
+      cx.fill();
+      for (let k = 0; k < 3; k++) {
+        const ph = i4 * 1.3 + k * 2.1, sw = Math.sin(T * 6 + ph) * cell * 0.08, h = cell * (0.52 + 0.2 * Math.sin(T * 11 + ph * 2)) * f, w = cell * (0.18 - k * 0.03), ox = (k - 1) * cell * 0.14, yb = y + cell * 0.14;
+        const fg = cx.createLinearGradient(0, yb, 0, yb - h);
+        fg.addColorStop(0, "rgba(255,205,90,.95)");
+        fg.addColorStop(0.5, "rgba(255,100,20,.75)");
+        fg.addColorStop(1, "rgba(200,30,0,0)");
+        cx.fillStyle = fg;
+        cx.beginPath();
+        cx.moveTo(x + ox - w, yb);
+        cx.quadraticCurveTo(x + ox - w, yb - h * 0.5, x + ox + sw, yb - h);
+        cx.quadraticCurveTo(x + ox + w, yb - h * 0.5, x + ox + w, yb);
+        cx.closePath();
+        cx.fill();
+      }
+      cx.restore();
+      cx.fillStyle = "rgba(18,6,2,.8)";
+      cx.beginPath();
+      cx.arc(x, y + cell * 0.12, cell * 0.1, 0, 6.283);
+      cx.fill();
+    };
+    const miss = (cx, x, y, cell, i4) => {
+      cx.strokeStyle = "rgba(210,240,255,.7)";
+      cx.lineWidth = 1.5;
+      cx.beginPath();
+      cx.arc(x, y, cell * 0.16, 0, 6.283);
+      cx.stroke();
+      const u = (T * 0.5 + i4 * 0.137) % 1;
+      cx.strokeStyle = `rgba(210,240,255,${0.35 * (1 - u)})`;
+      cx.beginPath();
+      cx.arc(x, y, cell * (0.16 + u * 0.3), 0, 6.283);
+      cx.stroke();
+      cx.fillStyle = "rgba(230,248,255,.9)";
+      cx.beginPath();
+      cx.arc(x, y, cell * 0.045, 0, 6.283);
+      cx.fill();
+    };
+    const marks = (B, name, shots) => {
+      const cx = B.cx;
+      for (const [i4, v] of shots) {
+        if (hidden[name].has(i4)) continue;
+        const p = pos(B, i4), hit = typeof v === "object" ? v.hit : v;
+        hit ? fire(cx, p.x, p.y, B.cell, i4) : miss(cx, p.x, p.y, B.cell, i4);
+      }
+    };
+    const drawFx = (B, name) => {
+      const cx = B.cx;
+      cx.save();
+      cx.globalCompositeOperation = "lighter";
+      for (const f of fx) {
+        if (f.b !== name || f.t < 0) continue;
+        const u = Math.min(1, f.t / f.d);
+        if (f.k === "ring") {
+          cx.strokeStyle = `rgba(${f.c},${(1 - u) * 0.85})`;
+          cx.lineWidth = 3 * (1 - u) + 0.5;
+          cx.beginPath();
+          cx.arc(f.x, f.y, f.r * (1 - Math.pow(1 - u, 2)), 0, 6.283);
+          cx.stroke();
+        } else if (f.k === "flash") {
+          const g = cx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+          g.addColorStop(0, `rgba(255,250,220,${(1 - u) * 0.95})`);
+          g.addColorStop(1, "rgba(255,150,40,0)");
+          cx.fillStyle = g;
+          cx.beginPath();
+          cx.arc(f.x, f.y, f.r, 0, 6.283);
+          cx.fill();
+        } else if (f.k === "shell") {
+          const at = (v) => ({ x: f.from.x + (f.to.x - f.from.x) * v, y: f.from.y + (f.to.y - f.from.y) * v - Math.sin(Math.PI * v) * f.arc }), pt = at(u), sc = 1 + Math.sin(Math.PI * u) * 1.1;
+          cx.lineCap = "round";
+          for (let j = 5; j >= 1; j--) {
+            const a = at(Math.max(0, u - j * 0.05)), b2 = at(Math.max(0, u - (j - 1) * 0.05));
+            cx.strokeStyle = `rgba(255,${190 - j * 12},90,${0.75 - j * 0.12})`;
+            cx.lineWidth = (6 - j) * sc * 0.9;
+            cx.beginPath();
+            cx.moveTo(a.x, a.y);
+            cx.lineTo(b2.x, b2.y);
+            cx.stroke();
+          }
+          const gl = cx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, 12 * sc);
+          gl.addColorStop(0, "rgba(255,240,200,.9)");
+          gl.addColorStop(1, "rgba(255,150,60,0)");
+          cx.fillStyle = gl;
+          cx.beginPath();
+          cx.arc(pt.x, pt.y, 12 * sc, 0, 6.283);
+          cx.fill();
+          cx.fillStyle = "#fff";
+          cx.beginPath();
+          cx.arc(pt.x, pt.y, 2.6 * sc, 0, 6.283);
+          cx.fill();
+        } else if (f.k === "column") {
+          const h = f.h * Math.sin(Math.PI * Math.min(1, u * 1.15)), w = B.cell * 0.28 * (1 - u * 0.35), gg = cx.createLinearGradient(0, f.y, 0, f.y - h);
+          gg.addColorStop(0, "rgba(235,250,255,.85)");
+          gg.addColorStop(1, "rgba(160,215,255,0)");
+          cx.fillStyle = gg;
+          cx.beginPath();
+          cx.moveTo(f.x - w, f.y);
+          cx.quadraticCurveTo(f.x - w * 0.7, f.y - h * 0.8, f.x, f.y - h);
+          cx.quadraticCurveTo(f.x + w * 0.7, f.y - h * 0.8, f.x + w, f.y);
+          cx.closePath();
+          cx.fill();
+          cx.beginPath();
+          cx.ellipse(f.x, f.y, B.cell * 0.4 * (1 - u * 0.4), B.cell * 0.14, 0, 0, 6.283);
+          cx.fill();
+        } else if (f.k === "tint") {
+          cx.fillStyle = `rgba(${f.c},${(1 - u) * 0.24})`;
+          cx.fillRect(0, 0, B.W, B.W);
+        }
+      }
+      for (const p of parts) {
+        if (p.b !== name) continue;
+        const u = p.t / p.max;
+        if (p.k === "fire") {
+          if (u < 0.55) {
+            cx.fillStyle = `rgba(255,${Math.round(210 - u * 260)},${Math.round(90 - u * 90)},${1 - u})`;
+            cx.beginPath();
+            cx.arc(p.x, p.y, p.s * (1 - u * 0.5), 0, 6.283);
+            cx.fill();
+          }
+        } else if (p.k === "spark" || p.k === "ember") {
+          cx.fillStyle = `hsla(${p.h},100%,65%,${1 - u})`;
+          cx.beginPath();
+          cx.arc(p.x, p.y, p.s, 0, 6.283);
+          cx.fill();
+        } else if (p.k === "drop") {
+          cx.fillStyle = `rgba(210,240,255,${1 - u})`;
+          cx.beginPath();
+          cx.arc(p.x, p.y, p.s, 0, 6.283);
+          cx.fill();
+        }
+      }
+      cx.restore();
+      cx.save();
+      for (const p of parts) {
+        if (p.b === name && p.k === "chunk") {
+          const u = p.t / p.max;
+          cx.save();
+          cx.translate(p.x, p.y);
+          cx.rotate(p.rot + p.vr * p.t);
+          cx.fillStyle = `rgba(38,38,46,${1 - u})`;
+          cx.fillRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2);
+          cx.restore();
+        }
+      }
+      for (const p of parts) {
+        if (p.b !== name) continue;
+        const u = p.t / p.max;
+        if (p.k === "fire" && u >= 0.55 || p.k === "smoke") {
+          cx.fillStyle = `rgba(70,74,84,${(1 - u) * 0.45})`;
+          cx.beginPath();
+          cx.arc(p.x, p.y, p.s * (1 + u * 1.4), 0, 6.283);
+          cx.fill();
+        }
+      }
+      for (const f of fx) if (f.b === name && f.k === "text" && f.t >= 0) {
+        const u = f.t / f.d, sc = 0.6 + Math.min(1, u * 5) * 0.4;
+        cx.globalAlpha = Math.min(1, (1 - u) * 2.2);
+        cx.font = `bold ${f.size * sc}px sans-serif`;
+        cx.textAlign = "center";
+        cx.textBaseline = "middle";
+        cx.lineWidth = 4;
+        cx.strokeStyle = "rgba(0,0,0,.7)";
+        cx.fillStyle = f.col;
+        cx.shadowColor = f.col;
+        cx.shadowBlur = 14;
+        const y = f.y - u * 26;
+        cx.strokeText(f.str, f.x, y);
+        cx.fillText(f.str, f.x, y);
+      }
+      cx.restore();
+    };
+    const camApply = (B, name) => {
+      const c = cam[name];
+      if (!c) return;
+      const u = (RT - c.t0) / c.d;
+      if (u >= 1) {
+        cam[name] = null;
+        return;
+      }
+      const z = 1 + (c.z - 1) * Math.min(1, Math.sin(Math.PI * u) * 1.7);
+      B.cx.translate(c.x, c.y);
+      B.cx.scale(z, z);
+      B.cx.translate(-c.x, -c.y);
+    };
+    const drawFleet = () => {
+      const B = fleet, cx = B.cx;
+      cx.save();
+      const k = shake * B.cell * 0.28;
+      if (k) cx.translate(rnd2(-k, k), rnd2(-k, k));
+      camApply(B, "fleet");
+      water(B, false);
+      const list = placing() ? ui.draft : game.ships;
+      for (const s of list) {
+        if (ui.drag && ui.drag.cand && ui.drag.ship.name === s.name) continue;
+        ship(B, s, { sunk: game.sunkMine.includes(s.name) && !sinkWait.has(s.name), sinkU: sinking.has(s.name) ? Math.min(1, (RT - sinking.get(s.name)) / 2.6) : void 0, edge: ui.bad && ui.bad.name === s.name && T < ui.bad.until ? "#ff4d5e" : null });
+      }
+      if (ui.drag && ui.drag.cand) ship(B, { name: ui.drag.ship.name, cells: ui.drag.cand }, { alpha: 0.88, edge: ui.drag.ok ? "#5dff8f" : "#ff4d5e" });
+      marks(B, "fleet", game.shotsAtMe);
+      drawFx(B, "fleet");
+      cx.restore();
+    };
+    const drawSea = () => {
+      const B = sea, cx = B.cx;
+      cx.save();
+      const k = shake * B.cell * 0.28;
+      if (k) cx.translate(rnd2(-k, k), rnd2(-k, k));
+      camApply(B, "sea");
+      water(B, true);
+      if (game.phase === "over" && game.theirShips) for (const s of game.theirShips) ship(B, s, { alpha: 0.75, sunk: game.sunkTheirs.includes(s.name) });
+      marks(B, "sea", game.myShots);
+      if (game.myTurn && ui.aim >= 0 && !game.myShots.has(ui.aim)) {
+        const p = pos(B, ui.aim), r = B.cell * 0.55, pulse = 1 + 0.08 * Math.sin(T * 8);
+        cx.strokeStyle = A(0.9);
+        cx.lineWidth = 2;
+        cx.shadowColor = A(1);
+        cx.shadowBlur = 10;
+        cx.fillStyle = A(0.12);
+        cx.fillRect(B.ox, p.y - B.cell / 2, B.W - B.ox, B.cell);
+        cx.fillRect(p.x - B.cell / 2, B.oy, B.cell, B.W - B.oy);
+        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          cx.beginPath();
+          cx.moveTo(p.x + sx * r * pulse, p.y + sy * r * 0.45 * pulse);
+          cx.lineTo(p.x + sx * r * pulse, p.y + sy * r * pulse);
+          cx.lineTo(p.x + sx * r * 0.45 * pulse, p.y + sy * r * pulse);
+          cx.stroke();
+        }
+        cx.beginPath();
+        cx.arc(p.x, p.y, 3, 0, 6.283);
+        cx.fillStyle = A(1);
+        cx.fill();
+        cx.shadowBlur = 0;
+      }
+      if (game.pending) {
+        const p = pos(B, game.pending.i), u = T * 2 % 1;
+        cx.strokeStyle = A(1 - u);
+        cx.lineWidth = 2;
+        cx.beginPath();
+        cx.arc(p.x, p.y, B.cell * (0.2 + u * 0.6), 0, 6.283);
+        cx.stroke();
+      }
+      drawFx(B, "sea");
+      cx.restore();
+    };
+    const drawAll = () => {
+      if (!placing()) drawSea();
+      drawFleet();
+    };
+    const update = (dt) => {
+      for (const f of fx) {
+        f.t += dt;
+        if (f.done && f.t >= f.d && !f.fired) {
+          f.fired = true;
+          f.done();
+        }
+      }
+      for (let i4 = fx.length - 1; i4 >= 0; i4--) if (fx[i4].t >= fx[i4].d) fx.splice(i4, 1);
+      for (const p of parts) {
+        p.t += dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.k === "drop") p.vy += 260 * dt;
+        else if (p.k === "spark") {
+          p.vy += 70 * dt;
+          p.vx *= 0.985;
+        } else if (p.k === "fire") {
+          p.vy -= 30 * dt;
+          p.vx *= 0.97;
+        } else if (p.k === "smoke") {
+          p.vy -= 12 * dt;
+          p.vx += Math.sin(T * 3 + p.x) * 6 * dt;
+        } else if (p.k === "chunk") p.vy += 320 * dt;
+        else if (p.k === "ember") {
+          p.vy -= 10 * dt;
+          p.vx *= 0.99;
+        }
+      }
+      for (let i4 = parts.length - 1; i4 >= 0; i4--) if (parts[i4].t >= parts[i4].max) parts.splice(i4, 1);
+      if (parts.length > 700) parts.splice(0, parts.length - 700);
+      if (parts.length < 260) {
+        const burn = (B, name, m) => {
+          for (const [i4, v] of m) {
+            if (!(typeof v === "object" ? v.hit : v) || hidden[name].has(i4)) continue;
+            if (Math.random() < dt * 2.2) {
+              const p = pos(B, i4);
+              parts.push({ b: name, k: "smoke", x: p.x + rnd2(-4, 4), y: p.y - 3, vx: rnd2(-6, 6), vy: -14, t: 0, max: rnd2(1, 1.8), s: B.cell * 0.12 });
+            }
+          }
+        };
+        burn(sea, "sea", game.myShots);
+        burn(fleet, "fleet", game.shotsAtMe);
+      }
+      for (const [nm, t0] of sinking) {
+        if (RT - t0 > 2.6) continue;
+        const sh = game.ships.find((q2) => q2.name === nm);
+        if (sh && Math.random() < dt * 16) {
+          const p = pos(fleet, sh.cells[Math.floor(Math.random() * sh.cells.length)]);
+          parts.push({ b: "fleet", k: Math.random() < 0.5 ? "smoke" : "ember", x: p.x + rnd2(-5, 5), y: p.y + rnd2(-5, 5), vx: rnd2(-10, 10), vy: -rnd2(14, 60), t: 0, max: rnd2(0.8, 1.6), s: fleet.cell * 0.14, h: rnd2(20, 45) });
+        }
+      }
+      shake = Math.max(0, shake - dt * 2.2);
+      if (ui.celebrate > T && Math.random() < dt * 3.2) firework();
+    };
+    const frame = (ts) => {
+      raf = requestAnimationFrame(frame);
+      if (!root.isConnected) {
+        cancelAnimationFrame(raf);
+        return;
+      }
+      if (document.hidden) {
+        last = ts;
+        return;
+      }
+      const raw = Math.min(0.05, (ts - last) / 1e3 || 0.016);
+      last = ts;
+      RT += raw;
+      const dt = raw * (RT < slowUntil ? 0.3 : 1);
+      T += dt;
+      if (T - colorAt > 1.5) {
+        colorAt = T;
+        const v = getComputedStyle(root).getPropertyValue("--ac");
+        AC = rgb(v);
+        if (!ownCC) {
+          const bx = root.querySelector(".bsx");
+          bx.style.setProperty("--a", `rgb(${AC})`);
+          bx.style.setProperty("--ar", AC.join(","));
+        }
+      }
+      if (ui.aim !== lastAim) {
+        lastAim = ui.aim;
+        cc.stat("TARGET", ui.aim >= 0 ? coord(ui.aim) : "--");
+      }
+      update(dt);
+      drawAll();
+    };
+    const mouseLike = (e) => e.pointerType === "mouse";
+    sea.cv.onpointerdown = (e) => {
+      snd.unlock();
+      if (!game.myTurn) return;
+      try {
+        sea.cv.setPointerCapture(e.pointerId);
+      } catch (x) {
+      }
+      ui.down = true;
+      ui.aim = cellAt(sea, e).i;
+      e.preventDefault();
+    };
+    sea.cv.onpointermove = (e) => {
+      if (ui.down || mouseLike(e)) ui.aim = cellAt(sea, e).i;
+    };
+    sea.cv.onpointerup = (e) => {
+      if (!ui.down) return;
+      ui.down = false;
+      const c = cellAt(sea, e).i;
+      if (c >= 0 && c === ui.aim && game.myTurn && !game.myShots.has(c)) game.fire(c);
+      if (!mouseLike(e)) ui.aim = -1;
+    };
+    sea.cv.onpointercancel = sea.cv.onpointerleave = () => {
+      ui.down = false;
+      ui.aim = -1;
+    };
+    const fits = (r, c, len, h, others) => {
+      if (r < 0 || c < 0 || (h ? c + len > SIZE || r >= SIZE : r + len > SIZE || c >= SIZE)) return false;
+      const cs = Array.from({ length: len }, (_, k) => h ? idx2(r, c + k) : idx2(r + k, c));
+      return cs.every((x) => !others.some((s) => s.cells.includes(x))) ? cs : false;
+    };
+    const isH = (s) => s.cells.length < 2 || Math.abs(s.cells[1] - s.cells[0]) === 1;
+    fleet.cv.onpointerdown = (e) => {
+      snd.unlock();
+      if (!placing()) return;
+      const q2 = cellAt(fleet, e);
+      if (q2.i < 0) return;
+      const s = ui.draft.find((x) => x.cells.includes(q2.i));
+      if (!s) return;
+      e.preventDefault();
+      try {
+        fleet.cv.setPointerCapture(e.pointerId);
+      } catch (x) {
+      }
+      const f = Math.min(...s.cells);
+      ui.drag = { ship: s, offR: q2.r - Math.floor(f / SIZE), offC: q2.c - f % SIZE, x: e.clientX, y: e.clientY, moved: false, cand: null, ok: false };
+    };
+    fleet.cv.onpointermove = (e) => {
+      const d = ui.drag;
+      if (!d) return;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) d.moved = true;
+      if (!d.moved) return;
+      const q2 = cellAt(fleet, e), len = d.ship.cells.length, h = isH(d.ship), others = ui.draft.filter((s) => s !== d.ship), r = q2.r - d.offR, c = q2.c - d.offC;
+      const cs = fits(r, c, len, h, others), cl = (v, m) => Math.min(m, Math.max(0, v)), rr = cl(r, h ? SIZE - 1 : SIZE - len), cc2 = cl(c, h ? SIZE - len : SIZE - 1);
+      d.ok = !!cs;
+      d.cand = cs || Array.from({ length: len }, (_, k) => h ? idx2(rr, cc2 + k) : idx2(rr + k, cc2));
+    };
+    fleet.cv.onpointerup = () => {
+      const d = ui.drag;
+      ui.drag = null;
+      if (!d) return;
+      const s = d.ship, len = s.cells.length, h = isH(s), others = ui.draft.filter((x) => x !== s);
+      if (d.moved) {
+        if (d.ok && d.cand) {
+          s.cells = d.cand;
+          sfx("ping");
+        } else ui.bad = { name: s.name, until: T + 0.4 };
+      } else {
+        const f = Math.min(...s.cells);
+        let r = Math.floor(f / SIZE), c = f % SIZE;
+        const nh = !h;
+        if (nh && c + len > SIZE) c = SIZE - len;
+        if (!nh && r + len > SIZE) r = SIZE - len;
+        const cs = fits(r, c, len, nh, others);
+        if (cs) {
+          s.cells = cs;
+          sfx("ping");
+        } else ui.bad = { name: s.name, until: T + 0.4 };
+      }
+      sync();
+    };
+    fleet.cv.onpointercancel = () => {
+      ui.drag = null;
+    };
+    root.onclick = (e) => {
+      snd.unlock();
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.classList.contains("bsx-mute")) {
+        snd.toggle();
+        return sync();
+      }
+      const a = b.dataset.a;
+      if (a === "shuf") {
+        ui.draft = randomFleet(game.rng);
+        sfx("ping");
+        sync();
+      } else if (a === "go") {
+        if (game.setFleet(ui.draft)) game.ready();
+      } else if (a === "quit") {
+        if (confirm("Give up this game?")) game.quit();
+      } else if (a === "close") opts.onClose && opts.onClose();
+      else if (a === "again") opts.onAgain && opts.onAgain();
+    };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
+      if (host.clientWidth !== lastW || window.innerHeight !== lastH) layout();
+    }) : null;
+    ro && ro.observe(host);
+    const nudger = setInterval(() => {
+      if (game.pending || game.phase === "waiting" || game.phase === "over" && game.winner === "them") game.nudge();
+    }, 8e3);
+    cc.onLog = () => sfx("radio");
+    cc.onLightning = () => sfx("thunder");
+    cc.ambient([["SONAR", "Sweeping sector 7. All quiet."], ["ENGINE", "Reactor holding at 94 percent."], ["OPS", "Satellite link secure. Encryption nominal."], ["LOOKOUT", "Visibility good. No contacts on the horizon."], ["NAV", "Holding course. Sea state three."]]);
+    if (opts.weather !== false) cc.weather(opts.weather || pick(["clear", "night", "storm"]));
+    say("FLEET CMD", "Deploy your fleet, captain. Drag ships into position.", "info");
+    const onWin = () => {
+      if (window.innerHeight !== lastH) layout();
+    };
+    window.addEventListener("resize", onWin);
+    layout();
+    sync();
+    raf = requestAnimationFrame(frame);
+    return { destroy() {
+      clearInterval(nudger);
+      cancelAnimationFrame(raf);
+      ro && ro.disconnect();
+      root.onclick = null;
+      snd.amb(false);
+      window.removeEventListener("resize", onWin);
+      if (ownCC) cc.destroy();
+      else host.innerHTML = "";
+      game.onEvent = prevEvent;
+      game.onChange = prevChange;
+    }, layout, sync, boards, fx, parts, cc };
+  }
+
   // src/backup.js
   var backup_exports = {};
   __export(backup_exports, {
@@ -19379,8 +21318,8 @@ zoo`.split("\n");
     return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: ITER, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, usage);
   }
   var pipe = async (bytes, stream2) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream2)).arrayBuffer());
-  var sha = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text)))].map((x) => x.toString(16).padStart(2, "0")).join("");
-  var integrity = (contacts, msgs) => sha(JSON.stringify([contacts, msgs]));
+  var sha2 = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  var integrity = (contacts, msgs) => sha2(JSON.stringify([contacts, msgs]));
   async function snapshot() {
     const [id, settings, lastSync, contacts, msgs, profile, tomb, guideMade] = await Promise.all([metaGet("id"), metaGet("settings"), metaGet("lastSync"), contactsAll(), msgsAll(), metaGet("profile"), metaGet("tomb"), metaGet("guideMade")]);
     const acct = await metaGet("acct") || null;
@@ -19648,14 +21587,14 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     cv.setAttribute("aria-hidden", "true");
     host.prepend(cv);
     const ctx2 = cv.getContext("2d");
-    let W = 0, H = 0, walkers = [], sparks = [], last = 0, raf = 0, running = false, rgb = [79, 209, 255], fps = opts.fps || 24, colorAt = 0;
-    const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
+    let W = 0, H = 0, walkers = [], sparks = [], last = 0, raf = 0, running = false, rgb2 = [79, 209, 255], fps = opts.fps || 24, colorAt = 0;
+    const rnd3 = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
     const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
     const glow = document.createElement("canvas");
     glow.width = glow.height = 33;
     let glowFor = "";
     const makeGlow = () => {
-      const k = rgb.join(",");
+      const k = rgb2.join(",");
       if (k === glowFor) return;
       glowFor = k;
       const g = glow.getContext("2d");
@@ -19668,7 +21607,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     };
     const readColor = () => {
       const v = getComputedStyle(document.body).getPropertyValue("--ac").trim(), m = v.match(/^#([0-9a-f]{6})$/i);
-      if (m) rgb = [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4), 16)];
+      if (m) rgb2 = [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4), 16)];
     };
     const size = () => {
       const dpr = 1;
@@ -19683,7 +21622,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const spawn = () => {
       const cols = Math.max(2, Math.floor(W / G)), rows = Math.max(2, Math.floor(H / G));
       const d = pick(DIRS);
-      return { x: Math.floor(rnd(0, cols + 1)) * G, y: Math.floor(rnd(0, rows + 1)) * G, d, sp: rnd(90, 190), trail: [], run: 0, age: 0, life: rnd(3, 7), dying: false };
+      return { x: Math.floor(rnd3(0, cols + 1)) * G, y: Math.floor(rnd3(0, rows + 1)) * G, d, sp: rnd3(90, 190), trail: [], run: 0, age: 0, life: rnd3(3, 7), dying: false };
     };
     const target = () => W < 600 ? 6 : 10;
     const step = (w, dt) => {
@@ -19722,7 +21661,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       ctx2.globalCompositeOperation = "lighter";
       ctx2.lineCap = "round";
       ctx2.lineJoin = "round";
-      const c = (a) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
+      const c = (a) => `rgba(${rgb2[0]},${rgb2[1]},${rgb2[2]},${a})`;
       for (const w of walkers) {
         const pts = [...w.trail];
         if (!w.dying) pts.push({ x: w.x, y: w.y });
@@ -21458,13 +23397,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   // src/ui.js
   var import_jsqr = __toESM(require_jsQR());
   var $ = (s) => document.querySelector(s);
-  var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var esc3 = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var now3 = () => Math.floor(Date.now() / 1e3);
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxvdk7kv" : "dev";
-  var VERSION = true ? "0.18.36" : "";
+  var BUILD = true ? "mxwh520i" : "dev";
+  var VERSION = true ? "0.18.37" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -21516,7 +23455,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var personName = (c, pk) => pk === eng.pk ? "You" : C.get(pk) && C.get(pk).status === "known" ? dn(C.get(pk)) : c && c.names && c.names[pk] || npubOf(pk).slice(5, 11);
   var COLS = ["#6fb7ff", "#7fe3c0", "#ffb86f", "#f58fb0", "#9ad07a", "#e0a3ff", "#7ad0e8", "#f0d36a", "#ff9c8a"];
   var hash = (s) => [...s].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
-  var av = (c, cls = "") => c.group ? `<div class="av ${cls}" style="background:${COLS[hash(c.pk) % COLS.length]}">${ICO.grp}</div>` : isAI(c) ? `<div class="av ${cls} ai">\u2726</div>` : `<div class="av ${cls}" style="background:${COLS[hash(c.pk) % COLS.length]}">${esc((dn(c)[0] || "?").toUpperCase())}</div>`;
+  var av = (c, cls = "") => c.group ? `<div class="av ${cls}" style="background:${COLS[hash(c.pk) % COLS.length]}">${ICO.grp}</div>` : isAI(c) ? `<div class="av ${cls} ai">\u2726</div>` : `<div class="av ${cls}" style="background:${COLS[hash(c.pk) % COLS.length]}">${esc3((dn(c)[0] || "?").toUpperCase())}</div>`;
   var readMark = (c) => {
     const l = msgsOf(c.pk).slice(-1)[0];
     return l ? Math.max(l.t, c.read || 0) : now3() - 1;
@@ -21547,20 +23486,20 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   var QUICK2 = ["\u{1F44D}", "\u2764\uFE0F", "\u{1F602}", "\u{1F62E}", "\u{1F622}", "\u{1F64F}", "\u2705", "\u{1F440}"];
   var EMOJI = "\u{1F600} \u{1F603} \u{1F604} \u{1F601} \u{1F606} \u{1F605} \u{1F602} \u{1F923} \u{1F642} \u{1F609} \u{1F60A} \u{1F607} \u{1F970} \u{1F60D} \u{1F618} \u{1F60B} \u{1F60E} \u{1F913} \u{1F914} \u{1F610} \u{1F634} \u{1F62E} \u{1F62F} \u{1F622} \u{1F62D} \u{1F624} \u{1F621} \u{1F973} \u{1F62C} \u{1F644} \u{1F91D} \u{1F44D} \u{1F44E} \u{1F44F} \u{1F64C} \u{1F64F} \u{1F4AA} \u{1F44C} \u270C\uFE0F \u{1F91E} \u{1F440} \u2764\uFE0F \u{1F9E1} \u{1F49B} \u{1F49A} \u{1F499} \u{1F49C} \u{1F5A4} \u{1F494} \u{1F525} \u2728 \u2B50 \u{1F389} \u{1F382} \u2615 \u{1F355} \u{1F354} \u{1F37A} \u2705 \u274C \u26A0\uFE0F \u2753 \u2757 \u{1F4A1} \u{1F4CC} \u{1F4CE} \u{1F512} \u{1F511} \u{1F4BB} \u{1F5A5}\uFE0F \u{1F4F1} \u{1F5A8}\uFE0F \u{1F50C} \u{1F50B} \u{1F4F6} \u{1F310} \u{1F6E0}\uFE0F \u{1F41B} \u{1F680} \u23F0 \u{1F4C5} \u{1F4DE} \u{1F4DD}".split(" ");
-  var linkify = (t) => esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  var linkify = (t) => esc3(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
   function row(c, k) {
     const u = unreadOf(c), l = lastMsg(c);
-    return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${q && k === hl ? "hl" : ""}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${isTyping(c.pk) ? '<em class="typ">typing\u2026</em>' : drafts[c.pk] ? `<em class="dr">Draft:</em> ${esc(drafts[c.pk])}` : esc(prev(l))}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div></div>`;
+    return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${q && k === hl ? "hl" : ""}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${isTyping(c.pk) ? '<em class="typ">typing\u2026</em>' : drafts[c.pk] ? `<em class="dr">Draft:</em> ${esc3(drafts[c.pk])}` : esc3(prev(l))}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div></div>`;
   }
   function card(c) {
     const ms = msgsOf(c.pk).slice(-3);
-    return `<div class="card" data-pk="${c.pk}"><div class="h" data-act="open" data-pk="${c.pk}">${av(c, "sm")}<b>${esc(dn(c))}</b><span class="badge">${unreadOf(c)}</span></div><div class="qs">${ms.map((m) => `<div class="q ${m.dir === "out" ? "o" : ""}">${esc(prev({ ...m, dir: "in" }))}</div>`).join("")}</div><div class="rp"><input data-reply="${c.pk}" placeholder="Reply to ${esc(dn(c))}\u2026" autocomplete="off"><button type="button" class="btn pri sm" data-act="qreply" data-pk="${c.pk}">Send</button></div></div>`;
+    return `<div class="card" data-pk="${c.pk}"><div class="h" data-act="open" data-pk="${c.pk}">${av(c, "sm")}<b>${esc3(dn(c))}</b><span class="badge">${unreadOf(c)}</span></div><div class="qs">${ms.map((m) => `<div class="q ${m.dir === "out" ? "o" : ""}">${esc3(prev({ ...m, dir: "in" }))}</div>`).join("")}</div><div class="rp"><input data-reply="${c.pk}" placeholder="Reply to ${esc3(dn(c))}\u2026" autocomplete="off"><button type="button" class="btn pri sm" data-act="qreply" data-pk="${c.pk}">Send</button></div></div>`;
   }
   function requestCards() {
     return unknownList().map((c) => {
       const f = msgsOf(c.pk)[0];
-      if (c.group) return `<div class="req" data-pk="${c.pk}"><div class="h">${av(c, "sm")}<b>${esc(c.name)}</b><small>GROUP</small></div><div class="who">${esc(personName(c, c.creator))} added you to a group with ${c.members.length - 1} other${c.members.length === 2 ? "" : "s"}.</div>${f ? `<div class="said">${esc(prev({ ...f, dir: "in" }))}</div>` : ""}<div class="rp2"><button type="button" class="btn pri sm" data-act="gaccept" data-pk="${c.pk}">Join</button><button type="button" class="btn sm blk" data-act="block" data-pk="${c.pk}">Block</button></div></div>`;
-      return `<div class="req" data-pk="${c.pk}"><div class="h">${av({ pk: c.pk, name: "?" }, "sm")}<b>${c.theirName ? esc(c.theirName) + " wants to chat" : "New person wants to chat"}</b><small>NEW</small></div><div class="who">${esc(npubOf(c.pk).slice(0, 22))}\u2026</div>${f ? `<div class="said">${esc(prev({ ...f, dir: "in" }))}</div>` : ""}<div class="rp"><input type="text" maxlength="24" placeholder="Type a name to accept" value="${esc(c.theirName || "")}" data-name="${c.pk}" autocomplete="off"></div><div class="rp2"><button type="button" class="btn pri sm" data-act="accept" data-pk="${c.pk}">Accept</button><button type="button" class="btn sm blk" data-act="block" data-pk="${c.pk}">Block</button></div></div>`;
+      if (c.group) return `<div class="req" data-pk="${c.pk}"><div class="h">${av(c, "sm")}<b>${esc3(c.name)}</b><small>GROUP</small></div><div class="who">${esc3(personName(c, c.creator))} added you to a group with ${c.members.length - 1} other${c.members.length === 2 ? "" : "s"}.</div>${f ? `<div class="said">${esc3(prev({ ...f, dir: "in" }))}</div>` : ""}<div class="rp2"><button type="button" class="btn pri sm" data-act="gaccept" data-pk="${c.pk}">Join</button><button type="button" class="btn sm blk" data-act="block" data-pk="${c.pk}">Block</button></div></div>`;
+      return `<div class="req" data-pk="${c.pk}"><div class="h">${av({ pk: c.pk, name: "?" }, "sm")}<b>${c.theirName ? esc3(c.theirName) + " wants to chat" : "New person wants to chat"}</b><small>NEW</small></div><div class="who">${esc3(npubOf(c.pk).slice(0, 22))}\u2026</div>${f ? `<div class="said">${esc3(prev({ ...f, dir: "in" }))}</div>` : ""}<div class="rp"><input type="text" maxlength="24" placeholder="Type a name to accept" value="${esc3(c.theirName || "")}" data-name="${c.pk}" autocomplete="off"></div><div class="rp2"><button type="button" class="btn pri sm" data-act="accept" data-pk="${c.pk}">Accept</button><button type="button" class="btn sm blk" data-act="block" data-pk="${c.pk}">Block</button></div></div>`;
     }).join("");
   }
   function renderList() {
@@ -21603,7 +23542,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#tabArch").classList.toggle("on", tab === "arch");
     $("#tabGrp").classList.toggle("on", tab === "grp");
     for (const b of document.querySelectorAll(".tabbar [data-tb]")) b.classList.toggle("on", b.dataset.tb === "chats" && (tab === "all" || tab === "arch" || tab === "un") || b.dataset.tb === "unread" && tab === "un" || b.dataset.tb === "groups" && tab === "grp" || b.dataset.tb === "talk" && tab === "talk");
-    $("#req").innerHTML = unknownList().length ? `<div class="reqs">${requestCards()}</div>` : "";
+    $("#req").innerHTML = (unknownList().length ? `<div class="reqs">${requestCards()}</div>` : "") + gameCards();
     for (const [pk, v] of Object.entries(nameKeep)) {
       const i4 = document.querySelector(`[data-name="${pk}"]`);
       if (i4) i4.value = v;
@@ -21629,6 +23568,174 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (nArch && tab === "all" && !q) $("#dir").insertAdjacentHTML("beforeend", `<div class="archrow" data-act="gotoarch">Archived chats (${nArch}) \u203A</div>`);
     $("#tbbadge").textContent = totalUnread() || "";
   }
+  var GM = /* @__PURE__ */ new Map();
+  var gmSave = async (r) => {
+    await metaSet("gm:" + r.gid, { gid: r.gid, pk: r.pk, host: r.host, st: r.st, at: r.at, g: r.game ? r.game.toJSON() : r.g });
+    await metaSet("gmidx", [...GM.keys()]);
+  };
+  async function gmLoad() {
+    for (const g of await metaGet("gmseen") || []) seenGm.add(g);
+    for (const gid of await metaGet("gmidx") || []) {
+      const o = await metaGet("gm:" + gid);
+      if (o && o.st !== "over") GM.set(gid, o);
+    }
+  }
+  var gmSend = (r, msg, alert = false) => eng.control(r.pk, "game", { gid: r.gid, msg, alert }).catch(() => {
+  });
+  function gmCreate(r) {
+    r.game = new Game({ host: r.host, send: (m) => gmSend(r, m, m.t === "shot"), onSave: () => {
+      gmSave(r);
+    }, onChange: () => {
+    }, onEvent: (n) => gmBuzz(r, n) });
+    if (r.g) r.game = Game.restore(r.g, { send: (m) => gmSend(r, m, m.t === "shot"), onSave: () => {
+      gmSave(r);
+    }, onChange: () => {
+    }, onEvent: (n) => gmBuzz(r, n) });
+    return r.game;
+  }
+  function gmBuzz(r, n) {
+    if (r.ui) return;
+    if (n === "miss-mine" || n === "hit-mine" || n === "sunk-mine") {
+      try {
+        navigator.vibrate && navigator.vibrate(n === "miss-mine" ? [20, 60, 20] : [60]);
+      } catch (e) {
+      }
+      receive();
+      const c = C.get(r.pk), b = $("#updone");
+      if (b && c) {
+        b.textContent = n === "miss-mine" ? "\u2693 Your turn in Battleship against " + dn(c) : "\u{1F4A5} " + dn(c) + " hit your ship in Battleship";
+        b.hidden = false;
+        setTimeout(() => {
+          b.hidden = true;
+        }, 4e3);
+      }
+    }
+  }
+  function gmOpen(r) {
+    const c = C.get(r.pk);
+    if (!c) return;
+    if (!r.game) gmCreate(r);
+    pan('<button type="button" class="gmback" data-act="gmhide">\u2039 Chats</button><div id="gmhost"></div>', false);
+    $("#pan").classList.add("gamem");
+    r.ui = mountBattleship($("#gmhost"), r.game, {
+      names: { me: "YOUR", them: dn(c).toUpperCase().slice(0, 12) },
+      sound: S.sound !== false,
+      title: "BATTLESHIP",
+      callsign: (myName || "CAPTAIN").toUpperCase().slice(0, 12),
+      onClose: () => {
+        r.ui && r.ui.destroy();
+        r.ui = null;
+        r.st = "over";
+        GM.delete(r.gid);
+        gmSeen(r.gid);
+        metaSet("gmidx", [...GM.keys()]);
+        metaSet("gm:" + r.gid, null);
+        closePan();
+        renderList();
+      },
+      onAgain: () => {
+        r.ui && r.ui.destroy();
+        r.ui = null;
+        r.st = "over";
+        GM.delete(r.gid);
+        metaSet("gmidx", [...GM.keys()]);
+        closePan();
+        gmInvite(r.pk);
+      }
+    });
+    r.game.nudge();
+  }
+  async function gmInvite(pk) {
+    const gid = Math.random().toString(36).slice(2, 14), r = { gid, pk, host: true, st: "invited", at: Math.floor(Date.now() / 1e3) };
+    GM.set(gid, r);
+    await gmSave(r);
+    await gmSend(r, { t: "inv", game: "battleship" }, true);
+    closePan();
+    renderList();
+    const b = $("#updone");
+    if (b) {
+      b.textContent = "\u2693 Challenge sent. The game opens when " + dn(C.get(pk)) + " accepts.";
+      b.hidden = false;
+      setTimeout(() => {
+        b.hidden = true;
+      }, 5e3);
+    }
+  }
+  function gmPractice() {
+    const me = new Game({ host: true, send() {
+    } }), bot = new Game({ host: false, send() {
+    } });
+    me.send = (m) => setTimeout(() => bot.receive(JSON.parse(JSON.stringify(m))), 120);
+    bot.send = (m) => setTimeout(() => me.receive(JSON.parse(JSON.stringify(m))), 120);
+    attachBot(bot, { delay: 700 });
+    pan('<button type="button" class="gmback" data-act="gmquit">\u2039 Chats</button><div id="gmhost"></div>', false);
+    $("#pan").classList.add("gamem");
+    const ui = mountBattleship($("#gmhost"), me, { names: { me: "YOUR", them: "COMPUTER" }, sound: S.sound !== false, title: "PRACTICE", callsign: (myName || "CAPTAIN").toUpperCase().slice(0, 12), onClose: () => {
+      ui.destroy();
+      closePan();
+    }, onAgain: () => {
+      ui.destroy();
+      gmPractice();
+    } });
+    gmPractice.ui = ui;
+  }
+  function gameCards() {
+    return [...GM.values()].filter((r) => C.get(r.pk) && r.st !== "over").map((r) => {
+      const n = esc3(dn(C.get(r.pk)));
+      if (r.st === "asked") return `<div class="req"><div class="h"><b>${n} challenges you to Battleship</b><small>GAME</small></div><div class="acts"><span class="pb on" data-act="gmaccept" data-gid="${r.gid}">Play</span><span class="pb g" data-act="gmdecline" data-gid="${r.gid}">Not now</span></div></div>`;
+      if (r.st === "invited") return `<div class="req"><div class="h"><b>Waiting for ${n} to accept Battleship</b><small>GAME</small></div><div class="acts"><span class="pb g" data-act="gmdecline" data-gid="${r.gid}">Cancel</span></div></div>`;
+      return `<div class="req"><div class="h"><b>Battleship with ${n}</b><small>IN PLAY</small></div><div class="acts"><span class="pb on" data-act="gmopen" data-gid="${r.gid}">Back to the game</span></div></div>`;
+    }).join("");
+  }
+  eng.addEventListener("game", (e) => {
+    const { pk, gid, msg, at } = e.detail;
+    if (!msg || typeof msg !== "object") return;
+    let r = GM.get(gid);
+    if (msg.t === "inv") {
+      if (r || msg.game !== "battleship" || Date.now() / 1e3 - (at || 0) > 86400 || seenGm.has(gid)) return;
+      r = { gid, pk, host: false, st: "asked", at };
+      GM.set(gid, r);
+      gmSave(r);
+      renderList();
+      receive();
+      const gcn = C.get(pk);
+      if (gcn && !$("#pan").classList.contains("on")) pan(`<h3>\u2693 Battleship</h3><p class="warn" style="color:var(--tx);margin-top:0">${esc3(dn(gcn))} challenges you to a game of Battleship.</p><span class="pb on" data-act="gmaccept" data-gid="${gid}">Play</span><span class="pb g" data-act="gmdecline" data-gid="${gid}">Not now</span>`, true);
+      return;
+    }
+    if (!r || r.pk !== pk) return;
+    if (msg.t === "acc" && r.st === "invited") {
+      r.st = "on";
+      gmCreate(r);
+      gmSave(r);
+      renderList();
+      return gmOpen(r);
+    }
+    if (msg.t === "dec") {
+      GM.delete(gid);
+      metaSet("gmidx", [...GM.keys()]);
+      renderList();
+      const b = $("#updone");
+      if (b) {
+        b.textContent = dn(C.get(pk)) + " is not up for Battleship right now.";
+        b.hidden = false;
+        setTimeout(() => {
+          b.hidden = true;
+        }, 4e3);
+      }
+      return;
+    }
+    if (r.st !== "on") {
+      (r.q = r.q || []).push(msg);
+      return;
+    }
+    if (!r.game) gmCreate(r);
+    r.game.receive(msg);
+  });
+  var seenGm = /* @__PURE__ */ new Set();
+  var gmSeen = (gid) => {
+    seenGm.add(gid);
+    metaSet("gmseen", [...seenGm].slice(-60));
+  };
   var TK = { pk: null, tx: null, rx: null, rxPk: null, rxId: null, sig: "", lvl: 0, busy: false };
   var talkPeers = () => known().filter((c) => !c.group && c.pk !== eng.pk).sort((a, b) => (b.ts || 0) - (a.ts || 0));
   var talkCur = () => {
@@ -21641,7 +23748,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function renderTalk() {
     const l = talkPeers(), c = talkCur();
     if (c) TK.pk = c.pk;
-    const idx = c ? l.indexOf(c) : 0, sig = [l.map((x) => x.pk).join(), c && c.pk, c && dn(c)].join("|");
+    const idx3 = c ? l.indexOf(c) : 0, sig = [l.map((x) => x.pk).join(), c && c.pk, c && dn(c)].join("|");
     if ($("#dir .radio") && TK.sig === sig) return;
     TK.sig = sig;
     if ($("#req")) $("#req").innerHTML = "";
@@ -21651,9 +23758,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     const holes = Array.from({ length: 56 }, () => "<i></i>").join(""), bars = Array.from({ length: 12 }, () => '<i class="o"></i>').join("");
     $("#dir").innerHTML = `<div class="radio"><div class="rant"></div><div class="rknob"></div><div class="rled"></div>
-   <div class="rscr"><div class="r1"><span>CH ${String(idx + 1).padStart(2, "0")} / ${String(l.length).padStart(2, "0")}</span><span id="rsig">READY</span></div><div class="rch">${esc(dn(c).toUpperCase().slice(0, 12))}</div><div class="rsub" id="rsub"></div><div class="rml" id="rml">${bars}</div></div>
+   <div class="rscr"><div class="r1"><span>CH ${String(idx3 + 1).padStart(2, "0")} / ${String(l.length).padStart(2, "0")}</span><span id="rsig">READY</span></div><div class="rch">${esc3(dn(c).toUpperCase().slice(0, 12))}</div><div class="rsub" id="rsub"></div><div class="rml" id="rml">${bars}</div></div>
    <div class="rgrille">${holes}</div>
-   <div class="rctl"><div class="rdw"><div class="rdial" data-act="talknext" style="--rot:${idx * 40 % 360}deg"><b></b></div><span class="rlab">CHANNEL</span></div>
+   <div class="rctl"><div class="rdw"><div class="rdial" data-act="talknext" style="--rot:${idx3 * 40 % 360}deg"><b></b></div><span class="rlab">CHANNEL</span></div>
    <div class="rbtns"><div class="rk" data-act="talkprev">\u25C2 PREV</div><div class="rk" data-act="talknext">NEXT \u25B8</div><div class="rk" data-act="talkchat">OPEN CHAT</div></div></div>
    <div class="rptt" id="rptt">PUSH TO TALK<small>HOLD</small></div></div>`;
     talkPaint();
@@ -21831,30 +23938,30 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (!m.replyTo) return "";
     const t = msgsOf(c.pk).find((x) => x.id === m.replyTo);
     if (!t || t.gone) return `<div class="quote"><span>Original message not available</span></div>`;
-    return `<div class="quote" data-act="jump" data-id="${esc(t.id)}"><b>${t.dir === "out" ? "You" : esc(isGroup(c) ? personName(c, t.from) : dn(c))}</b><span>${esc(prev({ ...t, dir: "in" }).slice(0, 90))}</span></div>`;
+    return `<div class="quote" data-act="jump" data-id="${esc3(t.id)}"><b>${t.dir === "out" ? "You" : esc3(isGroup(c) ? personName(c, t.from) : dn(c))}</b><span>${esc3(prev({ ...t, dir: "in" }).slice(0, 90))}</span></div>`;
   }
   function rxRow(m) {
     const rx = m.rx || {}, groups = {};
     for (const [who, e] of Object.entries(rx)) (groups[e] = groups[e] || []).push(who);
-    const chips = Object.entries(groups).map(([e, who]) => `<button type="button" class="rxc ${who.includes(eng.pk) ? "me" : ""}" data-act="react" data-id="${esc(m.id)}" data-e="${esc(e)}">${esc(e)} ${who.length > 1 ? who.length : ""}</button>`).join("");
+    const chips = Object.entries(groups).map(([e, who]) => `<button type="button" class="rxc ${who.includes(eng.pk) ? "me" : ""}" data-act="react" data-id="${esc3(m.id)}" data-e="${esc3(e)}">${esc3(e)} ${who.length > 1 ? who.length : ""}</button>`).join("");
     return chips ? `<div class="rx">${chips}</div>` : "";
   }
   function toolbar(m) {
-    return `<div class="tb2"><button type="button" data-act="mreact" data-id="${esc(m.id)}">React</button><button type="button" data-act="mreply" data-id="${esc(m.id)}">Reply</button>${m.kind === "text" ? `<button type="button" data-act="mcopy" data-id="${esc(m.id)}">Copy</button>` : ""}<button type="button" data-act="mmore" data-id="${esc(m.id)}">More</button></div>`;
+    return `<div class="tb2"><button type="button" data-act="mreact" data-id="${esc3(m.id)}">React</button><button type="button" data-act="mreply" data-id="${esc3(m.id)}">Reply</button>${m.kind === "text" ? `<button type="button" data-act="mcopy" data-id="${esc3(m.id)}">Copy</button>` : ""}<button type="button" data-act="mmore" data-id="${esc3(m.id)}">More</button></div>`;
   }
   function line(m, c) {
     const out = m.dir === "out";
-    if (m.kind === "sys") return `<div class="sysline">${esc(m.text)} \xB7 ${hhmm(m.t)}</div>`;
-    const who = isGroup(c) && !out ? `<b class="who2" style="color:${COLS[hash(m.from || "") % COLS.length]}">${esc(personName(c, m.from))}</b>` : "";
-    if (m.kind === "page") return `<div class="sysline pg">${ICO.bell}${out ? "You paged " + esc(dn(c)) : esc(dn(c)) + " paged you"} \xB7 ${hhmm(m.t)}</div>`;
-    if (m.recalled) return `<div class="m ${out ? "out" : "in"} recalled" data-mid="${esc(m.id)}"><i>This message was deleted</i><small>${hhmm(m.t)}</small></div>`;
+    if (m.kind === "sys") return `<div class="sysline">${esc3(m.text)} \xB7 ${hhmm(m.t)}</div>`;
+    const who = isGroup(c) && !out ? `<b class="who2" style="color:${COLS[hash(m.from || "") % COLS.length]}">${esc3(personName(c, m.from))}</b>` : "";
+    if (m.kind === "page") return `<div class="sysline pg">${ICO.bell}${out ? "You paged " + esc3(dn(c)) : esc3(dn(c)) + " paged you"} \xB7 ${hhmm(m.t)}</div>`;
+    if (m.recalled) return `<div class="m ${out ? "out" : "in"} recalled" data-mid="${esc3(m.id)}"><i>This message was deleted</i><small>${hhmm(m.t)}</small></div>`;
     if (m.kind === "img" || m.kind === "file") {
-      const body = !m.data ? "<i>Not available</i>" : m.kind === "img" ? `<img class="aimg" data-act="viewimg" data-id="${esc(m.id)}" src="${blobUrl(m)}" alt="${esc(m.name)}">` : `<div class="afile"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc(m.name)}</b><small>${kb(m.size)}</small></span><button type="button" class="btn sm" data-act="savefile" data-id="${esc(m.id)}">Save</button></div>`;
-      return `<div class="m ${out ? "out" : "in"} att" data-mid="${esc(m.id)}">${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small>${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+      const body = !m.data ? "<i>Not available</i>" : m.kind === "img" ? `<img class="aimg" data-act="viewimg" data-id="${esc3(m.id)}" src="${blobUrl(m)}" alt="${esc3(m.name)}">` : `<div class="afile"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc3(m.name)}</b><small>${kb(m.size)}</small></span><button type="button" class="btn sm" data-act="savefile" data-id="${esc3(m.id)}">Save</button></div>`;
+      return `<div class="m ${out ? "out" : "in"} att" data-mid="${esc3(m.id)}">${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small>${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
     }
-    if (m.kind === "voice") return `<div class="m ${out ? "out" : "in"} voice" data-mid="${esc(m.id)}">${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+    if (m.kind === "voice") return `<div class="m ${out ? "out" : "in"} voice" data-mid="${esc3(m.id)}">${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc3(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
     const dec2 = m.id === fresh && !REDUCED;
-    return `<div class="m ${out ? "out" : "in"}" data-mid="${esc(m.id)}">${who}${quoteOf(m, c)}<span class="bt" ${dec2 ? `data-dec="${esc(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span><small>${hhmm(m.t)}${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+    return `<div class="m ${out ? "out" : "in"}" data-mid="${esc3(m.id)}">${who}${quoteOf(m, c)}<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span><small>${hhmm(m.t)}${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
   }
   var shownPk = null;
   var stickBottom = true;
@@ -21903,11 +24010,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#app").classList.toggle("open", !!c);
     if (!c) {
       head2.innerHTML = `<h2 id="who">Home</h2>`;
-      log.innerHTML = `<div class="home"><h2>${known().length ? "Pick a chat" : "Welcome"}</h2><p>${known().length ? "Choose someone from the list, or start a new chat." : "Share your address with someone, then press New chat to add theirs."}</p><div class="addr">${esc(eng.npub || "")}</div><button type="button" class="btn pri" data-act="invite" style="margin:6px auto 8px;height:44px"><span>Invite a coworker</span></button><br><button type="button" class="pb" data-act="newjoin">I have an invite</button><button type="button" class="pb g" data-act="copy2">Copy my address</button><div class="msgline" id="cpmsg"></div></div>`;
+      log.innerHTML = `<div class="home"><h2>${known().length ? "Pick a chat" : "Welcome"}</h2><p>${known().length ? "Choose someone from the list, or start a new chat." : "Share your address with someone, then press New chat to add theirs."}</p><div class="addr">${esc3(eng.npub || "")}</div><button type="button" class="btn pri" data-act="invite" style="margin:6px auto 8px;height:44px"><span>Invite a coworker</span></button><br><button type="button" class="pb" data-act="newjoin">I have an invite</button><button type="button" class="pb g" data-act="copy2">Copy my address</button><div class="msgline" id="cpmsg"></div></div>`;
       log.scrollTop = 0;
       return;
     }
-    head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
+    head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc3(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc3(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc3(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
     renderInfo(c);
     const ms = msgsOf(c.pk).filter(vis), n = ms.length, d = dv[c.pk] || 0;
     let h = "", day = "";
@@ -21920,7 +24027,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       if (d && i4 === n - d) h += `<div class="newdiv">${d} new</div>`;
       h += line(m, c);
     });
-    if (isGuide(c)) h += `<div class="chips">${QUICK.map((x) => `<button type="button" class="chip" data-act="gq" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
+    if (isGuide(c)) h += `<div class="chips">${QUICK.map((x) => `<button type="button" class="chip" data-act="gq" data-q="${esc3(x)}">${esc3(x)}</button>`).join("")}</div>`;
     log.innerHTML = h || '<div class="empty">No messages yet.<br>Type below and press <b>Send</b>.</div>';
     if (stickBottom) {
       log.scrollTop = log.scrollHeight;
@@ -21939,7 +24046,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     const ms = msgsOf(c.pk).filter(vis), files = ms.filter((m) => m.kind === "file" && m.data).slice(-6).reverse(), imgs = ms.filter((m) => m.kind === "img" && m.data).slice(-9).reverse();
     const who = c.group ? `${c.members.length} people` : isAI(c) ? "Built-in helper" : npubOf(c.pk).slice(0, 12) + "\u2026" + npubOf(c.pk).slice(-6);
-    el.innerHTML = `<div class="ihead">${av(c, "xl")}<b>${esc(dn(c))}</b><small>${esc(who)}</small><div class="iact">${c.group || isGuide(c) ? "" : `<button type="button" class="rb" data-act="page" title="Page ${esc(dn(c))}">${ICO.bell}</button>`}<button type="button" class="rb" data-act="chatopts" data-pk="${c.pk}" title="Options">${ICO.dots}</button></div></div>` + (c.group ? `<h4>People</h4>${c.members.map((x) => `<div class="imem">${av({ pk: x, name: personName(c, x) }, "sm")}<span>${esc(personName(c, x))}${(c.admins || []).includes(x) ? " \xB7 admin" : ""}</span></div>`).join("")}` : "") + `<h4>Files</h4>${files.map((m) => `<div class="ifile"><span>${ICO.file}</span><b>${esc(m.name)}<small>${kb(m.size)}</small></b><button type="button" data-act="savefile" data-id="${esc(m.id)}">Save</button></div>`).join("") || '<small style="color:var(--mu)">None yet</small>'}<h4>Images</h4>${imgs.length ? `<div class="igrid">${imgs.map((m) => `<img src="${blobUrl(m)}" alt="" data-act="viewimg" data-id="${esc(m.id)}">`).join("")}</div>` : '<small style="color:var(--mu)">None yet</small>'}`;
+    el.innerHTML = `<div class="ihead">${av(c, "xl")}<b>${esc3(dn(c))}</b><small>${esc3(who)}</small><div class="iact">${c.group || isGuide(c) ? "" : `<button type="button" class="rb" data-act="page" title="Page ${esc3(dn(c))}">${ICO.bell}</button>`}<button type="button" class="rb" data-act="chatopts" data-pk="${c.pk}" title="Options">${ICO.dots}</button></div></div>` + (c.group ? `<h4>People</h4>${c.members.map((x) => `<div class="imem">${av({ pk: x, name: personName(c, x) }, "sm")}<span>${esc3(personName(c, x))}${(c.admins || []).includes(x) ? " \xB7 admin" : ""}</span></div>`).join("")}` : "") + `<h4>Files</h4>${files.map((m) => `<div class="ifile"><span>${ICO.file}</span><b>${esc3(m.name)}<small>${kb(m.size)}</small></b><button type="button" data-act="savefile" data-id="${esc3(m.id)}">Save</button></div>`).join("") || '<small style="color:var(--mu)">None yet</small>'}<h4>Images</h4>${imgs.length ? `<div class="igrid">${imgs.map((m) => `<img src="${blobUrl(m)}" alt="" data-act="viewimg" data-id="${esc3(m.id)}">`).join("")}</div>` : '<small style="color:var(--mu)">None yet</small>'}`;
   }
   function decode3(el, full) {
     let i4 = 0, tk = 0;
@@ -21967,7 +24074,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (i4) $("#comp").classList.toggle("has-text", !!i4.value.trim());
   };
   function panPlus() {
-    pan(`<h3>Add to this chat</h3><span class="pb on" data-act="plusfile">Picture or file</span><span class="pb" data-act="plusemo">Emoji</span><div class="warn">You can also paste a screenshot (Ctrl+V) or drag a file onto the chat.</div><span class="pb g" data-act="closepan">Close</span>`);
+    const gc = C.get(sel), canGame = gc && !gc.group && !isAI(gc);
+    pan(`<h3>Add to this chat</h3><span class="pb on" data-act="plusfile">Picture or file</span><span class="pb" data-act="plusemo">Emoji</span>${canGame ? '<span class="pb" data-act="gamenew">Play Battleship with ' + esc3(dn(gc)) + '</span><span class="pb g" data-act="gamebot">Practice Battleship (against the computer)</span>' : ""}<div class="warn">You can also paste a screenshot (Ctrl+V) or drag a file onto the chat.</div><span class="pb g" data-act="closepan">Close</span>`);
   }
   function syncComposer() {
     const i4 = $("#inp"), c = C.get(sel);
@@ -22136,7 +24244,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       return;
     }
     b.hidden = false;
-    b.innerHTML = `<div><b>${editing ? "Editing your message" : "Replying to " + (m.dir === "out" ? "yourself" : esc(dn(C.get(m.pk))))}</b><span>${esc(prev({ ...m, dir: "in" }).slice(0, 100))}</span></div><button type="button" data-act="ctxclear" title="Cancel">\u2715</button>`;
+    b.innerHTML = `<div><b>${editing ? "Editing your message" : "Replying to " + (m.dir === "out" ? "yourself" : esc3(dn(C.get(m.pk))))}</b><span>${esc3(prev({ ...m, dir: "in" }).slice(0, 100))}</span></div><button type="button" data-act="ctxclear" title="Cancel">\u2715</button>`;
   }
   function clearCtx() {
     replying = null;
@@ -22206,21 +24314,21 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (!isGuide(c)) eng.control(c.pk, "del", { id: m.id });
   }
   function panReact(id) {
-    pan(`<h3>React</h3><div class="emg big">${QUICK2.map((e) => `<button type="button" data-act="react" data-id="${esc(id)}" data-e="${e}">${e}</button>`).join("")}</div><br><span class="pb g" data-act="closepan">Close</span>`);
+    pan(`<h3>React</h3><div class="emg big">${QUICK2.map((e) => `<button type="button" data-act="react" data-id="${esc3(id)}" data-e="${e}">${e}</button>`).join("")}</div><br><span class="pb g" data-act="closepan">Close</span>`);
   }
   function panMsg(id) {
     const m = findMsg(id);
     if (!m) return closePan();
     const c = C.get(m.pk), own = m.dir === "out", txt = m.kind === "text" && !m.recalled;
-    pan(`<h3>Message</h3><div class="addr" style="font-family:var(--msg)">${esc(prev({ ...m, dir: "in" }).slice(0, 160))}</div>
-  ${own && txt ? `<span class="pb" data-act="medit" data-id="${esc(id)}">Edit</span>` : ""}${txt ? `<span class="pb" data-act="mcopy" data-id="${esc(id)}">Copy</span><span class="pb" data-act="mfwd" data-id="${esc(id)}">Forward\u2026</span>` : ""}
-  ${m.data ? `<span class="pb" data-act="savefile" data-id="${esc(id)}">Save ${m.kind === "img" ? "picture" : "file"}</span>` : ""}
-  <span class="pb" data-act="mdelme" data-id="${esc(id)}">Delete for me</span>${own && !m.recalled && c && !isGuide(c) ? `<span class="pb" style="color:var(--bad)" data-act="mdelall" data-id="${esc(id)}">Delete for everyone\u2026</span>` : ""}
+    pan(`<h3>Message</h3><div class="addr" style="font-family:var(--msg)">${esc3(prev({ ...m, dir: "in" }).slice(0, 160))}</div>
+  ${own && txt ? `<span class="pb" data-act="medit" data-id="${esc3(id)}">Edit</span>` : ""}${txt ? `<span class="pb" data-act="mcopy" data-id="${esc3(id)}">Copy</span><span class="pb" data-act="mfwd" data-id="${esc3(id)}">Forward\u2026</span>` : ""}
+  ${m.data ? `<span class="pb" data-act="savefile" data-id="${esc3(id)}">Save ${m.kind === "img" ? "picture" : "file"}</span>` : ""}
+  <span class="pb" data-act="mdelme" data-id="${esc3(id)}">Delete for me</span>${own && !m.recalled && c && !isGuide(c) ? `<span class="pb" style="color:var(--bad)" data-act="mdelall" data-id="${esc3(id)}">Delete for everyone\u2026</span>` : ""}
   <br><span class="pb g" data-act="closepan">Close</span>`);
   }
   function panFwd(id) {
     const list = known().filter((c) => !isGuide(c)).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    pan(`<h3>Forward to\u2026</h3>${list.map((c) => `<div class="row" data-act="fwdgo" data-pk="${c.pk}" data-id="${esc(id)}">${av(c, "sm")}<div class="nm"><b>${esc(dn(c))}</b></div></div>`).join("") || '<div class="empty">No other chats yet.</div>'}<br><span class="pb g" data-act="closepan">Cancel</span>`);
+    pan(`<h3>Forward to\u2026</h3>${list.map((c) => `<div class="row" data-act="fwdgo" data-pk="${c.pk}" data-id="${esc3(id)}">${av(c, "sm")}<div class="nm"><b>${esc3(dn(c))}</b></div></div>`).join("") || '<div class="empty">No other chats yet.</div>'}<br><span class="pb g" data-act="closepan">Cancel</span>`);
   }
   function panEmoji() {
     pan(`<h3>Emoji</h3><div class="emg">${EMOJI.map((e) => `<button type="button" data-act="emo" data-e="${e}">${e}</button>`).join("")}</div><br><span class="pb g" data-act="closepan">Close</span>`);
@@ -22423,7 +24531,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   async function alertsCard() {
     if (AND) {
       const on3 = AND.alertsReady();
-      return `<div class="bkcard ${on3 ? "bk-ok" : "bk-off"}"><i></i><span><b>Alerts are ${on3 ? "ON" : "OFF"} for this phone</b><small>${on3 ? esc(AND.status() || "Works even when Transmit is closed") : 'Get a "New message" alert even when Transmit is closed'}</small></span></div>${on3 ? '<span class="pb on" data-act="alertsoff">Turn alerts off</span>' : '<span class="pb on" data-act="alertson">Turn alerts on</span>'}<div class="msgline" id="almsg"></div>`;
+      return `<div class="bkcard ${on3 ? "bk-ok" : "bk-off"}"><i></i><span><b>Alerts are ${on3 ? "ON" : "OFF"} for this phone</b><small>${on3 ? esc3(AND.status() || "Works even when Transmit is closed") : 'Get a "New message" alert even when Transmit is closed'}</small></span></div>${on3 ? '<span class="pb on" data-act="alertsoff">Turn alerts off</span>' : '<span class="pb on" data-act="alertson">Turn alerts on</span>'}<div class="msgline" id="almsg"></div>`;
     }
     if (!WEB) return "";
     if (!ALERTS_URL) return `<span class="pb ${S.webAlerts === true && "Notification" in window && Notification.permission === "granted" ? "on" : "g"}" data-act="webalerts">Alerts while open in the background: ${S.webAlerts === true && "Notification" in window && Notification.permission === "granted" ? "On" : "Off"}</span>`;
@@ -22512,7 +24620,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (c.removed) return error();
     const p = await prepAtt(f);
     if (p.error) {
-      pan(`<h3>Cannot send that</h3><p class="warn" style="color:var(--tx)">${esc(p.error)}</p><span class="pb g" data-act="closepan">OK</span>`);
+      pan(`<h3>Cannot send that</h3><p class="warn" style="color:var(--tx)">${esc3(p.error)}</p><span class="pb g" data-act="closepan">OK</span>`);
       return error();
     }
     pendingAtt = { ...p, to: sel };
@@ -22521,7 +24629,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function panAtt() {
     const p = pendingAtt, c = C.get(p.to);
     if (!p || !c) return closePan();
-    pan(`<h3>Send to ${esc(dn(c))}</h3>${p.img ? `<img class="bigimg" src="${p.preview}" alt="">` : `<div class="afile" style="margin:10px 0"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc(p.name)}</b><small>${kb(p.size)}</small></span></div>`}<div class="warn">${esc(p.name)} \xB7 ${kb(p.size)}${p.img ? "" : " \xB7 files are saved by the other person, never opened automatically"}</div><label>Add a message (optional)</label><input type="text" id="acap" maxlength="500" autocomplete="off" placeholder="Say something about it"><span class="pb on" data-act="attsend">Send</span><span class="pb g" data-act="attcancel">Cancel</span>`);
+    pan(`<h3>Send to ${esc3(dn(c))}</h3>${p.img ? `<img class="bigimg" src="${p.preview}" alt="">` : `<div class="afile" style="margin:10px 0"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc3(p.name)}</b><small>${kb(p.size)}</small></span></div>`}<div class="warn">${esc3(p.name)} \xB7 ${kb(p.size)}${p.img ? "" : " \xB7 files are saved by the other person, never opened automatically"}</div><label>Add a message (optional)</label><input type="text" id="acap" maxlength="500" autocomplete="off" placeholder="Say something about it"><span class="pb on" data-act="attsend">Send</span><span class="pb g" data-act="attcancel">Cancel</span>`);
     $("#acap").addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -22556,7 +24664,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function viewImg(id) {
     const m = findMsg(id);
     if (!m || !m.data) return;
-    pan(`<h3>${esc(m.name)}</h3><img class="bigimg" src="${blobUrl(m)}" alt="${esc(m.name)}"><div class="warn">${kb(m.size)}${m.text ? " \xB7 " + esc(m.text) : ""}</div><span class="pb on" data-act="savefile" data-id="${esc(m.id)}">Save picture</span><span class="pb g" data-act="closepan">Close</span>`);
+    pan(`<h3>${esc3(m.name)}</h3><img class="bigimg" src="${blobUrl(m)}" alt="${esc3(m.name)}"><div class="warn">${kb(m.size)}${m.text ? " \xB7 " + esc3(m.text) : ""}</div><span class="pb on" data-act="savefile" data-id="${esc3(m.id)}">Save picture</span><span class="pb g" data-act="closepan">Close</span>`);
   }
   async function doSend(opts, pk = sel) {
     const c = C.get(pk);
@@ -22804,7 +24912,7 @@ ${inviteLink()}`;
     pendingInvite = null;
     invStash("");
     if (!myName) {
-      pan(`<h3>Welcome to Transmit</h3><p class="warn" style="color:var(--tx)">${esc((parseInvite(t) || {}).name || "Someone")} invited you. What should they call you?</p><label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Dana" autocomplete="off"><span class="pb on" data-act="invname" data-t="${esc(t)}">Continue</span>`);
+      pan(`<h3>Welcome to Transmit</h3><p class="warn" style="color:var(--tx)">${esc3((parseInvite(t) || {}).name || "Someone")} invited you. What should they call you?</p><label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Dana" autocomplete="off"><span class="pb on" data-act="invname" data-t="${esc3(t)}">Continue</span>`);
       $("#myname").focus();
       return;
     }
@@ -22825,7 +24933,7 @@ ${inviteLink()}`;
   }
   async function panScan(err = "") {
     scanStop();
-    pan(`${head("New chat")}${addSeg("scan")}<div class="camv"><video id="scanv" playsinline muted></video></div><div class="msgline ${err ? "bad" : ""}" id="scanmsg">${esc(err || "Point the camera at the QR code on their screen.")}</div><span class="pb g" data-act="closepan">Cancel</span>`, true);
+    pan(`${head("New chat")}${addSeg("scan")}<div class="camv"><video id="scanv" playsinline muted></video></div><div class="msgline ${err ? "bad" : ""}" id="scanmsg">${esc3(err || "Point the camera at the QR code on their screen.")}</div><span class="pb g" data-act="closepan">Cancel</span>`, true);
     try {
       scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
     } catch (e) {
@@ -22873,7 +24981,7 @@ ${inviteLink()}`;
   function panLogout() {
     outOK = false;
     const has = !!bkStat?.at, st = ledState(bkStat, bkFolder), here = AND ? "phone" : "device";
-    pan(`${head("Log out?")}<p class="warn" style="color:var(--tx);margin-top:0">This removes your account and all your chats from <b>this ${here}</b>. Nothing is deleted for the people you talked to.</p><div class="bkst ${has ? st.c : "r"}"><b>${esc(has ? st.t : "NO BACKUP YET")}</b>${has ? "Last backup " + esc(new Date(bkStat.at * 1e3).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : "You will not be able to get your chats back."}</div><span class="pb" data-act="outbk">Save a backup now</span><div class="chk" data-act="outchk"><i id="outbox"></i><span>I have a backup (or my 12 words), so I can log back in later.</span></div><span class="pb danger off" id="outgo" data-act="outgo">Log out</span><span class="pb g" data-act="closepan">Cancel</span><div class="msgline bad" id="wipemsg"></div>`, true);
+    pan(`${head("Log out?")}<p class="warn" style="color:var(--tx);margin-top:0">This removes your account and all your chats from <b>this ${here}</b>. Nothing is deleted for the people you talked to.</p><div class="bkst ${has ? st.c : "r"}"><b>${esc3(has ? st.t : "NO BACKUP YET")}</b>${has ? "Last backup " + esc3(new Date(bkStat.at * 1e3).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : "You will not be able to get your chats back."}</div><span class="pb" data-act="outbk">Save a backup now</span><div class="chk" data-act="outchk"><i id="outbox"></i><span>I have a backup (or my 12 words), so I can log back in later.</span></div><span class="pb danger off" id="outgo" data-act="outgo">Log out</span><span class="pb g" data-act="closepan">Cancel</span><div class="msgline bad" id="wipemsg"></div>`, true);
   }
   function panDelete() {
     pan(`${head("Delete everything?")}<p class="warn" style="color:var(--tx);margin-top:0">This cannot be undone. It erases:</p><ul class="dl"><li>All chats and messages on this ${AND ? "phone" : "device"}</li><li>Your account key, so nobody can ever read your old messages again</li><li>Alerts for this ${AND ? "phone" : "device"} (turned off)</li><li>Invite codes you made but nobody used</li>${AND ? "<li>Backup files Transmit saved in Downloads</li>" : ""}</ul><p class="warn" style="font-size:12px">People you wrote to keep what they already received.${AND ? "" : " Backup files you saved yourself stay where you put them."}</p><input type="text" id="delconf" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="pb danger off" id="delgo" data-act="delgo">Delete everything</span><span class="pb g" data-act="closepan">Cancel</span><div class="msgline bad" id="wipemsg"></div>`, true);
@@ -22945,17 +25053,17 @@ ${inviteLink()}`;
     const ownerPk = t.owner ? eng.pk : t.ownerPk, me = eng.pk, mem = fresh2.members || [];
     const rows = mem.map((m) => {
       const c = C.get(m.k), nm = m.k === me ? myName || "You" : m.n || c && dn(c) || "Someone", role = m.k === ownerPk ? "Team owner" : "Team member";
-      const st = m.k === me ? '<span class="pill">you</span>' : c && c.status === "known" ? '<span class="pill">connected</span>' : `<span class="pbtn on" data-act="teamadd" data-k="${m.k}" data-n="${esc(m.n || "")}">Add</span>`;
-      return `<div class="tm"><span class="av">${esc(nm.slice(0, 1).toUpperCase())}</span><span class="t">${esc(nm)}<small>${role}</small></span>${st}${t.owner && m.k !== me ? `<span class="pbtn" data-act="teamrm" data-k="${m.k}" title="Remove from the team">\u2715</span>` : ""}</div>`;
+      const st = m.k === me ? '<span class="pill">you</span>' : c && c.status === "known" ? '<span class="pill">connected</span>' : `<span class="pbtn on" data-act="teamadd" data-k="${m.k}" data-n="${esc3(m.n || "")}">Add</span>`;
+      return `<div class="tm"><span class="av">${esc3(nm.slice(0, 1).toUpperCase())}</span><span class="t">${esc3(nm)}<small>${role}</small></span>${st}${t.owner && m.k !== me ? `<span class="pbtn" data-act="teamrm" data-k="${m.k}" title="Remove from the team">\u2715</span>` : ""}</div>`;
     }).join("");
     let owner = "";
     if (t.owner) {
-      const reqs = (t.reqs || []).map((r) => `<div class="tm"><span class="av">${esc((r.n || "?").slice(0, 1).toUpperCase())}</span><span class="t">${esc(r.n || "Someone")}<small>Wants to join</small></span><span class="pbtn on" data-act="teamapprove" data-k="${r.k}">Approve</span><span class="pbtn" data-act="teamdecline" data-k="${r.k}">No</span></div>`).join("");
+      const reqs = (t.reqs || []).map((r) => `<div class="tm"><span class="av">${esc3((r.n || "?").slice(0, 1).toUpperCase())}</span><span class="t">${esc3(r.n || "Someone")}<small>Wants to join</small></span><span class="pbtn on" data-act="teamapprove" data-k="${r.k}">Approve</span><span class="pbtn" data-act="teamdecline" data-k="${r.k}">No</span></div>`).join("");
       const k = (await eng.codes()).filter((x) => x.team && x.team.tid === t.tid).sort((a, b) => b.at - a.at)[0];
-      owner = (reqs ? `<div class="sec">Waiting for your OK</div><div class="grp">${reqs}</div>` : "") + `<div class="sec">Add someone to the team</div><div class="grp"><div class="pcardin">${k ? `<div class="codebox" data-act="codecopy2" data-code="${esc(fmtCode(k.code))}" style="font-size:26px;padding:14px 8px">${esc(fmtCode(k.code))}</div><span class="pb on" data-act="teamshare">Send team code</span><p class="warn" style="font-size:11.5px;text-align:center">Good for 24 hours, one person. They enter it, then you approve them here.</p>` : '<p class="warn" style="margin-top:0">Make a team code and send it. They enter it, then you approve them here.</p>'}<span class="pb ${k ? "" : "on"}" data-act="teammake">${k ? "Make a new team code" : "Make a team code"}</span></div></div>`;
+      owner = (reqs ? `<div class="sec">Waiting for your OK</div><div class="grp">${reqs}</div>` : "") + `<div class="sec">Add someone to the team</div><div class="grp"><div class="pcardin">${k ? `<div class="codebox" data-act="codecopy2" data-code="${esc3(fmtCode(k.code))}" style="font-size:26px;padding:14px 8px">${esc3(fmtCode(k.code))}</div><span class="pb on" data-act="teamshare">Send team code</span><p class="warn" style="font-size:11.5px;text-align:center">Good for 24 hours, one person. They enter it, then you approve them here.</p>` : '<p class="warn" style="margin-top:0">Make a team code and send it. They enter it, then you approve them here.</p>'}<span class="pb ${k ? "" : "on"}" data-act="teammake">${k ? "Make a new team code" : "Make a team code"}</span></div></div>`;
     }
     const wait = !t.owner && !mem.some((m) => m.k === me) ? '<div class="bkst a"><b>WAITING</b>The team owner has not approved you yet. Pull to refresh in a bit.</div>' : "";
-    pan(`${head(esc(fresh2.name || "Team"))}${note ? `<div class="msgline">${esc(note)}</div>` : ""}${wait}<div class="grp">${rows || '<div class="row2 st"><span class="t">No one here yet</span></div>'}</div>${owner}${t.owner ? "" : '<span class="pb g" data-act="teamrefresh">Refresh the list</span><span class="pb g" data-act="teamleave">Leave this team</span>'}<span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
+    pan(`${head(esc3(fresh2.name || "Team"))}${note ? `<div class="msgline">${esc3(note)}</div>` : ""}${wait}<div class="grp">${rows || '<div class="row2 st"><span class="t">No one here yet</span></div>'}</div>${owner}${t.owner ? "" : '<span class="pb g" data-act="teamrefresh">Refresh the list</span><span class="pb g" data-act="teamleave">Leave this team</span>'}<span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
   }
   var foundCode = null;
   var codeUsedInfo = null;
@@ -22970,17 +25078,17 @@ ${inviteLink()}`;
     const k = (await eng.codes()).filter((x) => !x.team).sort((a, b) => b.at - a.at)[0];
     const nameAsk = myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Alex" autocomplete="off"><span class="pb on" data-act="savenamec">Save name</span><div class="msgline" id="namemsg"></div>`;
     let body;
-    if (k) body = `<div class="codebox" id="codeshow" data-act="codecopy">${esc(fmtCode(k.code))}</div><p class="warn" style="text-align:center">Send it by text, call, or in person.<br>Good for <b>24 hours</b>, or until they use it.</p><span class="pb on" data-act="codeshare">Send my code</span><p class="warn" style="font-size:11.5px;text-align:center">Tap the code to copy it. Sending also includes the link to get Transmit.</p><div class="bkst a" style="margin-top:12px"><b>WAITING</b>Not used yet \xB7 good until ${esc(new Date(k.exp * 1e3).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</div><div class="msgline" id="codemsg">${esc(err)}</div><span class="pb g" data-act="codemake">Make a new code</span>`;
+    if (k) body = `<div class="codebox" id="codeshow" data-act="codecopy">${esc3(fmtCode(k.code))}</div><p class="warn" style="text-align:center">Send it by text, call, or in person.<br>Good for <b>24 hours</b>, or until they use it.</p><span class="pb on" data-act="codeshare">Send my code</span><p class="warn" style="font-size:11.5px;text-align:center">Tap the code to copy it. Sending also includes the link to get Transmit.</p><div class="bkst a" style="margin-top:12px"><b>WAITING</b>Not used yet \xB7 good until ${esc3(new Date(k.exp * 1e3).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</div><div class="msgline" id="codemsg">${esc3(err)}</div><span class="pb g" data-act="codemake">Make a new code</span>`;
     else if (codeUsedInfo && C.get(codeUsedInfo.pk)) {
       const u = C.get(codeUsedInfo.pk);
-      body = `<div class="codebox" style="opacity:.35">\xB7 \xB7 \xB7 \xB7 - \xB7 \xB7 \xB7 \xB7</div><div class="bkst g" style="margin-top:10px"><b>USED</b>${esc(dn(u))} used your code. You are connected.</div><span class="pb on" data-act="open" data-pk="${u.pk}">Open chat with ${esc(dn(u))}</span><span class="pb" data-act="codemake">Get a new code</span><p class="warn" style="font-size:11.5px">A code stops working the moment it is used.</p>`;
-    } else body = `<p class="warn" style="text-align:center;margin-top:0">Make a code and send it to someone. They type it in and you are connected.</p><span class="pb on" data-act="codemake">Make a code</span><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc(err)}</div>`;
+      body = `<div class="codebox" style="opacity:.35">\xB7 \xB7 \xB7 \xB7 - \xB7 \xB7 \xB7 \xB7</div><div class="bkst g" style="margin-top:10px"><b>USED</b>${esc3(dn(u))} used your code. You are connected.</div><span class="pb on" data-act="open" data-pk="${u.pk}">Open chat with ${esc3(dn(u))}</span><span class="pb" data-act="codemake">Get a new code</span><p class="warn" style="font-size:11.5px">A code stops working the moment it is used.</p>`;
+    } else body = `<p class="warn" style="text-align:center;margin-top:0">Make a code and send it to someone. They type it in and you are connected.</p><span class="pb on" data-act="codemake">Make a code</span><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc3(err)}</div>`;
     pan(`${head("Share my code")}${nameAsk}${body}<span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
   }
   function panEnter(err = "", prefill = "") {
     scanStop();
     foundCode = null;
-    pan(`${head("Enter a code")}<p class="warn" style="text-align:center;margin-top:0">Type the code they sent you.</p><input type="text" id="cc" class="codein" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(prefill)}"><div id="codefound"></div><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc(err)}</div><p class="warn" style="font-size:11.5px;text-align:center">You can also paste an invite link or an address here.</p><span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
+    pan(`${head("Enter a code")}<p class="warn" style="text-align:center;margin-top:0">Type the code they sent you.</p><input type="text" id="cc" class="codein" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc3(prefill)}"><div id="codefound"></div><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc3(err)}</div><p class="warn" style="font-size:11.5px;text-align:center">You can also paste an invite link or an address here.</p><span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
     $("#cc").addEventListener("input", codeTyped);
     if (prefill) codeTyped();
     else $("#cc").focus();
@@ -22994,7 +25102,7 @@ ${inviteLink()}`;
     box.innerHTML = "";
     msg.className = "msgline";
     msg.textContent = "";
-    const row2 = (name, sub) => `<div class="grp" style="margin-top:6px"><div class="row2 st"><span class="av sm">${esc((name || "?").slice(0, 1).toUpperCase())}</span><span class="t">${esc(name || "Someone")}<small>${esc(sub)}</small></span><span class="pill">found</span></div></div>`;
+    const row2 = (name, sub) => `<div class="grp" style="margin-top:6px"><div class="row2 st"><span class="av sm">${esc3((name || "?").slice(0, 1).toUpperCase())}</span><span class="t">${esc3(name || "Someone")}<small>${esc3(sub)}</small></span><span class="pill">found</span></div></div>`;
     if (raw.length > 12) {
       const r = parseInvite(raw);
       if (!r) {
@@ -23098,10 +25206,10 @@ ${inviteLink()}`;
       return;
     }
     pan(`${head("New chat")}${seg}<p class="warn">Paste an invite link or code, or an address (it starts with npub1).</p>
-  <label>Invite or address</label><input type="text" id="aa" placeholder="Paste a link, an invite (TX1-\u2026) or an address (npub1\u2026)" autocomplete="off" value="${esc(prefill)}">
+  <label>Invite or address</label><input type="text" id="aa" placeholder="Paste a link, an invite (TX1-\u2026) or an address (npub1\u2026)" autocomplete="off" value="${esc3(prefill)}">
   <div id="foundbox"></div>
   <label>What do you call them?</label><input type="text" id="an" placeholder="e.g. Dana" maxlength="24" autocomplete="off">
-  <div class="msgline bad" id="adderr">${esc(err)}</div><span class="pb on" data-act="addsave">Start chat</span><span class="pb g" data-act="closepan">Cancel</span>`, true);
+  <div class="msgline bad" id="adderr">${esc3(err)}</div><span class="pb on" data-act="addsave">Start chat</span><span class="pb g" data-act="closepan">Cancel</span>`, true);
     $("#aa").addEventListener("input", detectInvite);
     $("#aa").addEventListener("paste", () => setTimeout(detectInvite, 0));
     if (prefill) detectInvite();
@@ -23115,14 +25223,14 @@ ${inviteLink()}`;
       return;
     }
     if (r.error) {
-      box.innerHTML = `<div class="bkst r"><b>${esc(r.error)}</b></div>`;
+      box.innerHTML = `<div class="bkst r"><b>${esc3(r.error)}</b></div>`;
       return;
     }
     if (r.pk === eng.pk) {
       box.innerHTML = '<div class="bkst r"><b>That is your own invite</b>Send it to someone else.</div>';
       return;
     }
-    box.innerHTML = `<div class="bkst g" style="margin-top:8px"><b>${r.invite ? "INVITE FOUND" : "ADDRESS FOUND"}${r.name ? ": " + esc(r.name) : ""}</b>${esc(npubOf(r.pk).slice(0, 22))}\u2026${C.get(r.pk) && C.get(r.pk).status === "known" ? "<br>You already have a chat with them." : ""}</div>`;
+    box.innerHTML = `<div class="bkst g" style="margin-top:8px"><b>${r.invite ? "INVITE FOUND" : "ADDRESS FOUND"}${r.name ? ": " + esc3(r.name) : ""}</b>${esc3(npubOf(r.pk).slice(0, 22))}\u2026${C.get(r.pk) && C.get(r.pk).status === "known" ? "<br>You already have a chat with them." : ""}</div>`;
     const an = $("#an");
     if (an && !an.value.trim() && r.name) an.value = r.name;
   }
@@ -23151,7 +25259,7 @@ ${inviteLink()}`;
     const wallOn = S.liveWall !== false && !calmMotion;
     const dndV = dndOn() ? S.dndUntil - now3() > 3600 ? "tomorrow" : 3600 : 0;
     pan(`${head("Settings")}
-  <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="Your name, e.g. Alex" autocomplete="off"><div class="addr">${esc(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div></div>
+  <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc3(myName)}" placeholder="Your name, e.g. Alex" autocomplete="off"><div class="addr">${esc3(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div></div>
   <div class="sec">Share Transmit</div><div class="grp"><div class="pcardin"><div class="warn" style="margin-top:0">Know someone who needs Transmit? Send them the link. It works on Android, iPhone and computers.</div><span class="pb on" data-act="sharelink">Invite someone to Transmit</span></div></div>
   <div class="sec">Safety</div><div class="grp"><div class="pcardin"><button type="button" id="bled" class="bkcard bk-off" style="margin:0" data-act="bkopen"><i></i><span><b id="bktext">Backup</b><small id="bkdesc"></small></span><em>Open \u203A</em></button></div>
   ${switchRow("sync", "Keep my other devices in step", "Sends a private copy of what you send to your own account.", S.syncSelf !== false, "syncself")}
@@ -23159,13 +25267,13 @@ ${inviteLink()}`;
   <div class="sec">Quiet</div><div class="grp">${switchRow("bell", "Sound", "", S.sound, "snd")}<div class="row2 st"><span class="ic2">${svg("moon")}</span><span class="t">Do not disturb${dndOn() ? `<small>Quiet until ${new Date(S.dndUntil * 1e3).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Pages still ring.</small>` : ""}</span></div>${segH("dnd", [[0, "Off"], [3600, "1 hour"], ["tomorrow", "Until tomorrow"]], dndOn() ? dndV : 0)}</div>
   <div class="sec">Look</div><div class="grp"><div class="skinrow">${SKINS.map(([v, l, ac2, bg]) => `<div class="${S.skin === v ? "on" : ""}" data-act="skin" data-v="${v}"><i style="background:linear-gradient(135deg,${bg} 55%,${ac2} 56%)"></i>${l}</div>`).join("")}</div>${switchRow("chip", "Live wallpaper", calmMotion ? "Off: your phone asks for less motion" : "Faint pulses of electricity along the background lines.", wallOn, "livewall")}<div class="row2 st"><span class="ic2">${svg("type")}</span><span class="t">Lettering</span></div>${segH("font", [["type", "Typewriter"], ["clean", "Clean"]], S.font === "clean" ? "clean" : "type")}<div class="row2 st"><span class="ic2">${svg("pen")}</span><span class="t">Text size</span></div>${segH("size", [["s", "Small"], ["m", "Medium"], ["l", "Large"]], S.size)}</div>
   <div class="sec">Privacy</div><div class="grp">${switchRow("eye", "Read receipts", "They see you read their message.", S.receipts !== false, "receipts")}${switchRow("pen", "Typing indicator", "They see when you are typing. When off, you do not see theirs either.", S.typing !== false, "typingset")}${WEB ? "" : `<div class="row2 st"><span class="t">Check for messages when this window is closed</span></div>${segH("sweep", [[0, "Off"], [1, "1 min"], [10, "10 min"], [30, "30 min"]], S.sweepMin)}`}</div>
-  ${blocked.length ? `<div class="sec">Blocked people</div><div class="grp">${blocked.map((c) => `<div class="row2 st"><span class="t">${esc(dn(c))}<small>${esc(npubOf(c.pk).slice(0, 14))}\u2026</small></span><span class="pbtn" data-act="unblock" data-pk="${c.pk}">Unblock</span></div>`).join("")}</div>` : ""}
-  <div class="sec">About</div><div class="grp"><div class="row2 st"><span class="t">Transmit ${esc(VERSION)}<small>Updates itself when you open it.</small></span></div></div>
+  ${blocked.length ? `<div class="sec">Blocked people</div><div class="grp">${blocked.map((c) => `<div class="row2 st"><span class="t">${esc3(dn(c))}<small>${esc3(npubOf(c.pk).slice(0, 14))}\u2026</small></span><span class="pbtn" data-act="unblock" data-pk="${c.pk}">Unblock</span></div>`).join("")}</div>` : ""}
+  <div class="sec">About</div><div class="grp"><div class="row2 st"><span class="t">Transmit ${esc3(VERSION)}<small>Updates itself when you open it.</small></span></div></div>
   <div class="sec">Account</div><div class="grp">${rowH("logout", `Log out of this ${AND ? "phone" : "device"}`, "Removes your account and chats from here. You can bring them back from a backup.", "\u203A", 'data-act="logoutask"')}${rowH("trash", "Delete my account\u2026", "Erases everything and turns alerts off.", "\u203A", 'data-act="deleteask"', "danger")}</div>
   <details id="advd" ${reveal || advOpen ? "open" : ""}><summary class="sec" style="cursor:pointer;list-style:none">Advanced \u203A</summary>
   ${WEB ? `<div class="grp"><div class="pcardin">${await alertsCard()}<div class="msgline" id="updmsg"></div></div></div>` : ""}
-  <div class="grp" style="margin-top:14px"><div class="pcardin"><div class="sec" style="margin:0 0 8px">Connection</div>${RELAYS.map((u) => `<div class="rl ${st[u] ? "ok" : ""}" data-u="${u}"><i></i>${esc(u.replace("wss://", ""))}</div>`).join("")}</div>${WEB ? `<div class="row2 st"><span class="ic2">${svg("down")}</span><span class="t">Update now<small>It already updates by itself. Use this only if something looks old.</small></span><span class="pbtn on" data-act="updapp">Update</span></div>` : ""}${WEB && deferredInstall ? rowH("phone", "Install Transmit on this device", "", "", 'data-act="installapp"') : ""}</div>
-  <div class="grp" style="margin-top:14px">${reveal ? `<div class="pcardin"><div class="words">${eng.words.split(" ").map((w, i4) => `<span><i>${i4 + 1}</i>${esc(w)}</span>`).join("")}</div><div class="warn">These 12 words are the account key. Anyone who has them can read your messages. Most people never need them: the backup file brings everything back.</div></div>` : rowH("key", "Show account key words", "Most people never need these.", "", 'data-act="reveal"')}</div></details>
+  <div class="grp" style="margin-top:14px"><div class="pcardin"><div class="sec" style="margin:0 0 8px">Connection</div>${RELAYS.map((u) => `<div class="rl ${st[u] ? "ok" : ""}" data-u="${u}"><i></i>${esc3(u.replace("wss://", ""))}</div>`).join("")}</div>${WEB ? `<div class="row2 st"><span class="ic2">${svg("down")}</span><span class="t">Update now<small>It already updates by itself. Use this only if something looks old.</small></span><span class="pbtn on" data-act="updapp">Update</span></div>` : ""}${WEB && deferredInstall ? rowH("phone", "Install Transmit on this device", "", "", 'data-act="installapp"') : ""}</div>
+  <div class="grp" style="margin-top:14px">${reveal ? `<div class="pcardin"><div class="words">${eng.words.split(" ").map((w, i4) => `<span><i>${i4 + 1}</i>${esc3(w)}</span>`).join("")}</div><div class="warn">These 12 words are the account key. Anyone who has them can read your messages. Most people never need them: the backup file brings everything back.</div></div>` : rowH("key", "Show account key words", "Most people never need these.", "", 'data-act="reveal"')}</div></details>
   <div class="msgline" id="setmsg" style="margin-top:10px"></div>`, true);
     bkLed();
   }
@@ -23175,7 +25283,7 @@ ${inviteLink()}`;
     if (c.group) return panGroup(pk, msg);
     const g = isGuide(c);
     const tile = (ic, label, act, on2) => `<div class="tile ${on2 ? "on" : ""}" data-act="${act}" data-pk="${c.pk}">${svg(ic)}${label}</div>`;
-    pan(`${head(esc(dn(c)))}${g ? '<p class="warn">This is the built-in help chat. It lives only on this device.</p>' : `<div class="grp"><div class="prof"><div class="pi"><input type="text" id="rn" value="${esc(c.name || "")}" maxlength="24" placeholder="Rename" autocomplete="off"><div class="addr">${esc(npubOf(c.pk))}</div></div></div><div class="row2 st"><span class="t"></span><span class="pbtn on" data-act="rename" data-pk="${c.pk}">Save name</span><span class="pbtn" data-act="copyaddr" data-pk="${c.pk}">Copy address</span></div></div>`}<div class="msgline" id="optmsg">${esc(msg)}</div>
+    pan(`${head(esc3(dn(c)))}${g ? '<p class="warn">This is the built-in help chat. It lives only on this device.</p>' : `<div class="grp"><div class="prof"><div class="pi"><input type="text" id="rn" value="${esc3(c.name || "")}" maxlength="24" placeholder="Rename" autocomplete="off"><div class="addr">${esc3(npubOf(c.pk))}</div></div></div><div class="row2 st"><span class="t"></span><span class="pbtn on" data-act="rename" data-pk="${c.pk}">Save name</span><span class="pbtn" data-act="copyaddr" data-pk="${c.pk}">Copy address</span></div></div>`}<div class="msgline" id="optmsg">${esc3(msg)}</div>
   <div class="sec">This chat</div><div class="tiles">${tile("pin", c.pin ? "Unpin" : "Pin", "optpin", c.pin)}${tile("mute", c.muted ? "Unmute" : "Mute", "optmute", c.muted)}${tile("arch", c.archived ? "Unarchive" : "Archive", "optarch", c.archived)}${tile("unread", "Unread", "optunread")}</div>
   <div class="grp">${rowH("trash", "Delete chat\u2026", "", "", `data-act="delask" data-pk="${c.pk}"`, "danger")}${g ? "" : rowH("block", "Block\u2026", "", "", `data-act="blockask" data-pk="${c.pk}"`, "danger")}</div>`, true);
   }
@@ -23184,8 +25292,8 @@ ${inviteLink()}`;
     const c = C.get(pk);
     if (!c) return closePan();
     const adm = gAdmin(c), tile = (ic, label, act, on2) => `<div class="tile ${on2 ? "on" : ""}" data-act="${act}" data-pk="${pk}">${svg(ic)}${label}</div>`;
-    const mem = c.members.map((x) => `<div class="row2 st"><span class="t">${esc(personName(c, x))}${(c.admins || []).includes(x) ? "<small>Admin</small>" : ""}</span>${adm && x !== eng.pk ? `<span class="pbtn" data-act="grm" data-pk="${pk}" data-m="${x}">Remove</span>` : ""}</div>`).join("");
-    pan(`${head(esc(dn(c)))}${adm ? `<div class="grp"><div class="prof"><div class="pi"><input type="text" id="rn" value="${esc(c.name)}" maxlength="40" placeholder="Group name" autocomplete="off"></div></div><div class="row2 st"><span class="t"></span><span class="pbtn on" data-act="grename" data-pk="${pk}">Save name</span></div></div>` : '<p class="warn">Only the admin can rename the group or add people.</p>'}<div class="msgline" id="optmsg">${esc(msg)}</div>
+    const mem = c.members.map((x) => `<div class="row2 st"><span class="t">${esc3(personName(c, x))}${(c.admins || []).includes(x) ? "<small>Admin</small>" : ""}</span>${adm && x !== eng.pk ? `<span class="pbtn" data-act="grm" data-pk="${pk}" data-m="${x}">Remove</span>` : ""}</div>`).join("");
+    pan(`${head(esc3(dn(c)))}${adm ? `<div class="grp"><div class="prof"><div class="pi"><input type="text" id="rn" value="${esc3(c.name)}" maxlength="40" placeholder="Group name" autocomplete="off"></div></div><div class="row2 st"><span class="t"></span><span class="pbtn on" data-act="grename" data-pk="${pk}">Save name</span></div></div>` : '<p class="warn">Only the admin can rename the group or add people.</p>'}<div class="msgline" id="optmsg">${esc3(msg)}</div>
   <div class="sec">This chat</div><div class="tiles" style="grid-template-columns:repeat(3,1fr)">${tile("pin", c.pin ? "Unpin" : "Pin", "optpin", c.pin)}${tile("mute", c.muted ? "Unmute" : "Mute", "optmute", c.muted)}${tile("arch", c.archived ? "Unarchive" : "Archive", "optarch", c.archived)}</div>
   <div class="sec">${c.members.length} people</div><div class="grp">${mem}${adm ? rowH("link", "Add people", "", "", `data-act="gadd" data-pk="${pk}"`) : ""}</div>
   <div class="grp" style="margin-top:14px">${rowH("trash", c.removed ? "Delete group\u2026" : "Leave group\u2026", "", "", `data-act="gleaveask" data-pk="${pk}"`, "danger")}</div>`, true);
@@ -23193,13 +25301,13 @@ ${inviteLink()}`;
   function panNewGroup(sel0 = [], name = "", err = "") {
     const list = known().filter((c) => !isGuide(c) && !c.group).sort((a, b) => dn(a).localeCompare(dn(b)));
     pan(`${head("New group")}${addSeg("group")}
-  <label>Group name</label><input type="text" id="gname" maxlength="40" placeholder="e.g. Help desk" autocomplete="off" value="${esc(name)}">
-  <label>Choose people (up to 11)</label>${list.map((c) => `<label class="rl" style="cursor:pointer;gap:10px"><input type="checkbox" class="gpick" value="${c.pk}" ${sel0.includes(c.pk) ? "checked" : ""}>${esc(dn(c))}</label>`).join("") || '<div class="warn">Add a person first, then you can make a group.</div>'}
-  <div class="msgline bad" id="gerr">${esc(err)}</div><span class="pb on" data-act="gcreate">Create group</span><span class="pb g" data-act="closepan">Cancel</span>`, true);
+  <label>Group name</label><input type="text" id="gname" maxlength="40" placeholder="e.g. Help desk" autocomplete="off" value="${esc3(name)}">
+  <label>Choose people (up to 11)</label>${list.map((c) => `<label class="rl" style="cursor:pointer;gap:10px"><input type="checkbox" class="gpick" value="${c.pk}" ${sel0.includes(c.pk) ? "checked" : ""}>${esc3(dn(c))}</label>`).join("") || '<div class="warn">Add a person first, then you can make a group.</div>'}
+  <div class="msgline bad" id="gerr">${esc3(err)}</div><span class="pb on" data-act="gcreate">Create group</span><span class="pb g" data-act="closepan">Cancel</span>`, true);
   }
   function panGroupAdd(pk) {
     const c = C.get(pk), list = known().filter((x) => !isGuide(x) && !x.group && !c.members.includes(x.pk));
-    pan(`<h3>Add people</h3>${list.map((x) => `<label class="rl" style="cursor:pointer;gap:10px"><input type="checkbox" class="gpick" value="${x.pk}">${esc(dn(x))}</label>`).join("") || '<div class="warn">Everyone you know is already in this group.</div>'}<div class="msgline bad" id="gerr"></div><span class="pb on" data-act="gaddgo" data-pk="${pk}">Add</span><span class="pb g" data-act="chatopts" data-pk="${pk}">Back</span>`);
+    pan(`<h3>Add people</h3>${list.map((x) => `<label class="rl" style="cursor:pointer;gap:10px"><input type="checkbox" class="gpick" value="${x.pk}">${esc3(dn(x))}</label>`).join("") || '<div class="warn">Everyone you know is already in this group.</div>'}<div class="msgline bad" id="gerr"></div><span class="pb on" data-act="gaddgo" data-pk="${pk}">Add</span><span class="pb g" data-act="chatopts" data-pk="${pk}">Back</span>`);
   }
   async function gSay(c, text) {
     const r = await eng.send(c.pk, { text, sys: true });
@@ -23250,7 +25358,7 @@ ${inviteLink()}`;
     const c = C.get(pk);
     if (!c) return closePan();
     const del = kind === "del";
-    pan(`<h3>${del ? "Delete this chat?" : "Block " + esc(dn(c)) + "?"}</h3><p class="warn" style="color:var(--tx)">${del ? `All messages with ${esc(dn(c))} are removed from this device. This cannot be undone. Backup files you already saved keep their own copy. If they write to you again, they appear as a new person.` : `${esc(dn(c))} is removed and can no longer reach you. Their messages are ignored. You can undo this later in Settings, under Blocked people.`}</p><span class="pb on" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="${del ? "delgo" : "blockgo"}" data-pk="${pk}">${del ? "Delete chat" : "Block"}</span><span class="pb g" data-act="chatopts" data-pk="${pk}">Cancel</span>`);
+    pan(`<h3>${del ? "Delete this chat?" : "Block " + esc3(dn(c)) + "?"}</h3><p class="warn" style="color:var(--tx)">${del ? `All messages with ${esc3(dn(c))} are removed from this device. This cannot be undone. Backup files you already saved keep their own copy. If they write to you again, they appear as a new person.` : `${esc3(dn(c))} is removed and can no longer reach you. Their messages are ignored. You can undo this later in Settings, under Blocked people.`}</p><span class="pb on" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="${del ? "delgo" : "blockgo"}" data-pk="${pk}">${del ? "Delete chat" : "Block"}</span><span class="pb g" data-act="chatopts" data-pk="${pk}">Cancel</span>`);
   }
   async function removeChat(pk, block) {
     const c = C.get(pk);
@@ -23275,12 +25383,12 @@ ${inviteLink()}`;
     all();
   }
   function panNudge() {
-    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc(myName)}" placeholder="e.g. Alex" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. ${AND && AND.saveBackup ? "Your chats are backed up automatically: Transmit saves a copy into your Downloads folder every day. About once a week it will ask you to send a copy to your email or Drive." : AND ? "One more step keeps it safe: save a backup file. Keep it somewhere private (the Downloads folder is fine)." : "One more step keeps it safe: choose a backup folder. Transmit then saves into it automatically."}</p>${AND && AND.saveBackup ? '<span class="pb on" data-act="closepan">Got it</span>' : AND ? '<span class="pb on" data-act="bksave">Save a backup file</span><span class="pb g" data-act="closepan">Later</span>' : '<span class="pb on" data-act="nudgego">Choose backup folder</span><span class="pb g" data-act="closepan">Later</span>'}<div class="warn">${AND && AND.saveBackup ? "The backup files stay in your Downloads folder, even if you remove the app. On a new phone, tap Restore from a backup on the first screen." : `Without a backup, removing ${AND ? "the app" : "the extension"} erases the account for good. The Backup button at the top turns green once you are backed up.`}</div>`, true);
+    pan(`${head("You're all set")}<label>Your name (people you chat with will see it)</label><input type="text" id="myname" maxlength="40" value="${esc3(myName)}" placeholder="e.g. Alex" autocomplete="off"><span class="pb on" data-act="savename">Save name</span><div class="msgline" id="namemsg"></div><p class="warn" style="color:var(--tx)">Everything you do is saved on this device by itself. ${AND && AND.saveBackup ? "Your chats are backed up automatically: Transmit saves a copy into your Downloads folder every day. About once a week it will ask you to send a copy to your email or Drive." : AND ? "One more step keeps it safe: save a backup file. Keep it somewhere private (the Downloads folder is fine)." : "One more step keeps it safe: choose a backup folder. Transmit then saves into it automatically."}</p>${AND && AND.saveBackup ? '<span class="pb on" data-act="closepan">Got it</span>' : AND ? '<span class="pb on" data-act="bksave">Save a backup file</span><span class="pb g" data-act="closepan">Later</span>' : '<span class="pb on" data-act="nudgego">Choose backup folder</span><span class="pb g" data-act="closepan">Later</span>'}<div class="warn">${AND && AND.saveBackup ? "The backup files stay in your Downloads folder, even if you remove the app. On a new phone, tap Restore from a backup on the first screen." : `Without a backup, removing ${AND ? "the app" : "the extension"} erases the account for good. The Backup button at the top turns green once you are backed up.`}</div>`, true);
   }
   async function panBackup() {
     const hasPw = !!await metaGet("bkpw");
     pan(`<h3>Backup &amp; restore</h3>${bkText()}${AND && AND.shareFile ? '<span class="pb on" data-act="bksend">Send a copy to\u2026</span><span class="pb" data-act="bksave">Save a backup file now</span>' : '<span class="pb on" data-act="bksave">Save a backup file</span>' + (navigator.canShare ? '<span class="pb" data-act="bkshare">Send backup to\u2026</span>' : "")}<span class="pb g" data-act="bkrestore">Restore from a file</span><span class="pb g" data-act="bkcheck">Check a backup file</span>
-  ${AND ? "" : `  <label>Automatic backup</label><div class="bkst ${bkDir ? bkFolder === "ok" ? "g" : "a" : "a"}"><b>${bkDir ? bkFolder === "ok" ? "ON" : "NEEDS YOUR OK" : "OFF"}</b>${bkDir ? "Folder: " + esc(bkDir.name) : "Pick a folder once. Transmit then saves into it by itself and keeps the last 7 days."}</div>
+  ${AND ? "" : `  <label>Automatic backup</label><div class="bkst ${bkDir ? bkFolder === "ok" ? "g" : "a" : "a"}"><b>${bkDir ? bkFolder === "ok" ? "ON" : "NEEDS YOUR OK" : "OFF"}</b>${bkDir ? "Folder: " + esc3(bkDir.name) : "Pick a folder once. Transmit then saves into it by itself and keeps the last 7 days."}</div>
   <span class="pb" data-act="bkfolder">${bkDir ? "Change folder" : "Set up automatic backup"}</span>${bkFolder === "lapsed" ? '<span class="pb on" data-act="bkreenable">Continue (the browser needs your OK)</span>' : ""}`}
   <label>Lock</label>${hasPw ? '<div class="bkst g"><b>BACKUP FILES ARE LOCKED WITH YOUR PIN</b>Restoring will ask for it.</div><span class="pb g" data-act="bkpwoff">Remove PIN</span>' : '<div class="bkst a"><b>BACKUP FILES ARE NOT LOCKED</b>Restore is one tap. Anyone who finds a backup file can open your account and messages, so keep the files somewhere private. A PIN adds a light lock.</div><span class="pb" data-act="bkpwset">Lock with a PIN</span>'}
   <br><span class="pb g" data-act="closepan">Close</span>`);
@@ -23438,7 +25546,7 @@ ${inviteLink()}`;
   setTimeout(bkTick, 8e3);
   function bkText() {
     const st = ledState(bkStat, bkFolder), c = bkStat?.counts;
-    return `<div class="bkst ${st.c}"><b>${esc(bkStat?.at ? st.t : "NOT BACKED UP YET")}</b>${bkAnd() ? "Saved every day in your Downloads folder. The last 7 are kept." : bkDir ? `Folder: ${esc(bkDir.name)}${bkFolder === "lapsed" ? " (needs permission)" : ""}` : "No automatic backup folder yet"}${c ? `<br>${c.contacts} chats \xB7 ${c.msgs} messages${c.pics !== void 0 ? ` \xB7 ${c.pics} pictures \xB7 ${c.voice} voice memos \xB7 ${c.files} files` : ""}` : ""}${bkStat?.err ? `<br><span class="bad">Problem: ${esc(bkStat.err)}</span>` : ""}</div>`;
+    return `<div class="bkst ${st.c}"><b>${esc3(bkStat?.at ? st.t : "NOT BACKED UP YET")}</b>${bkAnd() ? "Saved every day in your Downloads folder. The last 7 are kept." : bkDir ? `Folder: ${esc3(bkDir.name)}${bkFolder === "lapsed" ? " (needs permission)" : ""}` : "No automatic backup folder yet"}${c ? `<br>${c.contacts} chats \xB7 ${c.msgs} messages${c.pics !== void 0 ? ` \xB7 ${c.pics} pictures \xB7 ${c.voice} voice memos \xB7 ${c.files} files` : ""}` : ""}${bkStat?.err ? `<br><span class="bad">Problem: ${esc3(bkStat.err)}</span>` : ""}</div>`;
   }
   async function bkSaveFile() {
     const { bytes, counts } = await makeBackup({ password: await metaGet("bkpw") }), name = fileName(/* @__PURE__ */ new Date(), acctTag(eng.npub));
@@ -23502,6 +25610,7 @@ ${inviteLink()}`;
         await metaSet("bkstat", { at: Math.floor(onb.pick.at / 1e3), dir: onb.dir.name, name: onb.pick.name, counts: { contacts: snap.contacts.length, msgs: snap.msgs.length } });
       }
       await eng.load();
+      await gmLoad();
       S = await getSettings();
       setSound(S.sound);
       applySize();
@@ -23512,7 +25621,7 @@ ${inviteLink()}`;
       await bkLoad();
       openPendingInvite();
       const pc = snap.msgs.filter((m) => m.kind === "img" && m.data).length, vc = snap.msgs.filter((m) => m.kind === "voice" && m.audio).length, fc = snap.msgs.filter((m) => m.kind === "file" && m.data).length;
-      pan(`<h3>Restored</h3><div class="bkst g"><b>EVERYTHING IS BACK</b>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${pc} pictures \xB7 ${vc} voice memos \xB7 ${fc} files<br>${myName ? "Your name: " + esc(myName) + "<br>" : ""}Settings and look restored</div><br><span class="pb g" data-act="closepan">Close</span>`);
+      pan(`<h3>Restored</h3><div class="bkst g"><b>EVERYTHING IS BACK</b>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${pc} pictures \xB7 ${vc} voice memos \xB7 ${fc} files<br>${myName ? "Your name: " + esc3(myName) + "<br>" : ""}Settings and look restored</div><br><span class="pb g" data-act="closepan">Close</span>`);
     } catch (e) {
       err.style.color = "";
       err.textContent = e.message;
@@ -23529,7 +25638,7 @@ ${inviteLink()}`;
       const name = snap.profile && snap.profile.name || "no name saved", addr = snap.acct ? snap.acct.slice(0, 16) + "\u2026" : onb.pick && onb.pick.acct ? "npub1" + onb.pick.acct + "\u2026" : "not recorded (older file)";
       err.textContent = "";
       err.style.color = "";
-      box.innerHTML = `<div class="bkst g" style="margin-top:12px"><b>THIS BACKUP IS FOR: ${esc(name.toUpperCase())}</b>Address ${esc(addr)}<br>Saved ${esc(when)}<br>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${cnt("img", "data")} pictures \xB7 ${cnt("voice", "audio")} voice memos \xB7 ${cnt("file", "data")} files${snap.check ? "<br>Checksum verified" : ""}</div><p class="warn" style="color:var(--tx)">After restoring, this device becomes that account.</p><span class="pb on" data-act="rgo">Restore this</span><span class="pb g" data-act="rcancel">Choose a different one</span>`;
+      box.innerHTML = `<div class="bkst g" style="margin-top:12px"><b>THIS BACKUP IS FOR: ${esc3(name.toUpperCase())}</b>Address ${esc3(addr)}<br>Saved ${esc3(when)}<br>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${cnt("img", "data")} pictures \xB7 ${cnt("voice", "audio")} voice memos \xB7 ${cnt("file", "data")} files${snap.check ? "<br>Checksum verified" : ""}</div><p class="warn" style="color:var(--tx)">After restoring, this device becomes that account.</p><span class="pb on" data-act="rgo">Restore this</span><span class="pb g" data-act="rcancel">Choose a different one</span>`;
     } catch (e) {
       err.style.color = "";
       err.textContent = e.message;
@@ -23701,7 +25810,7 @@ ${inviteLink()}`;
   }
   function banner(c) {
     const b = $("#pgbn");
-    b.innerHTML = `${ICO.bell.replace("<svg", '<svg style="vertical-align:-3px;margin-right:6px"')}${esc(dn(c))} is paging you`;
+    b.innerHTML = `${ICO.bell.replace("<svg", '<svg style="vertical-align:-3px;margin-right:6px"')}${esc3(dn(c))} is paging you`;
     b.dataset.pk = c.pk;
     b.classList.add("on");
     clearTimeout(banner.t);
@@ -23987,6 +26096,48 @@ Then tap + and choose Enter a code.`;
       await saveSettings();
       return panSet();
     }
+    if (a === "gamenew") return gmInvite(sel);
+    if (a === "gmaccept") {
+      const r = GM.get(t.dataset.gid);
+      if (!r) return;
+      closePan();
+      r.st = "on";
+      gmCreate(r);
+      await gmSave(r);
+      await gmSend(r, { t: "acc" });
+      (r.q || []).forEach((m) => r.game.receive(m));
+      r.q = [];
+      renderList();
+      return gmOpen(r);
+    }
+    if (a === "gmdecline") {
+      const r = GM.get(t.dataset.gid);
+      closePan();
+      if (!r) return;
+      await gmSend(r, { t: "dec" });
+      GM.delete(r.gid);
+      gmSeen(r.gid);
+      await metaSet("gmidx", [...GM.keys()]);
+      return renderList();
+    }
+    if (a === "gamebot") return gmPractice();
+    if (a === "gmquit") {
+      if (gmPractice.ui) gmPractice.ui.destroy();
+      gmPractice.ui = null;
+      return closePan();
+    }
+    if (a === "gmhide") {
+      for (const r of GM.values()) if (r.ui) {
+        r.ui.destroy();
+        r.ui = null;
+      }
+      tab = "all";
+      return goHome();
+    }
+    if (a === "gmopen") {
+      const r = GM.get(t.dataset.gid);
+      return r && gmOpen(r);
+    }
     if (a === "plusfile") {
       closePan();
       return $("#afile").click();
@@ -24017,7 +26168,7 @@ Then tap + and choose Enter a code.`;
           if (!document.querySelector("#pan [data-act=askskip]")) m2.insertAdjacentHTML("afterend", '<span class="pb g" data-act="askskip">Continue without alerts</span>');
         } else {
           closePan();
-          pan(`${head("Alerts")}<div class="msgline bad">${esc(e2.message || "Could not turn on alerts.")}</div><span class="pb g" data-act="closepan">Close</span>`, true);
+          pan(`${head("Alerts")}<div class="msgline bad">${esc3(e2.message || "Could not turn on alerts.")}</div><span class="pb g" data-act="closepan">Close</span>`, true);
         }
         return;
       }
@@ -24126,7 +26277,7 @@ Then tap + and choose Enter a code.`;
         await safetyCopy();
         return restoreResult(await restoreMerge(s2));
       } catch (err) {
-        return pan(`<h3>Could not restore</h3><div class="warn">${esc(err.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
+        return pan(`<h3>Could not restore</h3><div class="warn">${esc3(err.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
       }
     }
     if (a === "rswitch" && pendingSnap) {
@@ -24141,7 +26292,7 @@ Then tap + and choose Enter a code.`;
         for (const [k, v] of Object.entries(keep)) if (v) await metaSet(k, v);
         return location.reload();
       } catch (err) {
-        return pan(`<h3>Could not switch</h3><div class="warn">${esc(err.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
+        return pan(`<h3>Could not switch</h3><div class="warn">${esc3(err.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
       }
     }
     if (a === "invname") {
@@ -24299,7 +26450,7 @@ Then tap + and choose Enter a code.`;
       return open(t.dataset.pk);
     }
     if (a === "mdelme") return delForMe(t.dataset.id);
-    if (a === "mdelall") return pan(`<h3>Delete for everyone?</h3><p class="warn" style="color:var(--tx)">The message is removed for both of you. They will see "This message was deleted." This works only if their app is open or opens later.</p><span class="pb on" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="mdelall2" data-id="${esc(t.dataset.id)}">Delete for everyone</span><span class="pb g" data-act="closepan">Cancel</span>`);
+    if (a === "mdelall") return pan(`<h3>Delete for everyone?</h3><p class="warn" style="color:var(--tx)">The message is removed for both of you. They will see "This message was deleted." This works only if their app is open or opens later.</p><span class="pb on" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="mdelall2" data-id="${esc3(t.dataset.id)}">Delete for everyone</span><span class="pb g" data-act="closepan">Cancel</span>`);
     if (a === "mdelall2") return delForAll(t.dataset.id);
     if (a === "emo") {
       const i4 = $("#inp"), st = i4.selectionStart ?? i4.value.length, en = i4.selectionEnd ?? st;
@@ -24555,11 +26706,11 @@ Then tap + and choose Enter a code.`;
       }
       const when = (f) => new Date(f.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
       const kb2 = (f) => Math.max(1, Math.round(f.size / 1024)), accts = [...new Set(found.map((f) => f.acct || ""))], tagTxt = (f) => f.acct ? "account " + f.acct.toUpperCase() : "older file";
-      if (accts.length < 2) box.innerHTML = `<div class="bkst g" style="margin-top:12px"><b>FOUND YOUR BACKUP</b>${esc(found[0].name)}<br>${when(found[0])} \xB7 ${kb2(found[0])} KB${found[0].kind === "password" ? " \xB7 locked with a PIN" : ""}</div><span class="pb on" data-act="usefound" data-i="0">Restore this</span>${found.length > 1 ? `<div class="hh">Other backups in this folder</div>${found.slice(1, 6).map((f, i4) => `<span class="pb g" data-act="usefound" data-i="${i4 + 1}">${esc(when(f))}</span>`).join("")}` : ""}`;
+      if (accts.length < 2) box.innerHTML = `<div class="bkst g" style="margin-top:12px"><b>FOUND YOUR BACKUP</b>${esc3(found[0].name)}<br>${when(found[0])} \xB7 ${kb2(found[0])} KB${found[0].kind === "password" ? " \xB7 locked with a PIN" : ""}</div><span class="pb on" data-act="usefound" data-i="0">Restore this</span>${found.length > 1 ? `<div class="hh">Other backups in this folder</div>${found.slice(1, 6).map((f, i4) => `<span class="pb g" data-act="usefound" data-i="${i4 + 1}">${esc3(when(f))}</span>`).join("")}` : ""}`;
       else box.innerHTML = `<div class="bkst a" style="margin-top:12px"><b>THIS FOLDER HOLDS BACKUPS FROM ${accts.length} DIFFERENT ACCOUNTS</b>Choose the account you want this device to become. You will see what is inside before anything is restored.</div>${accts.map((t2) => {
         const f = found.find((x) => (x.acct || "") === t2);
-        return `<span class="pb ${found.indexOf(f) === 0 ? "on" : ""}" data-act="usefound" data-i="${found.indexOf(f)}">${esc(tagTxt(f))} \xB7 newest ${esc(when(f))}</span>`;
-      }).join("")}<div class="hh">All backups in this folder</div>${found.slice(0, 8).map((f, i4) => `<span class="pb g" data-act="usefound" data-i="${i4}">${esc(tagTxt(f))} \xB7 ${esc(when(f))}</span>`).join("")}`;
+        return `<span class="pb ${found.indexOf(f) === 0 ? "on" : ""}" data-act="usefound" data-i="${found.indexOf(f)}">${esc3(tagTxt(f))} \xB7 newest ${esc3(when(f))}</span>`;
+      }).join("")}<div class="hh">All backups in this folder</div>${found.slice(0, 8).map((f, i4) => `<span class="pb g" data-act="usefound" data-i="${i4}">${esc3(tagTxt(f))} \xB7 ${esc3(when(f))}</span>`).join("")}`;
       return;
     }
     if (a === "usefound") {
@@ -24689,9 +26840,9 @@ Then tap + and choose Enter a code.`;
     try {
       const snap = await readBackup(await f.arrayBuffer(), await metaGet("bkpw")), same = await sameAccount(snap);
       const c = (k, fld) => snap.msgs.filter((m) => m.kind === k && m[fld]).length, when = new Date((snap.at || 0) * 1e3).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-      pan(`<h3>This backup is good</h3><div class="bkst g"><b>${snap.check ? "CHECKSUM VERIFIED" : "OPENS FINE (older file, no checksum)"}</b>Saved ${esc(when)}<br>Account: ${esc(snap.profile && snap.profile.name || "no name saved")} ${same ? "(this device)" : "(a different account)"}<br>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${c("img", "data")} pictures \xB7 ${c("voice", "audio")} voice memos \xB7 ${c("file", "data")} files</div><p class="warn">Nothing was changed. To use it, press Restore from a file.</p><span class="pb g" data-act="closepan">Close</span>`);
+      pan(`<h3>This backup is good</h3><div class="bkst g"><b>${snap.check ? "CHECKSUM VERIFIED" : "OPENS FINE (older file, no checksum)"}</b>Saved ${esc3(when)}<br>Account: ${esc3(snap.profile && snap.profile.name || "no name saved")} ${same ? "(this device)" : "(a different account)"}<br>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${c("img", "data")} pictures \xB7 ${c("voice", "audio")} voice memos \xB7 ${c("file", "data")} files</div><p class="warn">Nothing was changed. To use it, press Restore from a file.</p><span class="pb g" data-act="closepan">Close</span>`);
     } catch (e) {
-      pan(`<h3>This backup has a problem</h3><div class="bkst r"><b>CANNOT USE IT</b>${esc(e.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
+      pan(`<h3>This backup has a problem</h3><div class="bkst r"><b>CANNOT USE IT</b>${esc3(e.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
     }
   });
   var sameAccount = async (snap) => JSON.stringify(snap.id) === JSON.stringify(await metaGet("id"));
@@ -24720,9 +26871,9 @@ Then tap + and choose Enter a code.`;
       }
       pendingSnap = snap;
       const who = snap.profile && snap.profile.name || "another account";
-      pan(`<h3>This backup is from a different account</h3><div class="bkst a"><b>${esc(who.toUpperCase())}</b>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages \xB7 ${pc} pictures \xB7 ${vc} voice memos<br>It is NOT the account on this device.</div><p class="warn" style="color:var(--tx)">Choose how to use it:</p><span class="pb on" data-act="rswitch">Switch this device to that account</span><div class="warn">This device becomes ${esc(who)}. New messages, groups and pictures then show here exactly like on the other device. What is on this device now is saved to a safety file first.</div><span class="pb" data-act="rmerge">Only add its chats and pictures here</span><div class="warn">Keeps this device's own account. The old chats appear here, but they are history only: new messages for the other account will not arrive here.</div><span class="pb g" data-act="closepan">Cancel</span>`);
+      pan(`<h3>This backup is from a different account</h3><div class="bkst a"><b>${esc3(who.toUpperCase())}</b>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages \xB7 ${pc} pictures \xB7 ${vc} voice memos<br>It is NOT the account on this device.</div><p class="warn" style="color:var(--tx)">Choose how to use it:</p><span class="pb on" data-act="rswitch">Switch this device to that account</span><div class="warn">This device becomes ${esc3(who)}. New messages, groups and pictures then show here exactly like on the other device. What is on this device now is saved to a safety file first.</div><span class="pb" data-act="rmerge">Only add its chats and pictures here</span><div class="warn">Keeps this device's own account. The old chats appear here, but they are history only: new messages for the other account will not arrive here.</div><span class="pb g" data-act="closepan">Cancel</span>`);
     } catch (e) {
-      pan(`<h3>Could not restore</h3><div class="warn">${esc(e.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
+      pan(`<h3>Could not restore</h3><div class="warn">${esc3(e.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
     }
   });
   $("#mic").addEventListener("pointerdown", (e) => {
@@ -24865,7 +27016,7 @@ Then tap + and choose Enter a code.`;
       addEventListener("pageshow", () => catchUp());
       setInterval(() => catchUp(true), 6e4);
     }
-    window.TX = { talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
+    window.TX = { gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
       all();
     }, C: () => C, M: () => M2, open, S: () => S, ui: { tab: () => tab, sel: () => sel }, bk: { setStat: (o) => {
