@@ -427,3 +427,9 @@ body::after{content:"";display:var(--scand);position:fixed;inset:0;pointer-event
 
 /* the unread card shows the whole message (it used to cut every message off after 3 lines with no way to read the rest) and scrolls if there is a lot */
 .card .q{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap}.card .qs{max-height:46vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent;padding-right:2px}
+
+/* short invite codes */
+.codebox{font:700 36px/1 "CPR","Courier New",monospace;letter-spacing:.14em;text-align:center;padding:20px 8px;margin:10px 0 6px;border-radius:16px;background:var(--bg);border:1px solid var(--bd2);color:var(--ac);text-shadow:0 0 22px var(--glow);user-select:all}
+.codein{text-align:center;font:700 26px "CPR","Courier New",monospace!important;letter-spacing:.18em;text-transform:uppercase;padding:12px 8px!important}
+.pill{display:inline-block;font:600 11px system-ui;padding:2px 8px;border-radius:9px;background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}.pill.w{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+@media (min-width:761px){.codebox{font-size:28px;padding:14px 8px}.codein{font-size:22px!important;padding:8px!important}}

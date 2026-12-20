@@ -18096,6 +18096,23 @@ zoo`.split("\n");
       if (--left === 0) res(false);
     });
   });
+  var CODE_ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  var CODE_TTL = 86400;
+  var makeCodeText = () => {
+    const b = crypto.getRandomValues(new Uint8Array(8));
+    let c = "";
+    for (const x of b) c += CODE_ALPHA[x & 31];
+    return c;
+  };
+  var fmtCode = (c) => String(c).slice(0, 4) + "-" + String(c).slice(4, 8);
+  var normCode = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  var validCode = (c) => /^[2-9A-HJ-NP-Z]{8}$/.test(c);
+  var codeKey = async (code, salt) => {
+    const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
+    return bytesToHex(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: 1e5 }, k, 256)));
+  };
+  var codeHash = (code) => codeKey(code, "transmit-code-v1");
+  var codeProof = (code) => codeKey(code, "transmit-use-v1");
   var wrapEvent = (tpl, sk, toPk, alert = false) => {
     const seal = createSeal(createRumor(tpl, sk), sk, toPk), rk = generateSecretKey();
     return finalizeEvent({ kind: 1059, content: encrypt2(JSON.stringify(seal), getConversationKey2(rk, toPk)), created_at: now2() - Math.floor(Math.random() * 180), tags: alert ? [["p", toPk], ["t", "m"]] : [["p", toPk]] }, rk);
@@ -18268,6 +18285,27 @@ zoo`.split("\n");
         }
       };
       const changed = (extra = {}) => this.dispatchEvent(new CustomEvent("update", { detail: { pk: from, ...extra } }));
+      if (tag("codeuse")) {
+        const proof = String(tag("codeuse")[1] || ""), list = await metaGet("codes") || [], k = list.find((x) => x.p === proof && x.exp > now2());
+        if (!k) return null;
+        if (!c) c = { pk: from, name: theirName, status: "known", pin: false, ts: 0, read: 0, theirName };
+        else if (c.status !== "known") {
+          c.status = "known";
+          if (!c.name) c.name = theirName;
+        }
+        if (theirName) c.theirName = theirName;
+        await contactPut(c);
+        try {
+          await this.syncState(c);
+        } catch (e) {
+        }
+        await metaSet("codes", list.filter((x) => x.h !== k.h));
+        this.markCodeUsed(k.h).catch(() => {
+        });
+        this.dispatchEvent(new CustomEvent("codeused", { detail: { pk: from, h: k.h, team: k.team || null } }));
+        changed();
+        return null;
+      }
       const ctl = ["typing", "receipt", "edit", "del", "react"].find((n) => tag(n));
       if (ctl) {
         if (!c || c.status !== "known") return null;
@@ -18752,6 +18790,47 @@ zoo`.split("\n");
         return m;
       })();
       return { m, done };
+    }
+    // ---- codes (see the helpers at the top of this file)
+    async codes() {
+      const l = await metaGet("codes") || [], t = now2();
+      return l.filter((c) => c.exp > t);
+    }
+    async makeCode(extra = {}) {
+      const code = makeCodeText(), [h, p] = await Promise.all([codeHash(code), codeProof(code)]), t = now2(), exp = t + CODE_TTL;
+      const ev = finalizeEvent({ kind: 30078, created_at: t, tags: [["d", h], ["t", "tx-code"], ["expiration", String(exp)]], content: JSON.stringify({ v: 1, n: (await metaGet("profile"))?.name || "", k: this.npub, ...extra }) }, this.sk);
+      if (!await firstOk(this.getPool().publish(RELAYS, ev))) throw new Error("Could not reach the servers. Check your connection and try again.");
+      const list = await this.codes();
+      list.push({ h, p, code, at: t, exp, ...extra });
+      await metaSet("codes", list);
+      return { code, h, exp };
+    }
+    async lookupCode(raw) {
+      const code = normCode(raw);
+      if (!validCode(code)) throw new Error("A code has 8 letters and numbers, like K7P-4M9Q.");
+      const h = await codeHash(code), evs = await this.getPool().querySync(RELAYS, { kinds: [30078], "#d": [h] }, { maxWait: 7e3 });
+      const ev = evs.filter((e) => e.tags.some((t) => t[0] === "d" && t[1] === h)).sort((a, b) => b.created_at - a.created_at)[0];
+      if (!ev) throw new Error("That code was not found. It may have a typo, or be used already, or be older than a day.");
+      const exp = +(ev.tags.find((t) => t[0] === "expiration")?.[1] || 0);
+      if (ev.tags.some((t) => t[0] === "used") || !ev.content) throw new Error("That code was already used. Ask for a new one.");
+      if (exp && exp < now2()) throw new Error("That code ran out (they last 24 hours). Ask for a new one.");
+      let j;
+      try {
+        j = JSON.parse(ev.content);
+      } catch (e) {
+        throw new Error("That code looks damaged. Ask for a new one.");
+      }
+      const pk = parseAddress(j.k);
+      if (!pk || pk !== ev.pubkey) throw new Error("That code looks damaged. Ask for a new one.");
+      return { pk, name: String(j.n || "").replace(/[\u0000-\u001f]/g, "").slice(0, 40), team: j.team || null, code, h, exp };
+    }
+    async useCode(info) {
+      const tpl = { kind: 14, created_at: now2(), tags: [["p", info.pk], ["codeuse", await codeProof(info.code)], ...await this.profileTags()], content: "" };
+      await firstOk(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, info.pk)));
+    }
+    async markCodeUsed(h) {
+      const ev = finalizeEvent({ kind: 30078, created_at: now2() + 1, tags: [["d", h], ["used", "1"], ["expiration", String(now2() + 3600)]], content: "" }, this.sk);
+      await firstOk(this.getPool().publish(RELAYS, ev));
     }
     async profileTags() {
       const n = (await metaGet("profile"))?.name;
@@ -21097,8 +21176,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxv2bfru" : "dev";
-  var VERSION = true ? "0.18.27" : "";
+  var BUILD = true ? "mxv489lk" : "dev";
+  var VERSION = true ? "0.18.28" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -22304,11 +22383,83 @@ ${inviteLink()}`;
       }
     }, 300);
   }
-  var addSeg = (which) => `<div class="seg">${[["invite", "Invite"], ["scan", "Scan"], ["join", "Paste"], ["group", "Group"]].map(([v, l]) => `<button type="button" data-act="addtab" data-v="${v}" class="${which === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  var addSeg = (which) => `<div class="seg">${[["code", "Code"], ["scan", "Scan"], ["join", "Paste"], ["group", "Group"]].map(([v, l]) => `<button type="button" data-act="addtab" data-v="${v}" class="${which === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  var codeSub = "get";
+  var foundCode = null;
+  var codeUsedInfo = null;
+  var codeLook = 0;
+  async function panCode(err = "", prefill = "") {
+    scanStop();
+    foundCode = null;
+    const seg = addSeg("code"), sub = `<div class="seg" style="margin:10px 0 4px">${[["get", "Get a code"], ["enter", "Enter a code"]].map(([v, l]) => `<button type="button" data-act="codesub" data-v="${v}" class="${codeSub === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+    if (codeSub === "enter") {
+      pan(`${head("New chat")}${seg}${sub}<p class="warn" style="text-align:center">Type the code your coworker sent you.</p><input type="text" id="cc" class="codein" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(prefill)}"><div id="codefound"></div><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc(err)}</div><span class="pb g" data-act="closepan">Cancel</span>`, true);
+      $("#cc").addEventListener("input", codeTyped);
+      if (prefill) codeTyped();
+      else $("#cc").focus();
+      return;
+    }
+    const k = (await eng.codes()).filter((x) => !x.team).sort((a, b) => b.at - a.at)[0];
+    const nameAsk = myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Reza" autocomplete="off"><span class="pb on" data-act="savenamec">Save name</span><div class="msgline" id="namemsg"></div>`;
+    let body;
+    if (k) body = `<div class="codebox" id="codeshow">${esc(fmtCode(k.code))}</div><p class="warn" style="text-align:center">Send this code to your coworker by text, call, or in person. It works for <b>24 hours</b>, or until they use it.</p><span class="pb on" data-act="codecopy">Copy code</span><span class="pb" data-act="codeshare">Share\u2026</span><div class="bkst a" style="margin-top:12px"><b>WAITING</b>Not used yet \xB7 good until ${esc(new Date(k.exp * 1e3).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</div><div class="msgline" id="codemsg">${esc(err)}</div><span class="pb g" data-act="codemake">Make a new code</span>`;
+    else if (codeUsedInfo && C.get(codeUsedInfo.pk)) {
+      const u = C.get(codeUsedInfo.pk);
+      body = `<div class="codebox" style="opacity:.35">\xB7 \xB7 \xB7 \xB7 - \xB7 \xB7 \xB7 \xB7</div><div class="bkst g" style="margin-top:10px"><b>USED</b>${esc(dn(u))} used your code. You are connected.</div><span class="pb on" data-act="open" data-pk="${u.pk}">Open chat with ${esc(dn(u))}</span><span class="pb" data-act="codemake">Get a new code</span><p class="warn" style="font-size:11.5px">A code stops working the moment it is used.</p>`;
+    } else body = `<p class="warn" style="text-align:center">Make a code and send it to someone. They type it in and you are connected. No scanning.</p><span class="pb on" data-act="codemake">Make a code</span><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc(err)}</div>`;
+    pan(`${head("New chat")}${seg}${sub}${nameAsk}${body}<p class="warn" style="font-size:11.5px">The code only gives your name and public address. It can never read your messages.</p><span class="pb g" data-act="invite">Show a QR code or link instead</span>`, true);
+  }
+  async function codeTyped() {
+    const inp = $("#cc");
+    if (!inp) return;
+    const v = normCode(inp.value).slice(0, 8);
+    inp.value = v.length > 4 ? v.slice(0, 4) + "-" + v.slice(4) : v;
+    const box = $("#codefound"), msg = $("#codemsg");
+    foundCode = null;
+    box.innerHTML = "";
+    msg.className = "msgline";
+    msg.textContent = "";
+    if (v.length < 8) return;
+    if (!validCode(v)) {
+      msg.className = "msgline bad";
+      msg.textContent = "Codes use the letters A to Z (not I or O) and the numbers 2 to 9.";
+      return;
+    }
+    const my = ++codeLook;
+    msg.textContent = "Looking\u2026";
+    try {
+      const info = await eng.lookupCode(v);
+      if (my !== codeLook) return;
+      if (info.pk === eng.pk) throw new Error("That is your own code.");
+      foundCode = info;
+      msg.textContent = "";
+      box.innerHTML = `<div class="grp" style="margin-top:6px"><div class="row2 st"><span class="av sm">${esc((info.name || "?").slice(0, 1).toUpperCase())}</span><span class="t">${esc(info.name || "Someone")}<small>${esc(npubOf(info.pk).slice(0, 22))}\u2026</small></span><span class="pill">found</span></div></div><span class="pb on" data-act="codego">Start chat</span>`;
+    } catch (e) {
+      if (my !== codeLook) return;
+      msg.className = "msgline bad";
+      msg.textContent = e.message || "Could not look that up.";
+    }
+  }
+  async function codeGo() {
+    const info = foundCode;
+    if (!info) return;
+    const old = C.get(info.pk), c = { ...old || {}, pk: info.pk, name: old?.name || info.name || "New contact", status: "known", pin: old?.pin || false, ts: old?.ts || 0, read: old?.read || 0, ai: old?.ai || false, theirName: old?.theirName || info.name || "" };
+    C.set(info.pk, c);
+    await contactPut(c);
+    closePan();
+    all();
+    await open(info.pk);
+    try {
+      await eng.useCode(info);
+    } catch (e) {
+    }
+    if (!old) doSend({ text: "Hi! I just joined Transmit with your code." }, info.pk);
+  }
   function panAdd(which = "join", err = "", prefill = "") {
     scanStop();
     if (which === "group") return panNewGroup();
     if (which === "scan") return panScan();
+    if (which === "code") return panCode(err, prefill);
     const seg = addSeg(which);
     if (which === "invite") {
       pan(`${head("New chat")}${seg}
@@ -22352,6 +22503,10 @@ ${inviteLink()}`;
   }
   async function addSave() {
     const raw = $("#aa").value, r = parseInvite(raw), name = $("#an").value.trim();
+    if (!r && validCode(normCode(raw))) {
+      codeSub = "enter";
+      return panCode("", raw);
+    }
     if (!r) return panAdd("join", "That does not look like an invite or an address. Paste it again.", raw);
     if (r.error) return panAdd("join", r.error, raw);
     if (r.pk === eng.pk) return panAdd("join", "That is your own invite.", raw);
@@ -22877,6 +23032,22 @@ ${inviteLink()}`;
         }
       }, 6300);
     });
+    eng.addEventListener("codeused", async (e) => {
+      codeUsedInfo = { pk: e.detail.pk, at: Date.now() };
+      const c = await contactGet(e.detail.pk);
+      if (c) C.set(c.pk, c);
+      const b = $("#updone");
+      if (b && c) {
+        b.textContent = "\u2713 " + dn(c) + " used your code. You are connected.";
+        b.hidden = false;
+        setTimeout(() => {
+          b.hidden = true;
+        }, 7e3);
+      }
+      bell();
+      all();
+      if ($("#pan").classList.contains("on") && $("#codeshow, [data-act=codemake]")) panCode();
+    });
     eng.addEventListener("update", async (e) => {
       const { pk, id, ids } = e.detail, arr = M2.get(pk);
       {
@@ -22977,7 +23148,7 @@ ${inviteLink()}`;
         tab = "grp";
         return goHome();
       }
-      if (k === "add") return panAdd("invite");
+      if (k === "add") return panAdd("code");
       if (k === "settings") return panSet();
     }
     const tabEl = e.target.closest(".tab[data-t]");
@@ -23006,6 +23177,54 @@ ${inviteLink()}`;
     if (a === "open") return open(t.dataset.pk);
     if (a === "qreply") return quickReply(t.dataset.pk);
     if (a === "addtab") return panAdd(t.dataset.v);
+    if (a === "codesub") {
+      codeSub = t.dataset.v === "enter" ? "enter" : "get";
+      return panCode();
+    }
+    if (a === "codemake") {
+      codeUsedInfo = null;
+      t.textContent = "Making\u2026";
+      try {
+        await eng.makeCode();
+      } catch (e2) {
+        return panCode(e2.message || "Could not make a code.");
+      }
+      return panCode();
+    }
+    if (a === "codecopy") {
+      const k = (await eng.codes()).filter((x) => !x.team).sort((x, y) => y.at - x.at)[0];
+      if (!k) return;
+      try {
+        await navigator.clipboard.writeText(fmtCode(k.code));
+        t.textContent = "Copied";
+      } catch (err) {
+        t.textContent = fmtCode(k.code);
+      }
+      return;
+    }
+    if (a === "codeshare") {
+      const k = (await eng.codes()).filter((x) => !x.team).sort((x, y) => y.at - x.at)[0];
+      if (!k) return;
+      const msg = `Add me on Transmit with this code: ${fmtCode(k.code)} (good for 24 hours).
+Get Transmit: ${SHARE_URL}`;
+      try {
+        if (navigator.share) await navigator.share({ text: msg });
+        else {
+          await navigator.clipboard.writeText(msg);
+          t.textContent = "Message copied";
+        }
+      } catch (err) {
+      }
+      return;
+    }
+    if (a === "codego") return codeGo();
+    if (a === "savenamec") {
+      const v = $("#myname").value.trim();
+      if (!v) return;
+      await metaSet("profile", { name: v });
+      myName = v;
+      return panCode();
+    }
     if (a === "gcreate") return createGroup();
     if (a === "livewall") {
       S.liveWall = S.liveWall === false;
@@ -23450,7 +23669,7 @@ ${inviteLink()}`;
       return open(t.dataset.pk);
     }
     if (id === "go") return sendText();
-    if (id === "add") return panAdd("join");
+    if (id === "add") return panAdd("code");
     if (id === "set") return panSet();
     if (id === "bled" || a === "bkopen") return panBackup();
     if (a === "closepan") return closePan();
