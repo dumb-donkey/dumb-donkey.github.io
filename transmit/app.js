@@ -30517,8 +30517,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxxr6yfd" : "dev";
-  var VERSION = true ? "0.18.48" : "";
+  var BUILD = true ? "mxxw3sj6" : "dev";
+  var VERSION = true ? "0.18.49" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30602,6 +30602,19 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var QUICK2 = ["\u{1F44D}", "\u2764\uFE0F", "\u{1F602}", "\u{1F62E}", "\u{1F622}", "\u{1F64F}", "\u2705", "\u{1F440}"];
   var EMOJI = "\u{1F600} \u{1F603} \u{1F604} \u{1F601} \u{1F606} \u{1F605} \u{1F602} \u{1F923} \u{1F642} \u{1F609} \u{1F60A} \u{1F607} \u{1F970} \u{1F60D} \u{1F618} \u{1F60B} \u{1F60E} \u{1F913} \u{1F914} \u{1F610} \u{1F634} \u{1F62E} \u{1F62F} \u{1F622} \u{1F62D} \u{1F624} \u{1F621} \u{1F973} \u{1F62C} \u{1F644} \u{1F91D} \u{1F44D} \u{1F44E} \u{1F44F} \u{1F64C} \u{1F64F} \u{1F4AA} \u{1F44C} \u270C\uFE0F \u{1F91E} \u{1F440} \u2764\uFE0F \u{1F9E1} \u{1F49B} \u{1F49A} \u{1F499} \u{1F49C} \u{1F5A4} \u{1F494} \u{1F525} \u2728 \u2B50 \u{1F389} \u{1F382} \u2615 \u{1F355} \u{1F354} \u{1F37A} \u2705 \u274C \u26A0\uFE0F \u2753 \u2757 \u{1F4A1} \u{1F4CC} \u{1F4CE} \u{1F512} \u{1F511} \u{1F4BB} \u{1F5A5}\uFE0F \u{1F4F1} \u{1F5A8}\uFE0F \u{1F50C} \u{1F50B} \u{1F4F6} \u{1F310} \u{1F6E0}\uFE0F \u{1F41B} \u{1F680} \u23F0 \u{1F4C5} \u{1F4DE} \u{1F4DD}".split(" ");
   var linkify = (t) => esc3(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  function linkCard(raw) {
+    const m = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/.exec(raw || "");
+    if (!m) return null;
+    let u;
+    try {
+      u = new URL(m[1]);
+    } catch (e) {
+      return null;
+    }
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    const host = u.hostname.replace(/^www\./, ""), path = (u.pathname === "/" ? "" : u.pathname) + u.search + u.hash, short = path.length > 38 ? path.slice(0, 37) + "\u2026" : path;
+    return { url: m[1], only: raw.trim() === m[1], html: `<a class="lcard" href="${esc3(m[1])}" target="_blank" rel="noopener noreferrer"><span class="lc-ic">${svg("link")}</span><span class="lc-t"><b>${esc3(host)}</b><small>${esc3(short || "Tap to open")}</small></span><span class="lc-go">\u2197</span></a>` };
+  }
   function row(c, k) {
     const u = unreadOf(c), l = lastMsg(c);
     return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${q && k === hl ? "hl" : ""}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${isTyping(c.pk) ? '<em class="typ">typing\u2026</em>' : drafts[c.pk] ? `<em class="dr">Draft:</em> ${esc3(drafts[c.pk])}` : esc3(prev(l))}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div></div>`;
@@ -31273,8 +31286,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       return `<div class="m ${cls} att" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small><span class="ts">${hhmm(m.t)}</span>${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
     }
     if (m.kind === "voice") return `<div class="m ${cls} voice" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc3(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
-    const dec2 = m.id === fresh && !REDUCED;
-    return `<div class="m ${cls}" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span><small><span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+    const lc = m.kind === "text" ? linkCard(m.text) : null, dec2 = m.id === fresh && !REDUCED && !lc;
+    return `<div class="m ${cls}${lc ? " hasl" : ""}" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}${lc && lc.only ? "" : `<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span>`}${lc ? lc.html : ""}<small><span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
   }
   var shownPk = null;
   var stickBottom = true;
