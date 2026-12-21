@@ -23523,6 +23523,19 @@ zoo`.split("\n");
       lose: ({ tone: tone2 }) => [392, 330, 262, 196].forEach((f, i4) => tone2(f, i4 * 0.28, 0.6, { type: "sawtooth", vol: 0.05 })),
       draw: ({ tone: tone2 }) => [330, 330, 294].forEach((f, i4) => tone2(f, i4 * 0.2, 0.3, { type: "triangle", vol: 0.06 })),
       move: ({ tone: tone2 }) => tone2(440, 0, 0.08, { type: "triangle", vol: 0.06 }),
+      ding: ({ tone: tone2 }) => {
+        tone2(988, 0, 0.12, { type: "triangle", vol: 0.05 });
+        tone2(1319, 0.09, 0.2, { type: "triangle", vol: 0.045 });
+      },
+      boom: ({ tone: tone2, noise: noise2 }) => {
+        noise2(0, 0.28, { vol: 0.16, f: 500 });
+        tone2(110, 0, 0.3, { type: "sawtooth", to: 40, vol: 0.12 });
+      },
+      streak: ({ tone: tone2 }) => [523, 659, 784, 988, 1319].forEach((f, i4) => tone2(f, i4 * 0.055, 0.14, { type: "square", vol: 0.04 })),
+      gasp: ({ tone: tone2 }) => {
+        tone2(330, 0, 0.18, { type: "sine", to: 220, vol: 0.06 });
+        tone2(247, 0.1, 0.22, { type: "sine", to: 165, vol: 0.05 });
+      },
       ...o.sfx || {}
     });
     const sfx = o.sfxOut || ((n) => {
@@ -23629,7 +23642,11 @@ zoo`.split("\n");
       if (rawTurn !== mine) {
         rawTurn = mine;
         cc.turn(mine);
-        if (mine && seenMoves > 0 && texts.turn) k.say(texts.speaker || "HOST", pick3(texts.turn), "info");
+        if (mine && seenMoves > 0) {
+          sfx("ding");
+          k.turnAt = k.T;
+          if (texts.turn) k.say(texts.speaker || "HOST", pick3(texts.turn), "info");
+        }
       }
       if (o.hud) try {
         o.hud(game, cc);
@@ -23739,6 +23756,16 @@ zoo`.split("\n");
         o.draw && o.draw(k);
       } catch (e) {
         console.error(e);
+      }
+      if (rawTurn && !k.over && o.turnGlow !== false) {
+        const u = 0.5 + 0.5 * Math.sin(k.T * 3.2), fresh2 = Math.max(0, 1 - (k.T - (k.turnAt || -9)) / 0.9), a = 0.1 + 0.07 * u + 0.28 * fresh2;
+        cx.save();
+        cx.lineWidth = 5;
+        cx.strokeStyle = `rgba(${k.AC.join(",")},${a})`;
+        cx.shadowColor = `rgba(${k.AC.join(",")},${a})`;
+        cx.shadowBlur = 16;
+        cx.strokeRect(2.5, 2.5, k.W - 5, k.H - 5);
+        cx.restore();
       }
       cx.save();
       cx.globalCompositeOperation = o.blend || "source-over";
@@ -24570,6 +24597,16 @@ zoo`.split("\n");
         if (n !== "move") return;
         const { m, p } = d;
         placedAt[m] = k.T;
+        {
+          const c = game.state.cells, two = LINES.some((l) => l.filter((i4) => c[i4] === p).length === 2 && l.some((i4) => !c[i4]));
+          if (two && !game.state.over) setTimeout(() => {
+            if (!root.isConnected) return;
+            if (p !== game.me) {
+              k.sfx("gasp");
+              k.say("SPRAY", "Careful! They have two in a row. Block it!", "alert");
+            } else k.say("SPRAY", "Two in a row! One more wins.", "good");
+          }, 300);
+        }
         const x = ox + m % 3 * cs + cs / 2, y = oy + Math.floor(m / 3) * cs + cs / 2;
         k.sfx(p === 1 ? "tag1" : "tag2");
         k.spark(x, y, 16, RGB2[p], 0.8, 1.2);
@@ -25049,11 +25086,26 @@ zoo`.split("\n");
         moving = { end: path[path.length - 1], path, v: fx.piece, t0: k.T, dur: (path.length - 1) * segT, segT, crowned: fx.crowned, done: false };
         fx.captured.forEach((cp, j) => ghosts.push({ i: cp.i, v: cp.v, tOut: k.T + (j + 0.55) * segT, done: false }));
         k.sfx(fx.captured.length ? "jump" : "slide");
+        if (fx.captured.length > 1) {
+          const nn = fx.captured.length;
+          setTimeout(() => {
+            if (root.isConnected) {
+              k.sfx(nn >= 4 ? "streak" : "boom");
+              k.banner(nn === 2 ? "DOUBLE JUMP!" : nn === 3 ? "TRIPLE JUMP!" : "MEGA JUMP!", mine ? "#ffd23f" : "#9fd8ff", 34);
+              k.shake(0.14 * nn);
+            }
+          }, nn * segT * 1e3 * 0.8);
+        }
         if (fx.captured.length) {
           k.shake(0.08 * fx.captured.length);
           k.say("WAITRESS", mine ? `Gotcha! You took ${fx.captured.length}.` : `They took ${fx.captured.length} of yours.`, mine ? "good" : "bad");
         }
-        if (fx.crowned) k.say("WAITRESS", mine ? "King me! Nicely done." : "They got a king. Watch out!", mine ? "good" : "alert");
+        if (fx.crowned) {
+          setTimeout(() => {
+            if (root.isConnected) k.banner(mine ? "KING ME!" : "THEY GOT A KING", mine ? "#ffd23f" : "#ff9aa8", 32);
+          }, (path.length - 1) * segT * 1e3);
+          k.say("WAITRESS", mine ? "King me! Nicely done." : "They got a king. Watch out!", mine ? "good" : "alert");
+        }
       },
       pointer: {
         down(x, y, k) {
@@ -25530,6 +25582,22 @@ zoo`.split("\n");
           }, (delay + 0.12) * 1e3);
         });
         if (fx.flips.length >= 5) k.shake(0.1);
+        const corner = [0, 7, 56, 63].includes(cell), nf = fx.flips.length;
+        if (corner) setTimeout(() => {
+          if (root.isConnected) {
+            k.sfx("boom");
+            k.banner(mine ? "CORNER!" : "THEY TOOK A CORNER", mine ? "#c0392b" : "#555", 34);
+            k.shake(0.18);
+            k.ring(px, py, s * 0.3, s * 1.6, "192,57,43", 0.8);
+          }
+        }, 260);
+        else if (nf >= 6) setTimeout(() => {
+          if (root.isConnected) {
+            k.sfx("streak");
+            k.banner(mine ? "BIG FLIP! " + nf : "THEY FLIPPED " + nf, mine ? "#c0392b" : "#555", 30);
+          }
+        }, 350);
+        if (fx.passed) k.sfx("gasp");
         k.say("CURATOR", mine ? `You flipped ${fx.flips.length}.` : `They flipped ${fx.flips.length}.`, mine ? "info" : "dim");
         if (fx.passed) k.say("CURATOR", fx.passed === game.me ? "You have no legal move, so you pass." : "They have no legal move and pass. You go again.", "alert");
       },
@@ -25895,6 +25963,7 @@ zoo`.split("\n");
     }
   };
   function mountDotsBoxes(root, game, opts = {}) {
+    let chain2 = 0, mineLast = 0;
     let s = 0, ox = 0, oy = 0, hover = -1, pressing = false;
     const edgeT = /* @__PURE__ */ new Map(), boxT = /* @__PURE__ */ new Map(), jit = Array.from({ length: NE }, () => [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]);
     const col = (p) => p === game.me ? BLUE3 : ORANGE, dotXY = (c, r) => [ox + c * s, oy + r * s];
@@ -25986,9 +26055,20 @@ zoo`.split("\n");
           }
           k.sfx("box");
           k.shake(0.12);
+          chain2 = mineLast === p ? chain2 + fx.boxes.length : fx.boxes.length;
+          mineLast = p;
+          if (fx.boxes.length > 1) {
+            k.sfx("streak");
+            k.banner(fx.boxes.length === 2 ? "DOUBLE BOX!" : "TRIPLE BOX!", mine ? "#ff2d87" : "#13b5ff", 34);
+          } else if (chain2 >= 3) {
+            k.sfx("streak");
+            k.banner(chain2 + " BOXES IN A ROW!", mine ? "#ff2d87" : "#13b5ff", 28);
+          }
           if (mine) k.say("NOTE", fx.boxes.length > 1 ? `Double box! Draw again.` : "Got one! Go again.", "good");
           else k.say("NOTE", "They closed a box and move again.", "dim");
         } else {
+          chain2 = 0;
+          mineLast = 0;
           k.sfx("move");
           if (grabbable() > 0) {
             if (mine) k.say("NOTE", "Careful, that gave them a free box!", "bad");
@@ -26547,6 +26627,9 @@ zoo`.split("\n");
         const [a, b] = fx.pair;
         if (fx.match) {
           k.sfx("match");
+          setTimeout(() => {
+            if (root.isConnected) k.banner(mine ? streak > 1 ? "COMBO x" + streak + "!" : "MATCH!" : "THEY MATCHED", mine ? "#ff7ab8" : "#6ee7b7", 32);
+          }, 80);
           for (const i4 of [a, b]) {
             const [x, y] = cardXY(i4);
             poof.set(i4, k.T);
@@ -30346,8 +30429,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxwqr9v6" : "dev";
-  var VERSION = true ? "0.18.43" : "";
+  var BUILD = true ? "mxwss4tr" : "dev";
+  var VERSION = true ? "0.18.44" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -34148,7 +34231,7 @@ Then tap + and choose Enter a code.`;
       addEventListener("pageshow", () => catchUp());
       setInterval(() => catchUp(true), 6e4);
     }
-    window.TX = { gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
+    window.TX = { prac: () => gmPractice.ui, gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
       all();
     }, C: () => C2, M: () => M2, open, S: () => S, ui: { tab: () => tab, sel: () => sel }, bk: { setStat: (o) => {
