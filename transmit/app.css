@@ -524,3 +524,10 @@ body.talktab .bigt,body.talktab .tabs,body.talktab #markall2{display:none}
 .gart.gbig{height:150px;border-radius:20px;border:1px solid var(--rim);margin:4px 0 14px;overflow:hidden}
 .gdet h3{margin:0 0 4px;font-size:24px}.gdet p{margin:0 0 16px;color:var(--mu);font-size:14px}
 .gback{font-weight:600;color:var(--ac);cursor:pointer;padding:6px 2px}
+
+/* games: bar, how to play, variant switch */
+.gmbar{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px 2px;position:relative;z-index:6}.gmbar .gmback{margin:0}.gmq{opacity:.9}
+.ghow{position:absolute;left:12px;right:12px;top:58px;z-index:9;background:var(--p1);border:1px solid var(--bd2);border-radius:18px;padding:16px;box-shadow:0 20px 60px #000c}.ghow b{display:block;font-size:17px;margin-bottom:6px}.ghow ol{margin:0 0 12px;padding-left:20px;color:var(--tx);font-size:14px;line-height:1.45}.ghow li{margin:5px 0}
+.ghowbox{border:1px solid var(--rim);border-radius:16px;padding:12px 14px;margin:0 0 14px;background:rgba(255,255,255,.03)}.ghowbox b{display:block;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin-bottom:4px}.ghowbox ol{margin:0;padding-left:20px;font-size:14px;line-height:1.45}.ghowbox li{margin:4px 0}
+.gseg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--rim);margin:0 0 12px}.gseg span{flex:1;text-align:center;padding:10px 0;border-radius:11px;font-weight:600;font-size:14px;color:var(--mu);cursor:pointer}.gseg span.on{background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#000));color:var(--on,#031018)}
+.gmback{position:relative}

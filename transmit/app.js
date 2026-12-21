@@ -8170,7 +8170,7 @@
               Object.defineProperty(exports2, "__esModule", { value: true });
               var GenericGF_1 = __webpack_require__(1);
               var GenericGFPoly_1 = __webpack_require__(2);
-              function runEuclideanAlgorithm(field, a, b, R) {
+              function runEuclideanAlgorithm(field, a, b, R2) {
                 var _a;
                 if (a.degree() < b.degree()) {
                   _a = [b, a], a = _a[0], b = _a[1];
@@ -8179,7 +8179,7 @@
                 var r = b;
                 var tLast = field.zero;
                 var t = field.one;
-                while (r.degree() >= R / 2) {
+                while (r.degree() >= R2 / 2) {
                   var rLastLast = rLast;
                   var tLastLast = tLast;
                   rLast = r;
@@ -9945,8 +9945,8 @@
                   }
                   var lengths = [q2.top.endX - q2.top.startX, q2.bottom.endX - q2.bottom.startX, q2.bottom.y - q2.top.y + 1];
                   var size = sum(lengths) / lengths.length;
-                  var score = scorePattern({ x: Math.round(x), y: Math.round(y2) }, [1, 1, 3, 1, 1], matrix);
-                  return { score, x, y: y2, size };
+                  var score3 = scorePattern({ x: Math.round(x), y: Math.round(y2) }, [1, 1, 3, 1, 1], matrix);
+                  return { score: score3, x, y: y2, size };
                 }).filter(function(q2) {
                   return !!q2;
                 }).sort(function(a, b) {
@@ -9965,8 +9965,8 @@
                   if (otherPoints.length < 2) {
                     return null;
                   }
-                  var score = point.score + otherPoints[0].score + otherPoints[1].score;
-                  return { points: [point].concat(otherPoints.slice(0, 2)), score };
+                  var score3 = point.score + otherPoints[0].score + otherPoints[1].score;
+                  return { points: [point].concat(otherPoints.slice(0, 2)), score: score3 };
                 }).filter(function(q2) {
                   return !!q2;
                 }).sort(function(a, b) {
@@ -10034,8 +10034,8 @@
                   var lengths = [q2.top.endX - q2.top.startX, q2.bottom.endX - q2.bottom.startX, q2.bottom.y - q2.top.y + 1];
                   var size = sum(lengths) / lengths.length;
                   var sizeScore = scorePattern({ x: Math.floor(x), y: Math.floor(y) }, [1, 1, 1], matrix);
-                  var score = sizeScore + distance({ x, y }, expectedAlignmentPattern);
-                  return { x, y, score };
+                  var score3 = sizeScore + distance({ x, y }, expectedAlignmentPattern);
+                  return { x, y, score: score3 };
                 }).filter(function(v) {
                   return !!v;
                 }).sort(function(a, b) {
@@ -10442,14 +10442,14 @@
       super(64, outputLen, 8, false);
     }
     get() {
-      const { A, B, C: C2, D, E, F, G, H } = this;
-      return [A, B, C2, D, E, F, G, H];
+      const { A, B, C: C3, D, E, F, G, H } = this;
+      return [A, B, C3, D, E, F, G, H];
     }
     // prettier-ignore
-    set(A, B, C2, D, E, F, G, H) {
+    set(A, B, C3, D, E, F, G, H) {
       this.A = A | 0;
       this.B = B | 0;
-      this.C = C2 | 0;
+      this.C = C3 | 0;
       this.D = D | 0;
       this.E = E | 0;
       this.F = F | 0;
@@ -10466,30 +10466,30 @@
         const s1 = rotr(W2, 17) ^ rotr(W2, 19) ^ W2 >>> 10;
         SHA256_W[i4] = s1 + SHA256_W[i4 - 7] + s0 + SHA256_W[i4 - 16] | 0;
       }
-      let { A, B, C: C2, D, E, F, G, H } = this;
+      let { A, B, C: C3, D, E, F, G, H } = this;
       for (let i4 = 0; i4 < 64; i4++) {
         const sigma1 = rotr(E, 6) ^ rotr(E, 11) ^ rotr(E, 25);
         const T1 = H + sigma1 + Chi(E, F, G) + SHA256_K[i4] + SHA256_W[i4] | 0;
         const sigma0 = rotr(A, 2) ^ rotr(A, 13) ^ rotr(A, 22);
-        const T2 = sigma0 + Maj(A, B, C2) | 0;
+        const T2 = sigma0 + Maj(A, B, C3) | 0;
         H = G;
         G = F;
         F = E;
         E = D + T1 | 0;
-        D = C2;
-        C2 = B;
+        D = C3;
+        C3 = B;
         B = A;
         A = T1 + T2 | 0;
       }
       A = A + this.A | 0;
       B = B + this.B | 0;
-      C2 = C2 + this.C | 0;
+      C3 = C3 + this.C | 0;
       D = D + this.D | 0;
       E = E + this.E | 0;
       F = F + this.F | 0;
       G = G + this.G | 0;
       H = H + this.H | 0;
-      this.set(A, B, C2, D, E, F, G, H);
+      this.set(A, B, C3, D, E, F, G, H);
     }
     roundClean() {
       clean(SHA256_W);
@@ -10986,7 +10986,7 @@
       let M3 = S2;
       let c = Fp.mul(Fp.ONE, cc);
       let t = Fp.pow(n, Q);
-      let R = Fp.pow(n, Q1div2);
+      let R2 = Fp.pow(n, Q1div2);
       while (!Fp.eql(t, Fp.ONE)) {
         if (Fp.is0(t))
           return Fp.ZERO;
@@ -11003,9 +11003,9 @@
         M3 = i4;
         c = Fp.sqr(b);
         t = Fp.mul(t, c);
-        R = Fp.mul(R, b);
+        R2 = Fp.mul(R2, b);
       }
-      return R;
+      return R2;
     };
   }
   function FpSqrt(P) {
@@ -11271,17 +11271,17 @@
     const invertedZs = FpInvertBatch(c.Fp, points.map((p) => p.Z));
     return points.map((p, i4) => c.fromAffine(p.toAffine(invertedZs[i4])));
   }
-  function validateW(W, bits) {
-    if (!Number.isSafeInteger(W) || W <= 0 || W > bits)
-      throw new Error("invalid window size, expected [1.." + bits + "], got W=" + W);
+  function validateW(W2, bits) {
+    if (!Number.isSafeInteger(W2) || W2 <= 0 || W2 > bits)
+      throw new Error("invalid window size, expected [1.." + bits + "], got W=" + W2);
   }
-  function calcWOpts(W, scalarBits) {
-    validateW(W, scalarBits);
-    const windows = Math.ceil(scalarBits / W) + 1;
-    const windowSize = 2 ** (W - 1);
-    const maxNumber = 2 ** W;
-    const mask = bitMask(W);
-    const shiftBy = BigInt(W);
+  function calcWOpts(W2, scalarBits) {
+    validateW(W2, scalarBits);
+    const windows = Math.ceil(scalarBits / W2) + 1;
+    const windowSize = 2 ** (W2 - 1);
+    const maxNumber = 2 ** W2;
+    const mask = bitMask(W2);
+    const shiftBy = BigInt(W2);
     return { windows, windowSize, mask, maxNumber, shiftBy };
   }
   function calcOffsets(n, window2, wOpts) {
@@ -11344,8 +11344,8 @@
      * @param W window size
      * @returns precomputed point tables flattened to a single array
      */
-    precomputeWindow(point, W) {
-      const { windows, windowSize } = calcWOpts(W, this.bits);
+    precomputeWindow(point, W2) {
+      const { windows, windowSize } = calcWOpts(W2, this.bits);
       const points = [];
       let p = point;
       let base = p;
@@ -11366,12 +11366,12 @@
      * https://github.com/paulmillr/noble-secp256k1/blob/47cb1669b6e506ad66b35fe7d76132ae97465da2/index.ts#L502-L541
      * @returns real and fake (for const-time) points
      */
-    wNAF(W, precomputes, n) {
+    wNAF(W2, precomputes, n) {
       if (!this.Fn.isValid(n))
         throw new Error("invalid scalar");
       let p = this.ZERO;
       let f = this.BASE;
-      const wo = calcWOpts(W, this.bits);
+      const wo = calcWOpts(W2, this.bits);
       for (let window2 = 0; window2 < wo.windows; window2++) {
         const { nextN, offset, isZero, isNeg, isNegF, offsetF } = calcOffsets(n, window2, wo);
         n = nextN;
@@ -11389,8 +11389,8 @@
      * @param acc accumulator point to add result of multiplication
      * @returns point
      */
-    wNAFUnsafe(W, precomputes, n, acc = this.ZERO) {
-      const wo = calcWOpts(W, this.bits);
+    wNAFUnsafe(W2, precomputes, n, acc = this.ZERO) {
+      const wo = calcWOpts(W2, this.bits);
       for (let window2 = 0; window2 < wo.windows; window2++) {
         if (n === _0n3)
           break;
@@ -11406,11 +11406,11 @@
       assert0(n);
       return acc;
     }
-    getPrecomputes(W, point, transform) {
+    getPrecomputes(W2, point, transform) {
       let comp = pointPrecomputes.get(point);
       if (!comp) {
-        comp = this.precomputeWindow(point, W);
-        if (W !== 1) {
+        comp = this.precomputeWindow(point, W2);
+        if (W2 !== 1) {
           if (typeof transform === "function")
             comp = transform(comp);
           pointPrecomputes.set(point, comp);
@@ -11419,21 +11419,21 @@
       return comp;
     }
     cached(point, scalar, transform) {
-      const W = getW(point);
-      return this.wNAF(W, this.getPrecomputes(W, point, transform), scalar);
+      const W2 = getW(point);
+      return this.wNAF(W2, this.getPrecomputes(W2, point, transform), scalar);
     }
     unsafe(point, scalar, transform, prev2) {
-      const W = getW(point);
-      if (W === 1)
+      const W2 = getW(point);
+      if (W2 === 1)
         return this._unsafeLadder(point, scalar, prev2);
-      return this.wNAFUnsafe(W, this.getPrecomputes(W, point, transform), scalar, prev2);
+      return this.wNAFUnsafe(W2, this.getPrecomputes(W2, point, transform), scalar, prev2);
     }
     // We calculate precomputes for elliptic curve point multiplication
     // using windowed method. This specifies window size and
     // stores precomputed values. Usually only base point would be precomputed.
-    createCache(P, W) {
-      validateW(W, this.bits);
-      pointWindowSizes.set(P, W);
+    createCache(P, W2) {
+      validateW(W2, this.bits);
+      pointWindowSizes.set(P, W2);
       pointPrecomputes.delete(P);
     }
     hasCache(elm) {
@@ -11501,21 +11501,21 @@
     outputLen;
     finished = false;
     destroyed = false;
-    constructor(hash2, key) {
-      ahash(hash2);
+    constructor(hash4, key) {
+      ahash(hash4);
       abytes(key, void 0, "key");
-      this.iHash = hash2.create();
+      this.iHash = hash4.create();
       if (typeof this.iHash.update !== "function")
         throw new Error("Expected instance of class which extends utils.Hash");
       this.blockLen = this.iHash.blockLen;
       this.outputLen = this.iHash.outputLen;
       const blockLen = this.blockLen;
       const pad3 = new Uint8Array(blockLen);
-      pad3.set(key.length > blockLen ? hash2.create().update(key).digest() : key);
+      pad3.set(key.length > blockLen ? hash4.create().update(key).digest() : key);
       for (let i4 = 0; i4 < pad3.length; i4++)
         pad3[i4] ^= 54;
       this.iHash.update(pad3);
-      this.oHash = hash2.create();
+      this.oHash = hash4.create();
       for (let i4 = 0; i4 < pad3.length; i4++)
         pad3[i4] ^= 54 ^ 92;
       this.oHash.update(pad3);
@@ -11561,8 +11561,8 @@
       this.iHash.destroy();
     }
   };
-  var hmac = (hash2, key, message) => new _HMAC(hash2, key).update(message).digest();
-  hmac.create = (hash2, key) => new _HMAC(hash2, key);
+  var hmac = (hash4, key, message) => new _HMAC(hash4, key).update(message).digest();
+  hmac.create = (hash4, key) => new _HMAC(hash4, key);
 
   // node_modules/@noble/curves/abstract/weierstrass.js
   var divNearest = (num2, den) => (num2 + (num2 >= 0 ? den : -den) / _2n2) / den;
@@ -12203,8 +12203,8 @@
     const keygen = createKeygen(randomSecretKey, getPublicKey4);
     return Object.freeze({ getPublicKey: getPublicKey4, getSharedSecret, keygen, Point: Point2, utils: utils2, lengths });
   }
-  function ecdsa(Point2, hash2, ecdsaOpts = {}) {
-    ahash(hash2);
+  function ecdsa(Point2, hash4, ecdsaOpts = {}) {
+    ahash(hash4);
     validateObject(ecdsaOpts, {}, {
       hmac: "function",
       lowS: "boolean",
@@ -12214,7 +12214,7 @@
     });
     ecdsaOpts = Object.assign({}, ecdsaOpts);
     const randomBytes3 = ecdsaOpts.randomBytes || randomBytes;
-    const hmac2 = ecdsaOpts.hmac || ((key, msg) => hmac(hash2, key, msg));
+    const hmac2 = ecdsaOpts.hmac || ((key, msg) => hmac(hash4, key, msg));
     const { Fp, Fn: Fn2 } = Point2;
     const { ORDER: CURVE_ORDER, BITS: fnBits } = Fn2;
     const { keygen, getPublicKey: getPublicKey4, getSharedSecret, utils: utils2, lengths } = ecdh(Point2, ecdsaOpts);
@@ -12295,12 +12295,12 @@
         if (!Fp.isValid(radj))
           throw new Error("invalid recovery id: sig.r+curve.n != R.x");
         const x = Fp.toBytes(radj);
-        const R = Point2.fromBytes(concatBytes(pprefix((recovery & 1) === 0), x));
+        const R2 = Point2.fromBytes(concatBytes(pprefix((recovery & 1) === 0), x));
         const ir = Fn2.inv(radj);
         const h = bits2int_modN(abytes(messageHash, void 0, "msgHash"));
         const u1 = Fn2.create(-h * ir);
         const u2 = Fn2.create(s * ir);
-        const Q = Point2.BASE.multiplyUnsafe(u1).add(R.multiplyUnsafe(u2));
+        const Q = Point2.BASE.multiplyUnsafe(u1).add(R2.multiplyUnsafe(u2));
         if (Q.is0())
           throw new Error("invalid recovery: point at infinify");
         Q.assertValidity();
@@ -12344,7 +12344,7 @@
     }
     function validateMsgAndHash(message, prehash) {
       abytes(message, void 0, "message");
-      return prehash ? abytes(hash2(message), void 0, "prehashed message") : message;
+      return prehash ? abytes(hash4(message), void 0, "prehashed message") : message;
     }
     function prepSig(message, secretKey, opts) {
       const { lowS, prehash, extraEntropy } = validateSigOpts(opts, defaultSigOpts);
@@ -12384,7 +12384,7 @@
     }
     function sign(message, secretKey, opts = {}) {
       const { seed, k2sig } = prepSig(message, secretKey, opts);
-      const drbg = createHmacDrbg(hash2.outputLen, Fn2.BYTES, hmac2);
+      const drbg = createHmacDrbg(hash4.outputLen, Fn2.BYTES, hmac2);
       const sig = drbg(seed, k2sig);
       return sig.toBytes(opts.format);
     }
@@ -12407,10 +12407,10 @@
         const is = Fn2.inv(s);
         const u1 = Fn2.create(h * is);
         const u2 = Fn2.create(r * is);
-        const R = Point2.BASE.multiplyUnsafe(u1).add(P.multiplyUnsafe(u2));
-        if (R.is0())
+        const R2 = Point2.BASE.multiplyUnsafe(u1).add(P.multiplyUnsafe(u2));
+        if (R2.is0())
           return false;
-        const v = Fn2.create(R.x);
+        const v = Fn2.create(R2.x);
         return v === r;
       } catch (e) {
         return false;
@@ -12432,7 +12432,7 @@
       verify,
       recoverPublicKey,
       Signature,
-      hash: hash2
+      hash: hash4
     });
   }
 
@@ -12552,9 +12552,9 @@
       if (!Fn2.isValidNot0(s))
         return false;
       const e = challenge(Fn2.toBytes(r), pointToBytes(P), m);
-      const R = BASE.multiplyUnsafe(s).add(P.multiplyUnsafe(Fn2.neg(e)));
-      const { x, y } = R.toAffine();
-      if (R.is0() || !hasEven(y) || x !== r)
+      const R2 = BASE.multiplyUnsafe(s).add(P.multiplyUnsafe(Fn2.neg(e)));
+      const { x, y } = R2.toAffine();
+      if (R2.is0() || !hasEven(y) || x !== r)
         return false;
       return true;
     } catch (error2) {
@@ -12650,12 +12650,12 @@
       if (typeof event[verifiedSymbol] === "boolean")
         return event[verifiedSymbol];
       try {
-        const hash2 = getEventHash(event);
-        if (hash2 !== event.id) {
+        const hash4 = getEventHash(event);
+        if (hash4 !== event.id) {
           event[verifiedSymbol] = false;
           return false;
         }
-        const valid = schnorr.verify(hexToBytes(event.sig), hexToBytes(hash2), hexToBytes(event.pubkey));
+        const valid = schnorr.verify(hexToBytes(event.sig), hexToBytes(hash4), hexToBytes(event.pubkey));
         event[verifiedSymbol] = valid;
         return valid;
       } catch (err) {
@@ -12761,12 +12761,12 @@
       if (typeof event[verifiedSymbol2] === "boolean")
         return event[verifiedSymbol2];
       try {
-        const hash2 = getEventHash2(event);
-        if (hash2 !== event.id) {
+        const hash4 = getEventHash2(event);
+        if (hash4 !== event.id) {
           event[verifiedSymbol2] = false;
           return false;
         }
-        const valid = schnorr.verify(hexToBytes(event.sig), hexToBytes(hash2), hexToBytes(event.pubkey));
+        const valid = schnorr.verify(hexToBytes(event.sig), hexToBytes(hash4), hexToBytes(event.pubkey));
         event[verifiedSymbol2] = valid;
         return valid;
       } catch (err) {
@@ -12824,18 +12824,18 @@
   }
   function getHex64(json, field) {
     let len = field.length + 3;
-    let idx4 = json.indexOf(`"${field}":`) + len;
-    let s = json.slice(idx4).indexOf(`"`) + idx4 + 1;
+    let idx6 = json.indexOf(`"${field}":`) + len;
+    let s = json.slice(idx6).indexOf(`"`) + idx6 + 1;
     return json.slice(s, s + 64);
   }
   function getSubscriptionId(json) {
-    let idx4 = json.slice(0, 22).indexOf(`"EVENT"`);
-    if (idx4 === -1)
+    let idx6 = json.slice(0, 22).indexOf(`"EVENT"`);
+    if (idx6 === -1)
       return null;
-    let pstart = json.slice(idx4 + 7 + 1).indexOf(`"`);
+    let pstart = json.slice(idx6 + 7 + 1).indexOf(`"`);
     if (pstart === -1)
       return null;
-    let start = idx4 + 7 + 1 + pstart;
+    let start = idx6 + 7 + 1 + pstart;
     let pend = json.slice(start + 1, 80).indexOf(`"`);
     if (pend === -1)
       return null;
@@ -13726,13 +13726,13 @@
           return relay.countWithHLL([filter], { id: params?.id }).catch(() => null);
         })
       );
-      let count = 0;
+      let count3 = 0;
       let hll;
       for (const response of responses) {
         if (!response)
           continue;
-        if (response.count > count)
-          count = response.count;
+        if (response.count > count3)
+          count3 = response.count;
         if (!response.hll || response.hll.length !== 512)
           continue;
         const registers = hllDecode(response.hll);
@@ -13740,7 +13740,7 @@
           continue;
         hll = mergeHll(hll || new Uint8Array(0), registers);
       }
-      return hll ? { count, hll: hllEncode(hll) } : { count };
+      return hll ? { count: count3, hll: hllEncode(hll) } : { count: count3 };
     }
     publish(relays, event, params) {
       return relays.map(normalizeURL).map(async (url, i22, arr) => {
@@ -14539,18 +14539,18 @@
   var xchacha20poly1305 = /* @__PURE__ */ wrapCipher({ blockSize: 64, nonceLength: 24, tagLength: 16 }, _poly1305_aead(xchacha20));
 
   // node_modules/@noble/hashes/hkdf.js
-  function extract(hash2, ikm, salt) {
-    ahash(hash2);
+  function extract(hash4, ikm, salt) {
+    ahash(hash4);
     if (salt === void 0)
-      salt = new Uint8Array(hash2.outputLen);
-    return hmac(hash2, salt, ikm);
+      salt = new Uint8Array(hash4.outputLen);
+    return hmac(hash4, salt, ikm);
   }
   var HKDF_COUNTER = /* @__PURE__ */ Uint8Array.of(0);
   var EMPTY_BUFFER = /* @__PURE__ */ Uint8Array.of();
-  function expand(hash2, prk, info, length = 32) {
-    ahash(hash2);
+  function expand(hash4, prk, info, length = 32) {
+    ahash(hash4);
     anumber(length, "length");
-    const olen = hash2.outputLen;
+    const olen = hash4.outputLen;
     if (length > 255 * olen)
       throw new Error("Length must be <= 255*HashLen");
     const blocks = Math.ceil(length / olen);
@@ -14559,7 +14559,7 @@
     else
       abytes(info, void 0, "info");
     const okm = new Uint8Array(blocks * olen);
-    const HMAC = hmac.create(hash2, prk);
+    const HMAC = hmac.create(hash4, prk);
     const HMACTmp = HMAC._cloneInto();
     const T = new Uint8Array(HMAC.outputLen);
     for (let counter = 0; counter < blocks; counter++) {
@@ -14889,7 +14889,7 @@
   } : /* @__PURE__ */ chain(/* @__PURE__ */ radix2(6), /* @__PURE__ */ alphabet("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"), /* @__PURE__ */ padding(6), /* @__PURE__ */ join(""));
   var genBase58 = /* @__NO_SIDE_EFFECTS__ */ (abc) => /* @__PURE__ */ chain(/* @__PURE__ */ radix(58), /* @__PURE__ */ alphabet(abc), /* @__PURE__ */ join(""));
   var base58 = /* @__PURE__ */ genBase58("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz");
-  var createBase58check = (sha2562) => /* @__PURE__ */ chain(checksum(4, (data) => sha2562(sha2562(data))), base58);
+  var createBase58check = (sha2563) => /* @__PURE__ */ chain(checksum(4, (data) => sha2563(sha2563(data))), base58);
   var BECH_ALPHABET = /* @__PURE__ */ chain(/* @__PURE__ */ alphabet("qpzry9x8gf2tvdw0s3jn54khce6mua7l"), /* @__PURE__ */ join(""));
   var POLYMOD_GENERATORS = [996825010, 642813549, 513874426, 1027748829, 705979059];
   function bech32Polymod(pre) {
@@ -15159,12 +15159,12 @@
       if (typeof event[verifiedSymbol3] === "boolean")
         return event[verifiedSymbol3];
       try {
-        const hash2 = getEventHash3(event);
-        if (hash2 !== event.id) {
+        const hash4 = getEventHash3(event);
+        if (hash4 !== event.id) {
           event[verifiedSymbol3] = false;
           return false;
         }
-        const valid = schnorr.verify(hexToBytes(event.sig), hexToBytes(hash2), hexToBytes(event.pubkey));
+        const valid = schnorr.verify(hexToBytes(event.sig), hexToBytes(hash4), hexToBytes(event.pubkey));
         event[verifiedSymbol3] = valid;
         return valid;
       } catch (err) {
@@ -17505,8 +17505,8 @@ zone
 zoo`.split("\n");
 
   // node_modules/@noble/hashes/pbkdf2.js
-  function pbkdf2Init(hash2, _password, _salt, _opts) {
-    ahash(hash2);
+  function pbkdf2Init(hash4, _password, _salt, _opts) {
+    ahash(hash4);
     const opts = checkOpts({ dkLen: 32, asyncTick: 10 }, _opts);
     const { c, dkLen, asyncTick } = opts;
     anumber(c, "c");
@@ -17517,7 +17517,7 @@ zoo`.split("\n");
     const password = kdfInputToBytes(_password, "password");
     const salt = kdfInputToBytes(_salt, "salt");
     const DK = new Uint8Array(dkLen);
-    const PRF = hmac.create(hash2, password);
+    const PRF = hmac.create(hash4, password);
     const PRFSalt = PRF._cloneInto().update(salt);
     return { c, dkLen, asyncTick, DK, PRF, PRFSalt };
   }
@@ -17529,8 +17529,8 @@ zoo`.split("\n");
     clean(u);
     return DK;
   }
-  function pbkdf2(hash2, password, salt, opts) {
-    const { c, dkLen, DK, PRF, PRFSalt } = pbkdf2Init(hash2, password, salt, opts);
+  function pbkdf2(hash4, password, salt, opts) {
+    const { c, dkLen, DK, PRF, PRFSalt } = pbkdf2Init(hash4, password, salt, opts);
     let prfW;
     const arr = new Uint8Array(4);
     const view = createView(arr);
@@ -17634,8 +17634,8 @@ zoo`.split("\n");
   var Pi160 = /* @__PURE__ */ (() => Id160.map((i4) => (9 * i4 + 5) % 16))();
   var idxLR = /* @__PURE__ */ (() => {
     const L3 = [Id160];
-    const R = [Pi160];
-    const res = [L3, R];
+    const R2 = [Pi160];
+    const res = [L3, R2];
     for (let i4 = 0; i4 < 4; i4++)
       for (let j of res)
         j.push(j[i4].map((k) => Rho160[k]));
@@ -17650,8 +17650,8 @@ zoo`.split("\n");
     [14, 11, 12, 14, 8, 6, 5, 5, 15, 12, 15, 14, 9, 9, 8, 6],
     [15, 12, 13, 13, 9, 5, 8, 6, 14, 11, 12, 11, 8, 6, 5, 5]
   ].map((i4) => Uint8Array.from(i4));
-  var shiftsL160 = /* @__PURE__ */ idxL.map((idx4, i4) => idx4.map((j) => shifts160[i4][j]));
-  var shiftsR160 = /* @__PURE__ */ idxR.map((idx4, i4) => idx4.map((j) => shifts160[i4][j]));
+  var shiftsL160 = /* @__PURE__ */ idxL.map((idx6, i4) => idx6.map((j) => shifts160[i4][j]));
+  var shiftsR160 = /* @__PURE__ */ idxR.map((idx6, i4) => idx6.map((j) => shifts160[i4][j]));
   var Kl160 = /* @__PURE__ */ Uint32Array.from([
     0,
     1518500249,
@@ -17867,14 +17867,14 @@ zoo`.split("\n");
         const m1 = m && m[1];
         if (!m || m.length !== 3 || typeof m1 !== "string")
           throw new Error("invalid child index: " + c);
-        let idx4 = +m1;
-        if (!Number.isSafeInteger(idx4) || idx4 >= HARDENED_OFFSET) {
+        let idx6 = +m1;
+        if (!Number.isSafeInteger(idx6) || idx6 >= HARDENED_OFFSET) {
           throw new Error("Invalid index");
         }
         if (m[2] === "'") {
-          idx4 += HARDENED_OFFSET;
+          idx6 += HARDENED_OFFSET;
         }
-        child = child.deriveChild(idx4);
+        child = child.deriveChild(idx6);
       }
       return child;
     }
@@ -17925,20 +17925,20 @@ zoo`.split("\n");
         return this.deriveChild(index + 1);
       }
     }
-    sign(hash2) {
+    sign(hash4) {
       if (!this._privateKey) {
         throw new Error("No privateKey set!");
       }
-      abytes(hash2, 32);
-      return secp256k1.sign(hash2, this._privateKey, { prehash: false });
+      abytes(hash4, 32);
+      return secp256k1.sign(hash4, this._privateKey, { prehash: false });
     }
-    verify(hash2, signature) {
-      abytes(hash2, 32);
+    verify(hash4, signature) {
+      abytes(hash4, 32);
       abytes(signature, 64);
       if (!this._publicKey) {
         throw new Error("No publicKey set!");
       }
-      return secp256k1.verify(signature, hash2, this._publicKey, { prehash: false });
+      return secp256k1.verify(signature, hash4, this._publicKey, { prehash: false });
     }
     wipePrivateData() {
       if (this._privateKey) {
@@ -18728,21 +18728,21 @@ zoo`.split("\n");
       return m;
     }
     // ---------------- pictures and files: cut into pieces, one wrapped event each, put back together on arrival ----------------
-    ingestAtt(r, pk, dir, contact, from) {
-      this.attq = (this.attq || Promise.resolve()).then(() => this.attPiece(r, pk, dir, contact, from)).catch(() => null);
+    ingestAtt(r, pk, dir2, contact, from) {
+      this.attq = (this.attq || Promise.resolve()).then(() => this.attPiece(r, pk, dir2, contact, from)).catch(() => null);
       return this.attq;
     }
-    async attPiece(r, pk, dir, c, from) {
-      const t = r.tags.find((x) => x[0] === "att"), [, fid, name, mime, size, i4, n] = t, idx4 = +i4, total = +n, bytes = +size;
-      if (!/^[0-9a-f]{16}$/.test(fid || "") || !(total >= 1 && total <= Math.ceil(ATT_MAX * 1.4 / ATT_CHUNK) + 1) || !(idx4 >= 0 && idx4 < total) || !(bytes > 0 && bytes <= ATT_MAX)) return null;
+    async attPiece(r, pk, dir2, c, from) {
+      const t = r.tags.find((x) => x[0] === "att"), [, fid, name, mime, size, i4, n] = t, idx6 = +i4, total = +n, bytes = +size;
+      if (!/^[0-9a-f]{16}$/.test(fid || "") || !(total >= 1 && total <= Math.ceil(ATT_MAX * 1.4 / ATT_CHUNK) + 1) || !(idx6 >= 0 && idx6 < total) || !(bytes > 0 && bytes <= ATT_MAX)) return null;
       const part = String(r.content || "");
       if (!part || part.length > ATT_CHUNK + 8 || !B64.test(part)) return null;
       let m = await msgGet(fid);
       if (m && (m.pk !== pk || m.from !== from || !m.parts)) return null;
       if (!m) {
         const img = IMG_TYPES.includes(mime), voice = AUDIO_RE.test(mime || "");
-        m = { id: fid, pk, from, dir, t: Math.min(r.created_at, now2()), kind: voice ? "voice" : img ? "img" : "file", ms: voice ? Math.min(+(r.tags.find((x) => x[0] === "ms") || [])[1] || 0, VOICE_MAX_MS) : 0, name: String(name || "file").replace(/[\u0000-\u001f\\/:*?"<>|]/g, "_").slice(0, 80), mime: img || voice ? mime : "application/octet-stream", size: bytes, text: "", parts: {}, n: total };
-        if (dir === "out") {
+        m = { id: fid, pk, from, dir: dir2, t: Math.min(r.created_at, now2()), kind: voice ? "voice" : img ? "img" : "file", ms: voice ? Math.min(+(r.tags.find((x) => x[0] === "ms") || [])[1] || 0, VOICE_MAX_MS) : 0, name: String(name || "file").replace(/[\u0000-\u001f\\/:*?"<>|]/g, "_").slice(0, 80), mime: img || voice ? mime : "application/octet-stream", size: bytes, text: "", parts: {}, n: total };
+        if (dir2 === "out") {
           m.sent = 1;
           m.total = 1;
           m.state = "sent";
@@ -18753,7 +18753,7 @@ zoo`.split("\n");
       const cap = r.tags.find((x) => x[0] === "cap"), re = r.tags.find((x) => x[0] === "e" && x[3] === "reply");
       if (cap && !m.text) m.text = String(cap[1] || "").slice(0, 1e3);
       if (re && !m.replyTo) m.replyTo = re[1];
-      m.parts[idx4] = part;
+      m.parts[idx6] = part;
       if (Object.keys(m.parts).length < total) {
         await msgPut(m);
         return null;
@@ -18765,9 +18765,9 @@ zoo`.split("\n");
       delete m.n;
       await msgPut(m);
       c.ts = Math.max(c.ts || 0, m.t);
-      if (dir === "out") c.read = Math.max(c.read || 0, m.t);
+      if (dir2 === "out") c.read = Math.max(c.read || 0, m.t);
       await contactPut(c);
-      this.dispatchEvent(new CustomEvent(dir === "out" ? "selfmsg" : "msg", { detail: { msg: m, contact: c } }));
+      this.dispatchEvent(new CustomEvent(dir2 === "out" ? "selfmsg" : "msg", { detail: { msg: m, contact: c } }));
       return m;
     }
     async sendAtt(toPk, { name, mime, data, size, caption = "", reply, voice = false, ms = 0 } = {}) {
@@ -19674,7 +19674,7 @@ zoo`.split("\n");
         }
       }
     }
-    const live = (x) => isHit(x) && !resolved.has(x), score = new Array(N).fill(0);
+    const live = (x) => isHit(x) && !resolved.has(x), score3 = new Array(N).fill(0);
     for (const [name, len] of FLEET) {
       if (game.sunkTheirs.includes(name)) continue;
       for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) for (const [dr, dc] of [[0, 1], [1, 0]]) {
@@ -19683,17 +19683,17 @@ zoo`.split("\n");
         if (cells.some((x) => shots.has(x) && !live(x))) continue;
         const w = 1 + cells.filter(live).length * 60;
         cells.forEach((x) => {
-          if (!shots.has(x)) score[x] += w;
+          if (!shots.has(x)) score3[x] += w;
         });
       }
     }
     let best = -1, pool = [];
     for (let x = 0; x < N; x++) {
       if (shots.has(x)) continue;
-      if (score[x] > best) {
-        best = score[x];
+      if (score3[x] > best) {
+        best = score3[x];
         pool = [x];
-      } else if (score[x] === best) pool.push(x);
+      } else if (score3[x] === best) pool.push(x);
     }
     return pool[Math.floor(rng() * pool.length)];
   }
@@ -19722,6 +19722,7 @@ zoo`.split("\n");
     const m = String(v).trim().match(/^#([0-9a-f]{6})$/i);
     return m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4), 16)] : [79, 209, 255];
   };
+  var BASE_THEME = { fx: "custom", accent: "#4fd1ff", head: (t) => t, clock: () => "", ticker: false, comms: "CHAT", live: "", weather: false, sig: false, cinema: false };
   var THEMES = {
     ops: { fx: "ops", accent: null, head: (t, c) => `CMD // ${t} // ${c}`, clock: (s) => `T+${s}`, ticker: null, comms: "COMMS // ENCRYPTED", live: "LIVE", weather: true, sig: true, cinema: true },
     arcade: { fx: "arcade", accent: "#ff4fd8", accent2: "#37e8ff", head: (t) => `\u2605 ${t} \u2605`, clock: (s) => s, ticker: ["INSERT COIN", "PLAYER 1 READY", "GOOD LUCK", "HIGH SCORE", "NO LAG", "FIGHT"], comms: "ANNOUNCER", live: "ON AIR", weather: false, sig: false, cinema: false },
@@ -19799,13 +19800,14 @@ zoo`.split("\n");
 .cc.th-felt .cc-comms h4{letter-spacing:.3em;font-style:italic}
 @media(prefers-reduced-motion:reduce){.cc *{animation:none!important}}`;
   function createCommandCenter(root, { title = "GAME", callsign = "CAPTAIN", theme = "ops" } = {}) {
-    const th = { ...THEMES.ops, ...typeof theme === "string" ? THEMES[theme] || {} : theme };
-    root.innerHTML = `<style>${CSS2}</style><div class="cc th-${th.fx}"><canvas class="cc-bg"></canvas><canvas class="cc-fx"></canvas>
+    const th = typeof theme === "string" ? { ...THEMES.ops, ...THEMES[theme] || {} } : { ...BASE_THEME, ...theme };
+    root.innerHTML = `<style>${CSS2}${th.css || ""}</style><div class="cc th-${th.fx}"><canvas class="cc-bg"></canvas><canvas class="cc-fx"></canvas>
     <div class="cc-top"><span class="cc-title"><i class="cc-dot"></i>${esc(th.head(title, callsign))}</span><span class="cc-clock">${esc(th.clock("00:00"))}</span><button type="button" class="cc-wx"></button><span class="cc-sig"><i></i><i></i><i></i><i></i></span></div>
     <div class="cc-tick"><div></div></div>
     <div class="cc-main"><div class="cc-wrap"><span class="cc-c tl"></span><span class="cc-c tr"></span><span class="cc-c bl"></span><span class="cc-c br"></span><div class="cc-stage"></div><div class="cc-scan"></div><div class="cc-lb t"></div><div class="cc-lb b"></div></div>
     <div class="cc-side"><div class="cc-stats"></div><div class="cc-meters"></div><div class="cc-comms"><h4><span>${esc(th.comms)}</span><span>${esc(th.live)}</span></h4><div class="cc-log"></div></div></div></div></div>`;
     const $2 = (s) => root.querySelector(s), el = $2(".cc"), wrap = $2(".cc-wrap"), bg = $2(".cc-bg"), fxc = $2(".cc-fx"), logEl = $2(".cc-log"), statsEl = $2(".cc-stats"), metersEl = $2(".cc-meters"), wxBtn = $2(".cc-wx"), clockEl = $2(".cc-clock"), sig = [...root.querySelectorAll(".cc-sig i")];
+    if (th.vars) for (const k in th.vars) el.style.setProperty(k, th.vars[k]);
     const t0 = Date.now(), clock = () => {
       const s = Math.floor((Date.now() - t0) / 1e3);
       return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -19925,13 +19927,13 @@ zoo`.split("\n");
     if (th.weather) wxBtn.onclick = () => api.weather(WX[(WX.indexOf(api.wx) + 1) % WX.length]);
     const dust = Array.from({ length: 50 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(4e-3, 0.02), s: rnd(0.6, 1.8), a: rnd(0.1, 0.5) }));
     const drops = Array.from({ length: 150 }, () => ({ x: Math.random(), y: Math.random(), l: rnd(10, 26), v: rnd(0.9, 1.5) })), bolts = [];
-    let W = 0, H = 0, AC = [79, 209, 255], last = 0, raf = 0, nextBolt = 4, lightA = 0, accAt = th.accent ? -1 : -9, T = 0;
+    let W2 = 0, H = 0, AC = [79, 209, 255], last = 0, raf = 0, nextBolt = 4, lightA = 0, accAt = th.accent ? -1 : -9, T = 0;
     const fit = () => {
       const r = el.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = Math.max(1, Math.round(r.width));
+      W2 = Math.max(1, Math.round(r.width));
       H = Math.max(1, Math.round(r.height));
       for (const c of [bg, fxc]) {
-        c.width = Math.round(W * dpr);
+        c.width = Math.round(W2 * dpr);
         c.height = Math.round(H * dpr);
         c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
       }
@@ -19953,28 +19955,28 @@ zoo`.split("\n");
       g.addColorStop(0.55, "#2a0a55");
       g.addColorStop(1, "#14052e");
       c.fillStyle = g;
-      c.fillRect(0, 0, W, H);
+      c.fillRect(0, 0, W2, H);
       for (const s of stars) {
         c.fillStyle = `rgba(255,255,255,${0.35 + 0.35 * Math.sin(T * 2 + s.p)})`;
-        c.fillRect(s.x * W, s.y * H, s.s, s.s);
+        c.fillRect(s.x * W2, s.y * H, s.s, s.s);
       }
-      const hy = H * 0.62, sun = c.createRadialGradient(W / 2, hy, 4, W / 2, hy, W * 0.42);
+      const hy = H * 0.62, sun = c.createRadialGradient(W2 / 2, hy, 4, W2 / 2, hy, W2 * 0.42);
       sun.addColorStop(0, "rgba(255,79,216,.55)");
       sun.addColorStop(1, "rgba(255,79,216,0)");
       c.fillStyle = sun;
-      c.fillRect(0, hy - W * 0.42, W, W * 0.42);
+      c.fillRect(0, hy - W2 * 0.42, W2, W2 * 0.42);
       c.strokeStyle = A2(0.35);
       c.lineWidth = 1;
       c.beginPath();
       for (let i4 = -12; i4 <= 12; i4++) {
-        c.moveTo(W / 2 + i4 * W * 0.02, hy);
-        c.lineTo(W / 2 + i4 * W * 0.2, H);
+        c.moveTo(W2 / 2 + i4 * W2 * 0.02, hy);
+        c.lineTo(W2 / 2 + i4 * W2 * 0.2, H);
       }
       const ph = T * 0.35 % 1;
       for (let k = 0; k < 9; k++) {
         const u = ((k + ph) / 9) ** 2.2, y = hy + (H - hy) * u;
         c.moveTo(0, y);
-        c.lineTo(W, y);
+        c.lineTo(W2, y);
       }
       c.stroke();
       for (const f of confetti) {
@@ -19985,7 +19987,7 @@ zoo`.split("\n");
           f.x = Math.random();
         }
         c.save();
-        c.translate(f.x * W, f.y * H);
+        c.translate(f.x * W2, f.y * H);
         c.rotate(f.r);
         c.fillStyle = f.k === 0 ? "rgba(255,79,216,.22)" : f.k === 1 ? "rgba(55,232,255,.22)" : "rgba(255,225,74,.2)";
         c.fillRect(-f.w / 2, -f.w / 4, f.w, f.w / 2);
@@ -19993,18 +19995,18 @@ zoo`.split("\n");
       }
     };
     const drawFelt = (c, dt) => {
-      if (!felt || felt.W !== W || felt.H !== H) {
+      if (!felt || felt.W !== W2 || felt.H !== H) {
         const o = document.createElement("canvas");
-        o.width = W;
+        o.width = W2;
         o.height = H;
         const q2 = o.getContext("2d");
-        const g = q2.createRadialGradient(W / 2, H * 0.38, 20, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+        const g = q2.createRadialGradient(W2 / 2, H * 0.38, 20, W2 / 2, H * 0.45, Math.max(W2, H) * 0.75);
         g.addColorStop(0, "#1b6a48");
         g.addColorStop(0.6, "#0e4a31");
         g.addColorStop(1, "#04180f");
         q2.fillStyle = g;
-        q2.fillRect(0, 0, W, H);
-        const img = q2.getImageData(0, 0, W, H), d = img.data;
+        q2.fillRect(0, 0, W2, H);
+        const img = q2.getImageData(0, 0, W2, H), d = img.data;
         for (let i4 = 0; i4 < d.length; i4 += 4) {
           const n = (Math.random() - 0.5) * 16;
           d[i4] += n;
@@ -20012,14 +20014,14 @@ zoo`.split("\n");
           d[i4 + 2] += n;
         }
         q2.putImageData(img, 0, 0);
-        felt = { img: o, W, H };
+        felt = { img: o, W: W2, H };
       }
       c.drawImage(felt.img, 0, 0);
-      const lamp = c.createRadialGradient(W / 2, -H * 0.05, 10, W / 2, H * 0.25, Math.max(W, H) * 0.7), fl = 0.2 + 0.015 * Math.sin(T * 1.7) + 0.01 * Math.sin(T * 7.3);
+      const lamp = c.createRadialGradient(W2 / 2, -H * 0.05, 10, W2 / 2, H * 0.25, Math.max(W2, H) * 0.7), fl = 0.2 + 0.015 * Math.sin(T * 1.7) + 0.01 * Math.sin(T * 7.3);
       lamp.addColorStop(0, `rgba(255,214,140,${fl + 0.12})`);
       lamp.addColorStop(1, "rgba(255,214,140,0)");
       c.fillStyle = lamp;
-      c.fillRect(0, 0, W, H);
+      c.fillRect(0, 0, W2, H);
       for (const s of smoke) {
         s.y -= s.v * dt;
         s.x += s.d;
@@ -20027,58 +20029,63 @@ zoo`.split("\n");
           s.y = 1.3;
           s.x = Math.random();
         }
-        const r = s.r * W, g = c.createRadialGradient(s.x * W, s.y * H, 0, s.x * W, s.y * H, r);
+        const r = s.r * W2, g = c.createRadialGradient(s.x * W2, s.y * H, 0, s.x * W2, s.y * H, r);
         g.addColorStop(0, "rgba(255,240,215,.07)");
         g.addColorStop(1, "rgba(255,240,215,0)");
         c.fillStyle = g;
-        c.fillRect(s.x * W - r, s.y * H - r, r * 2, r * 2);
+        c.fillRect(s.x * W2 - r, s.y * H - r, r * 2, r * 2);
       }
-      const v = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.8);
+      const v = c.createRadialGradient(W2 / 2, H / 2, Math.min(W2, H) * 0.35, W2 / 2, H / 2, Math.max(W2, H) * 0.8);
       v.addColorStop(0, "rgba(0,0,0,0)");
       v.addColorStop(1, "rgba(0,0,0,.55)");
       c.fillStyle = v;
-      c.fillRect(0, 0, W, H);
+      c.fillRect(0, 0, W2, H);
     };
     const drawBg = (dt) => {
       const c = bg.getContext("2d");
+      if (th.bg) {
+        c.clearRect(0, 0, W2, H);
+        th.bg(c, { W: W2, H, T, dt, AC, rnd });
+        return;
+      }
       if (th.fx === "arcade") {
-        c.clearRect(0, 0, W, H);
+        c.clearRect(0, 0, W2, H);
         drawArcade(c, dt);
         return;
       }
       if (th.fx === "felt") {
-        c.clearRect(0, 0, W, H);
+        c.clearRect(0, 0, W2, H);
         drawFelt(c, dt);
         return;
       }
-      c.clearRect(0, 0, W, H);
+      c.clearRect(0, 0, W2, H);
       const g = c.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "#061b30");
       g.addColorStop(1, "#010710");
       c.fillStyle = g;
-      c.fillRect(0, 0, W, H);
+      c.fillRect(0, 0, W2, H);
       c.strokeStyle = A(0.05);
       c.lineWidth = 1;
       const off = T * 12 % 40;
       c.beginPath();
       for (let y = -40 + off; y < H; y += 40) {
         c.moveTo(0, y);
-        c.lineTo(W, y);
+        c.lineTo(W2, y);
       }
-      for (let x = 0; x < W; x += 40) {
+      for (let x = 0; x < W2; x += 40) {
         c.moveTo(x, 0);
         c.lineTo(x, H);
       }
       c.stroke();
       c.strokeStyle = A(0.1);
       c.beginPath();
-      c.arc(W * 0.85, H * 0.12, 90, 0, 6.283);
-      c.arc(W * 0.85, H * 0.12, 55, 0, 6.283);
+      c.arc(W2 * 0.85, H * 0.12, 90, 0, 6.283);
+      c.arc(W2 * 0.85, H * 0.12, 55, 0, 6.283);
       c.stroke();
       const a = T * 0.8;
       c.beginPath();
-      c.moveTo(W * 0.85, H * 0.12);
-      c.lineTo(W * 0.85 + Math.cos(a) * 90, H * 0.12 + Math.sin(a) * 90);
+      c.moveTo(W2 * 0.85, H * 0.12);
+      c.lineTo(W2 * 0.85 + Math.cos(a) * 90, H * 0.12 + Math.sin(a) * 90);
       c.stroke();
       for (const d of dust) {
         d.y -= d.v * dt;
@@ -20087,16 +20094,16 @@ zoo`.split("\n");
           d.x = Math.random();
         }
         c.fillStyle = A(d.a * 0.6);
-        c.fillRect(d.x * W, d.y * H, d.s, d.s);
+        c.fillRect(d.x * W2, d.y * H, d.s, d.s);
       }
     };
     const drawFx = (dt) => {
       const c = fxc.getContext("2d");
-      c.clearRect(0, 0, W, H);
+      c.clearRect(0, 0, W2, H);
       if (api.wx === "night") {
         c.fillStyle = "rgba(0,8,26,.3)";
-        c.fillRect(0, 0, W, H);
-        for (const [x0, ph] of [[W * 0.1, 0], [W * 0.9, 2]]) {
+        c.fillRect(0, 0, W2, H);
+        for (const [x0, ph] of [[W2 * 0.1, 0], [W2 * 0.9, 2]]) {
           const ang = -Math.PI / 2 + Math.sin(T * 0.5 + ph) * 0.65, L3 = H * 1.1, sp = 0.13;
           const g = c.createLinearGradient(x0, H, x0 + Math.cos(ang) * L3, H + Math.sin(ang) * L3);
           g.addColorStop(0, "rgba(210,235,255,.2)");
@@ -20112,7 +20119,7 @@ zoo`.split("\n");
       }
       if (api.wx === "storm") {
         c.fillStyle = "rgba(6,14,28,.28)";
-        c.fillRect(0, 0, W, H);
+        c.fillRect(0, 0, W2, H);
         c.strokeStyle = "rgba(200,225,255,.32)";
         c.lineWidth = 1;
         c.beginPath();
@@ -20123,7 +20130,7 @@ zoo`.split("\n");
             d.y = -0.05;
             d.x = Math.random() * 1.2;
           }
-          const x = d.x * W, y = d.y * H;
+          const x = d.x * W2, y = d.y * H;
           c.moveTo(x, y);
           c.lineTo(x - d.l * 0.25, y + d.l);
         }
@@ -20136,7 +20143,7 @@ zoo`.split("\n");
             api.onLightning && api.onLightning();
           } catch (e) {
           }
-          let x = rnd(W * 0.2, W * 0.8), y = 0;
+          let x = rnd(W2 * 0.2, W2 * 0.8), y = 0;
           const pts = [[x, y]];
           while (y < H * 0.6) {
             x += rnd(-30, 30);
@@ -20147,7 +20154,7 @@ zoo`.split("\n");
         }
         if (lightA > 0) {
           c.fillStyle = `rgba(215,232,255,${lightA * 0.34})`;
-          c.fillRect(0, 0, W, H);
+          c.fillRect(0, 0, W2, H);
           lightA = Math.max(0, lightA - dt * (Math.random() < 0.1 ? 0.3 : 2.4));
         }
         for (let i4 = bolts.length - 1; i4 >= 0; i4--) {
@@ -20175,7 +20182,7 @@ zoo`.split("\n");
           continue;
         }
         c.fillStyle = `rgba(${f.c},${(1 - u) * 0.35})`;
-        c.fillRect(0, 0, W, H);
+        c.fillRect(0, 0, W2, H);
       }
     };
     const frame = (ts) => {
@@ -20406,25 +20413,25 @@ zoo`.split("\n");
       return { c, r: rr, i: c >= 0 && rr >= 0 && c < SIZE && rr < SIZE ? idx2(rr, c) : -1 };
     };
     const placing = () => game.phase === "placing";
-    const size = (B, W) => {
+    const size = (B, W2) => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      B.W = W;
-      B.ox = Math.round(W * 0.075);
+      B.W = W2;
+      B.ox = Math.round(W2 * 0.075);
       B.oy = B.ox;
-      B.cell = (W - B.ox) / SIZE;
-      B.cv.style.width = W + "px";
-      B.cv.style.height = W + "px";
-      B.cv.width = Math.round(W * dpr);
-      B.cv.height = Math.round(W * dpr);
+      B.cell = (W2 - B.ox) / SIZE;
+      B.cv.style.width = W2 + "px";
+      B.cv.style.height = W2 + "px";
+      B.cv.width = Math.round(W2 * dpr);
+      B.cv.height = Math.round(W2 * dpr);
       B.cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     let lastW = 0;
     const layout = () => {
-      const W = Math.max(220, Math.min(420, (host.clientWidth || 380) - 12));
+      const W2 = Math.max(220, Math.min(420, (host.clientWidth || 380) - 12));
       lastW = host.clientWidth;
       lastH = window.innerHeight;
       el.seabox.style.display = placing() ? "none" : "";
-      const avail = Math.max(300, (window.innerHeight || 900) - 410), seaW = placing() ? W : Math.max(190, Math.min(W, Math.round(avail * 0.62))), fleetW = placing() ? Math.min(W, Math.max(220, Math.round(avail * 0.8))) : Math.max(130, Math.min(Math.round(W * 0.66), Math.round(avail * 0.38)));
+      const avail = Math.max(300, (window.innerHeight || 900) - 410), seaW = placing() ? W2 : Math.max(190, Math.min(W2, Math.round(avail * 0.62))), fleetW = placing() ? Math.min(W2, Math.max(220, Math.round(avail * 0.8))) : Math.max(130, Math.min(Math.round(W2 * 0.66), Math.round(avail * 0.38)));
       size(sea, seaW);
       size(fleet, fleetW);
       if (typeof drawAll === "function") drawAll();
@@ -20456,7 +20463,7 @@ zoo`.split("\n");
       if (raw !== ui.rawTurn) {
         ui.rawTurn = raw;
         cc.turn(raw);
-        if (raw && ui.started && game.myN + game.theirN > 0) say("FLEET CMD", pick3(["Your turn, captain. Choose your target.", "The enemy is silent. Your move.", "Guns are ready. Waiting on your order."]), "info");
+        if (raw && ui.started && game.myN + game.theirN > 0) say("FLEET CMD", pick5(["Your turn, captain. Choose your target.", "The enemy is silent. Your move.", "Guns are ready. Waiting on your order."]), "info");
       }
       const FC = FLEET.reduce((a, f) => a + f[1], 0), hits = [...game.myShots.values()].filter((v) => v.hit).length, hurt = [...game.shotsAtMe.values()].filter(Boolean).length;
       cc.stat("SHOTS", game.myN);
@@ -20512,12 +20519,12 @@ zoo`.split("\n");
       for (const x of m.keys()) k = x;
       return k;
     };
-    const coord = (i4) => L[i4 % SIZE] + (Math.floor(i4 / SIZE) + 1), say = (src, txt, kind) => cc.log(txt, kind, src), pick3 = (a) => a[Math.floor(Math.random() * a.length)];
+    const coord = (i4) => L[i4 % SIZE] + (Math.floor(i4 / SIZE) + 1), say = (src, txt, kind) => cc.log(txt, kind, src), pick5 = (a) => a[Math.floor(Math.random() * a.length)];
     const P = {
-      hit: (c) => pick3([`Direct hit at ${c}! Target is burning.`, `Contact confirmed at ${c}. We got her!`, `Impact at ${c}. Enemy vessel damaged.`]),
-      miss: (c) => pick3([`Splash at ${c}. Nothing but water.`, `Negative contact at ${c}.`, `Shot wide at ${c}. Recalibrating.`]),
-      hitMine: (c) => pick3([`We're hit at ${c}! Fires on deck!`, `Impact at ${c}! Damage control, move!`, `Hull breach at ${c}! Brace for more!`]),
-      missMine: (c) => pick3([`Enemy round missed us at ${c}.`, `Splash at ${c}. That was close.`, `Enemy shell fell short at ${c}.`])
+      hit: (c) => pick5([`Direct hit at ${c}! Target is burning.`, `Contact confirmed at ${c}. We got her!`, `Impact at ${c}. Enemy vessel damaged.`]),
+      miss: (c) => pick5([`Splash at ${c}. Nothing but water.`, `Negative contact at ${c}.`, `Shot wide at ${c}. Recalibrating.`]),
+      hitMine: (c) => pick5([`We're hit at ${c}! Fires on deck!`, `Impact at ${c}! Damage control, move!`, `Hull breach at ${c}! Brace for more!`]),
+      missMine: (c) => pick5([`Enemy round missed us at ${c}.`, `Splash at ${c}. That was close.`, `Enemy shell fell short at ${c}.`])
     };
     const guessRun = (i4, len) => {
       const hit = (x) => {
@@ -20554,7 +20561,7 @@ zoo`.split("\n");
         cc.cinematic(1500);
         cc.flash("255,255,255", 300);
         text("sea", "BATTLE STATIONS", sea.W / 2, sea.W * 0.5, "#ffffff", 26);
-        say("FLEET CMD", pick3(["Battle stations! All hands to quarters.", "General quarters. This is not a drill."]), "alert");
+        say("FLEET CMD", pick5(["Battle stations! All hands to quarters.", "General quarters. This is not a drill."]), "alert");
         return;
       }
       if (n === "fire") {
@@ -20650,16 +20657,16 @@ zoo`.split("\n");
       sync();
     };
     const water = (B, sea_) => {
-      const { cx, W } = B, g = cx.createLinearGradient(0, 0, 0, W);
+      const { cx, W: W2 } = B, g = cx.createLinearGradient(0, 0, 0, W2);
       g.addColorStop(0, "#07305a");
       g.addColorStop(0.5, "#041d38");
       g.addColorStop(1, "#010a15");
       cx.fillStyle = g;
-      cx.fillRect(0, 0, W, W);
+      cx.fillRect(0, 0, W2, W2);
       cx.save();
       cx.globalCompositeOperation = "lighter";
       for (let k = 0; k < 8; k++) {
-        const x = (Math.sin(T * 0.17 + k * 2.1) * 0.5 + 0.5) * W, y = (Math.cos(T * 0.13 + k * 1.3) * 0.5 + 0.5) * W, r = B.cell * (2.2 + k % 3), c = cx.createRadialGradient(x, y, 0, x, y, r);
+        const x = (Math.sin(T * 0.17 + k * 2.1) * 0.5 + 0.5) * W2, y = (Math.cos(T * 0.13 + k * 1.3) * 0.5 + 0.5) * W2, r = B.cell * (2.2 + k % 3), c = cx.createRadialGradient(x, y, 0, x, y, r);
         c.addColorStop(0, A(0.085));
         c.addColorStop(1, A(0));
         cx.fillStyle = c;
@@ -20671,8 +20678,8 @@ zoo`.split("\n");
         cx.lineWidth = lw;
         for (let k = 0; k < n; k++) {
           cx.beginPath();
-          for (let x = 0; x <= W; x += 6) {
-            const y = B.oy + (k + 0.5) * (W - B.oy) / n + Math.sin(x * fr + T * sp + k * 1.3) * amp * (cc.wx === "storm" ? 2.2 : 1);
+          for (let x = 0; x <= W2; x += 6) {
+            const y = B.oy + (k + 0.5) * (W2 - B.oy) / n + Math.sin(x * fr + T * sp + k * 1.3) * amp * (cc.wx === "storm" ? 2.2 : 1);
             x ? cx.lineTo(x, y) : cx.moveTo(x, y);
           }
           cx.stroke();
@@ -20682,7 +20689,7 @@ zoo`.split("\n");
       for (let k = 0; k < 34; k++) {
         const v2 = Math.sin(T * 2.3 + k * 12.9898) * 0.5 + 0.5;
         if (v2 > 0.9) {
-          const x = k * 73.7 % W, y = B.oy + k * 41.3 % (W - B.oy), q2 = (v2 - 0.9) * 10;
+          const x = k * 73.7 % W2, y = B.oy + k * 41.3 % (W2 - B.oy), q2 = (v2 - 0.9) * 10;
           cx.globalAlpha = q2 * 0.75;
           cx.fillRect(x - 3 * q2, y, 6 * q2, 1);
           cx.fillRect(x, y - 3 * q2, 1, 6 * q2);
@@ -20695,16 +20702,16 @@ zoo`.split("\n");
       for (let i4 = 0; i4 <= SIZE; i4++) {
         const p = B.ox + i4 * B.cell, q2 = B.oy + i4 * B.cell;
         cx.moveTo(p, B.oy);
-        cx.lineTo(p, W);
+        cx.lineTo(p, W2);
         cx.moveTo(B.ox, q2);
-        cx.lineTo(W, q2);
+        cx.lineTo(W2, q2);
       }
       cx.stroke();
       cx.strokeStyle = A(0.9);
       cx.lineWidth = 2;
       cx.shadowColor = A(1);
       cx.shadowBlur = 12;
-      cx.strokeRect(B.ox, B.oy, W - B.ox, W - B.oy);
+      cx.strokeRect(B.ox, B.oy, W2 - B.ox, W2 - B.oy);
       cx.shadowBlur = 0;
       cx.fillStyle = A(0.8);
       cx.font = `${Math.max(9, B.cell * 0.36)}px sans-serif`;
@@ -20717,20 +20724,20 @@ zoo`.split("\n");
       if (sea_ && game.phase !== "over") {
         cx.save();
         cx.beginPath();
-        cx.rect(B.ox, B.oy, W - B.ox, W - B.oy);
+        cx.rect(B.ox, B.oy, W2 - B.ox, W2 - B.oy);
         cx.clip();
-        const mx = B.ox + (W - B.ox) / 2, my = B.oy + (W - B.oy) / 2, R = W * 0.8, a0 = T * 1.1;
+        const mx = B.ox + (W2 - B.ox) / 2, my = B.oy + (W2 - B.oy) / 2, R2 = W2 * 0.8, a0 = T * 1.1;
         cx.strokeStyle = A(0.1);
         for (let r = 1; r <= 4; r++) {
           cx.beginPath();
-          cx.arc(mx, my, R / 4 * r * 0.62, 0, 6.283);
+          cx.arc(mx, my, R2 / 4 * r * 0.62, 0, 6.283);
           cx.stroke();
         }
         for (let k = 0; k < 34; k++) {
           cx.fillStyle = A((1 - k / 34) * 0.2);
           cx.beginPath();
           cx.moveTo(mx, my);
-          cx.arc(mx, my, R, a0 - (k + 1) * 0.04, a0 - k * 0.04);
+          cx.arc(mx, my, R2, a0 - (k + 1) * 0.04, a0 - k * 0.04);
           cx.closePath();
           cx.fill();
         }
@@ -20738,15 +20745,15 @@ zoo`.split("\n");
         cx.lineWidth = 1.5;
         cx.beginPath();
         cx.moveTo(mx, my);
-        cx.lineTo(mx + Math.cos(a0) * R, my + Math.sin(a0) * R);
+        cx.lineTo(mx + Math.cos(a0) * R2, my + Math.sin(a0) * R2);
         cx.stroke();
         cx.restore();
       }
-      const v = cx.createRadialGradient(W / 2, W / 2, W * 0.35, W / 2, W / 2, W * 0.78);
+      const v = cx.createRadialGradient(W2 / 2, W2 / 2, W2 * 0.35, W2 / 2, W2 / 2, W2 * 0.78);
       v.addColorStop(0, "rgba(0,0,0,0)");
       v.addColorStop(1, "rgba(0,0,0,.45)");
       cx.fillStyle = v;
-      cx.fillRect(0, 0, W, W);
+      cx.fillRect(0, 0, W2, W2);
     };
     const ship = (B, s, o = {}) => {
       const { cx, cell } = B, len = s.cells.length, first = Math.min(...s.cells), r0 = Math.floor(first / SIZE), c0 = first % SIZE;
@@ -21411,7 +21418,7 @@ zoo`.split("\n");
     cc.onLog = () => sfx("radio");
     cc.onLightning = () => sfx("thunder");
     cc.ambient([["SONAR", "Sweeping sector 7. All quiet."], ["ENGINE", "Reactor holding at 94 percent."], ["OPS", "Satellite link secure. Encryption nominal."], ["LOOKOUT", "Visibility good. No contacts on the horizon."], ["NAV", "Holding course. Sea state three."]]);
-    if (opts.weather !== false) cc.weather(opts.weather || pick3(["clear", "night", "storm"]));
+    if (opts.weather !== false) cc.weather(opts.weather || pick5(["clear", "night", "storm"]));
     say("FLEET CMD", "Deploy your fleet, captain. Drag ships into position.", "info");
     const onWin = () => {
       if (window.innerHeight !== lastH) layout();
@@ -21683,7 +21690,7 @@ zoo`.split("\n");
     if (block.length && (level > 1 || rng() < 0.7)) return block[0];
     if (level === 1 && rng() < 0.45) return legal[Math.floor(rng() * legal.length)];
     const depth = level === 1 ? 2 : level === 2 ? 5 : 7;
-    let best = -Infinity, pick3 = legal[0];
+    let best = -Infinity, pick5 = legal[0];
     for (const c of ORDER.filter((x) => legal.includes(x))) {
       const r = dropRow(b, c);
       b[idx3(c, r)] = p;
@@ -21691,10 +21698,10 @@ zoo`.split("\n");
       b[idx3(c, r)] = 0;
       if (v > best) {
         best = v;
-        pick3 = c;
+        pick5 = c;
       }
     }
-    return pick3;
+    return pick5;
   }
   function attachBot2(game, { delay = 700, level = 2 } = {}) {
     const prev2 = game.onChange;
@@ -21800,28 +21807,28 @@ zoo`.split("\n");
     const sfx = opts.sfx || ((n) => {
       if (opts.sound !== false) sfxEngine.play(n);
     });
-    const COL = { 1: { a: "#ffe04a", b: "#e08a00", glow: "255,224,74" }, 2: { a: "#3df0ff", b: "#0b7fb8", glow: "61,240,255" } };
-    const myC = COL[game.me], theirC = COL[3 - game.me];
+    const COL3 = { 1: { a: "#ffe04a", b: "#e08a00", glow: "255,224,74" }, 2: { a: "#3df0ff", b: "#0b7fb8", glow: "61,240,255" } };
+    const myC = COL3[game.me], theirC = COL3[3 - game.me];
     host.innerHTML = `<style>${CSS4}</style><div class="c4"><div class="c4-top"><div class="c4-st" data-r="st"><i class="c4-chip" data-r="chip"></i><span data-r="txt"></span></div><button data-r="mute" type="button" aria-label="Sound">&#128266;</button></div><canvas class="c4-cv" data-r="cv"></canvas><div class="c4-bot" data-r="bot"></div></div>`;
     const el = {};
     host.querySelectorAll("[data-r]").forEach((n) => el[n.dataset.r] = n);
     const cv = el.cv, cx = cv.getContext("2d");
-    let W = 0, H = 0, cell = 0, top = 0, dpr = 1, lastW = 0, lastH = 0;
+    let W2 = 0, H = 0, cell = 0, top = 0, dpr = 1, lastW = 0, lastH = 0;
     const discs = /* @__PURE__ */ new Map(), parts = [], banners = [];
     let hover = -1, pressing = false, shake = 0, T = 0, last = 0, raf = 0, winT = -1, lastMoveCell = -1, colorAt = -9, AC = [79, 209, 255], seenMoves = 0, threatKey = "", ended = false, rawTurn = null;
     const layout = () => {
       const avail = Math.max(260, (window.innerHeight || 800) - 360);
-      W = Math.max(220, Math.min(420, (host.clientWidth || 380) - 8, Math.round(avail * COLS / (ROWS + 1.15))));
-      cell = W / COLS;
+      W2 = Math.max(220, Math.min(420, (host.clientWidth || 380) - 8, Math.round(avail * COLS / (ROWS + 1.15))));
+      cell = W2 / COLS;
       top = cell * 1.15;
       H = Math.round(top + ROWS * cell + 6);
       dpr = Math.min(2, window.devicePixelRatio || 1);
       lastW = host.clientWidth;
       lastH = window.innerHeight;
       boardImg = null;
-      cv.style.width = W + "px";
+      cv.style.width = W2 + "px";
       cv.style.height = H + "px";
-      cv.width = Math.round(W * dpr);
+      cv.width = Math.round(W2 * dpr);
       cv.height = Math.round(H * dpr);
       cx.setTransform(dpr, 0, 0, dpr, 0, 0);
       for (const d of discs.values()) {
@@ -21876,7 +21883,7 @@ zoo`.split("\n");
     let boardImg = null;
     const buildBoard = () => {
       boardImg = document.createElement("canvas");
-      boardImg.width = Math.round(W * dpr);
+      boardImg.width = Math.round(W2 * dpr);
       boardImg.height = Math.round(H * dpr);
       const b = boardImg.getContext("2d");
       b.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -21886,7 +21893,7 @@ zoo`.split("\n");
       g.addColorStop(1, "#2b0b66");
       b.fillStyle = g;
       b.beginPath();
-      b.roundRect ? b.roundRect(0, by, W, bh, 12) : b.rect(0, by, W, bh);
+      b.roundRect ? b.roundRect(0, by, W2, bh, 12) : b.rect(0, by, W2, bh);
       b.fill();
       b.globalCompositeOperation = "destination-out";
       b.fillStyle = "#000";
@@ -21915,16 +21922,16 @@ zoo`.split("\n");
       if (!boardImg) buildBoard();
       const by = top - cell * 0.04, bh = ROWS * cell + cell * 0.08;
       cx.save();
-      cx.drawImage(boardImg, 0, 0, W, H);
+      cx.drawImage(boardImg, 0, 0, W2, H);
       cx.strokeStyle = `rgba(${AC},.7)`;
       cx.lineWidth = 2;
       cx.shadowColor = `rgb(${AC})`;
       cx.shadowBlur = 12;
       cx.beginPath();
-      cx.roundRect ? cx.roundRect(1, by + 1, W - 2, bh - 2, 12) : cx.rect(1, by + 1, W - 2, bh - 2);
+      cx.roundRect ? cx.roundRect(1, by + 1, W2 - 2, bh - 2, 12) : cx.rect(1, by + 1, W2 - 2, bh - 2);
       cx.stroke();
       cx.shadowBlur = 0;
-      const sx = (T * 0.25 % 1.6 - 0.3) * W, sg = cx.createLinearGradient(sx - 40, 0, sx + 40, 0);
+      const sx = (T * 0.25 % 1.6 - 0.3) * W2, sg = cx.createLinearGradient(sx - 40, 0, sx + 40, 0);
       sg.addColorStop(0, "rgba(255,255,255,0)");
       sg.addColorStop(0.5, `rgba(${AC},.10)`);
       sg.addColorStop(1, "rgba(255,255,255,0)");
@@ -21934,7 +21941,7 @@ zoo`.split("\n");
     };
     const frameDraw = (dt) => {
       cx.save();
-      cx.clearRect(0, 0, W, H);
+      cx.clearRect(0, 0, W2, H);
       if (shake > 0.02) cx.translate(rnd3(-1, 1) * shake * cell * 0.14, rnd3(-1, 1) * shake * cell * 0.14);
       const mine = game.phase === "playing" && game.myTurn;
       if (mine && hover >= 0) {
@@ -21956,7 +21963,7 @@ zoo`.split("\n");
         cx.fillStyle = `rgba(${theirC.glow},${pulse * 0.35})`;
         for (let i4 = 0; i4 < 3; i4++) {
           cx.beginPath();
-          cx.arc(W / 2 + (i4 - 1) * cell * 0.5, cell * 0.55, cell * 0.09 * (1 + 0.4 * Math.sin(T * 6 + i4)), 0, 6.283);
+          cx.arc(W2 / 2 + (i4 - 1) * cell * 0.5, cell * 0.55, cell * 0.09 * (1 + 0.4 * Math.sin(T * 6 + i4)), 0, 6.283);
           cx.fill();
         }
       }
@@ -21978,9 +21985,9 @@ zoo`.split("\n");
             }
           }
         }
-        if (!d.landed && d.vy > cell * 2) for (let q2 = 1; q2 <= 4; q2++) disc(cellX(d.c), d.y - q2 * cell * 0.17 * Math.min(1.4, d.vy / (cell * 7)), cell * 0.4 * (1 - q2 * 0.1), COL[d.p], 0.2 / q2);
+        if (!d.landed && d.vy > cell * 2) for (let q2 = 1; q2 <= 4; q2++) disc(cellX(d.c), d.y - q2 * cell * 0.17 * Math.min(1.4, d.vy / (cell * 7)), cell * 0.4 * (1 - q2 * 0.1), COL3[d.p], 0.2 / q2);
         const win = winSet.has(k), pulse = win && winT >= 0 ? 1 + 0.07 * Math.sin((T - winT) * 8) : 1;
-        disc(cellX(d.c), d.y, cell * 0.4 * pulse, COL[d.p], 1, (k === lastMoveCell ? 0.25 : 0) + (win ? 0.9 : 0));
+        disc(cellX(d.c), d.y, cell * 0.4 * pulse, COL3[d.p], 1, (k === lastMoveCell ? 0.25 : 0) + (win ? 0.9 : 0));
       }
       boardFront();
       if (game.winLine && winT >= 0) {
@@ -22039,9 +22046,9 @@ zoo`.split("\n");
         const u = b.t / b.max, a = u < 0.15 ? u / 0.15 : u > 0.75 ? (1 - u) / 0.25 : 1, sc = 1 + (1 - Math.min(1, u * 5)) * 0.5;
         cx.save();
         cx.globalAlpha = a;
-        cx.translate(W / 2, H * 0.46);
+        cx.translate(W2 / 2, H * 0.46);
         cx.scale(sc, sc);
-        cx.font = `900 ${b.size * (W / 420 + 0.35)}px 'Trebuchet MS','Segoe UI',system-ui,sans-serif`;
+        cx.font = `900 ${b.size * (W2 / 420 + 0.35)}px 'Trebuchet MS','Segoe UI',system-ui,sans-serif`;
         cx.textAlign = "center";
         cx.textBaseline = "middle";
         cx.lineWidth = 6;
@@ -22058,8 +22065,8 @@ zoo`.split("\n");
     const rings = [];
     const impact = (d, big) => {
       const x = cellX(d.c), y = d.ty + cell * 0.4;
-      if (big) rings.push({ x: cellX(d.c), y: d.ty, t: 0, max: 0.55, col: COL[d.p].glow });
-      spark(x, y, big ? 22 : 8, COL[d.p].glow, big ? 1 : 0.5);
+      if (big) rings.push({ x: cellX(d.c), y: d.ty, t: 0, max: 0.55, col: COL3[d.p].glow });
+      spark(x, y, big ? 22 : 8, COL3[d.p].glow, big ? 1 : 0.5);
       if (big) {
         shake = Math.max(shake, 0.6);
         sfx("land");
@@ -22118,11 +22125,11 @@ zoo`.split("\n");
     const fireworks = () => {
       for (let k = 0; k < 7; k++) setTimeout(() => {
         if (!root.isConnected) return;
-        const x = rnd3(W * 0.15, W * 0.85), y = rnd3(H * 0.1, H * 0.5), col = pick(["255,79,216", "255,224,74", "61,240,255", "160,120,255", "255,255,255"]);
+        const x = rnd3(W2 * 0.15, W2 * 0.85), y = rnd3(H * 0.1, H * 0.5), col = pick(["255,79,216", "255,224,74", "61,240,255", "160,120,255", "255,255,255"]);
         spark(x, y, 46, col, 1.4);
         sfx("ring");
       }, k * 280);
-      for (let i4 = 0; i4 < 70; i4++) parts.push({ x: rnd3(0, W), y: rnd3(-H * 0.2, 0), vx: rnd3(-25, 25), vy: rnd3(10, 90), t: 0, max: rnd3(1.4, 2.6), s: rnd3(3, 6), col: pick(["255,79,216", "255,224,74", "61,240,255", "160,120,255"]) });
+      for (let i4 = 0; i4 < 70; i4++) parts.push({ x: rnd3(0, W2), y: rnd3(-H * 0.2, 0), vx: rnd3(-25, 25), vy: rnd3(10, 90), t: 0, max: rnd3(1.4, 2.6), s: rnd3(3, 6), col: pick(["255,79,216", "255,224,74", "61,240,255", "160,120,255"]) });
     };
     const threatCheck = () => {
       if (game.phase !== "playing") {
@@ -22294,12 +22301,12 @@ zoo`.split("\n");
   var sha2 = async (s) => hex2(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))));
   var rand = () => hex2(crypto.getRandomValues(new Uint8Array(16)));
   var other = (w) => w === "me" ? "them" : "me";
-  async function deriveDice(seed, nonce, round, count) {
+  async function deriveDice(seed, nonce, round, count3) {
     const out = [];
     let ctr = 0;
-    while (out.length < count) {
+    while (out.length < count3) {
       const h = await sha2(`d|${seed}|${nonce}|${round}|${ctr++}`);
-      for (let i4 = 0; i4 < h.length - 1 && out.length < count; i4 += 2) {
+      for (let i4 = 0; i4 < h.length - 1 && out.length < count3; i4 += 2) {
         const v = parseInt(h.slice(i4, i4 + 2), 16);
         if (v < 252) out.push(v % 6 + 1);
       }
@@ -22709,7 +22716,7 @@ zoo`.split("\n");
     const el = {};
     host.querySelectorAll("[data-r]").forEach((n) => el[n.dataset.r] = n);
     const cv = el.cv, cx = cv.getContext("2d");
-    let W = 0, H = 0, dpr = 1, lastW = 0, lastH = 0, T = 0, last = 0, raf = 0, shake = 0, colorAt = -9, AC = [79, 209, 255];
+    let W2 = 0, H = 0, dpr = 1, lastW = 0, lastH = 0, T = 0, last = 0, raf = 0, shake = 0, colorAt = -9, AC = [79, 209, 255];
     const parts = [], banners = [], timers = [];
     let vMine = [], vThem = [], draft = { q: 1, f: 2 }, rv = null, pendingEnd = null, autoNext = 0, lastRound = -2, shownTurnKey = "", countLabel = "", oddsNow = 0;
     const at = (ms, fn) => {
@@ -22725,18 +22732,18 @@ zoo`.split("\n");
     };
     const layout = () => {
       const avail = Math.max(190, (window.innerHeight || 800) - 420);
-      W = Math.max(220, Math.min(420, (host.clientWidth || 380) - 8));
-      H = Math.round(Math.max(200, Math.min(W * 0.86, avail)));
+      W2 = Math.max(220, Math.min(420, (host.clientWidth || 380) - 8));
+      H = Math.round(Math.max(200, Math.min(W2 * 0.86, avail)));
       dpr = Math.min(2, window.devicePixelRatio || 1);
       lastW = host.clientWidth;
       lastH = window.innerHeight;
-      cv.style.width = W + "px";
+      cv.style.width = W2 + "px";
       cv.style.height = H + "px";
-      cv.width = Math.round(W * dpr);
+      cv.width = Math.round(W2 * dpr);
       cv.height = Math.round(H * dpr);
       cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    const dsz = () => Math.min(W / 6.1, H * 0.19), rowX = (i4, n) => W / 2 + (i4 - (n - 1) / 2) * dsz() * 1.2, rowY = (who) => who === "them" ? H * 0.16 : H * 0.84;
+    const dsz = () => Math.min(W2 / 6.1, H * 0.19), rowX = (i4, n) => W2 / 2 + (i4 - (n - 1) / 2) * dsz() * 1.2, rowY = (who) => who === "them" ? H * 0.16 : H * 0.84;
     const spark = (x, y, n, col, speed = 1) => {
       for (let i4 = 0; i4 < n; i4++) {
         const a = rnd4(0, 6.283), v = rnd4(40, 190) * speed;
@@ -22812,7 +22819,7 @@ zoo`.split("\n");
     const bidPanel = () => {
       const y0 = H * 0.33, hh = H * 0.33, cur2 = game.curBid;
       cx.save();
-      rr(W * 0.06, y0, W * 0.88, hh, 12);
+      rr(W2 * 0.06, y0, W2 * 0.88, hh, 12);
       cx.fillStyle = "rgba(24,12,4,.58)";
       cx.fill();
       cx.strokeStyle = `rgba(${AC},.55)`;
@@ -22820,7 +22827,7 @@ zoo`.split("\n");
       cx.stroke();
       cx.textAlign = "center";
       cx.textBaseline = "middle";
-      const cxm = W / 2;
+      const cxm = W2 / 2;
       const label = rv ? game.callBy === "me" ? `YOU CALLED LIAR!` : `${names.them} CALLED LIAR!` : game.phase === "setup" || game.phase === "idle" ? "ROLLING DICE\u2026" : cur2 ? cur2.by === "me" ? "YOUR BID" : `${names.them} BIDS` : game.myTurn ? "OPEN THE BIDDING" : "WAITING FOR THE OPENING BID";
       cx.fillStyle = `rgba(${AC},.8)`;
       cx.font = `600 ${Math.max(10, H * 0.04)}px Georgia,'Times New Roman',serif`;
@@ -22852,13 +22859,13 @@ zoo`.split("\n");
     };
     const frameDraw = (dt) => {
       cx.save();
-      cx.clearRect(0, 0, W, H);
+      cx.clearRect(0, 0, W2, H);
       if (shake > 0.02) cx.translate(rnd4(-1, 1) * shake * 8, rnd4(-1, 1) * shake * 8);
       cx.font = `600 ${Math.max(10, H * 0.04)}px Georgia,'Times New Roman',serif`;
       cx.textAlign = "center";
       cx.fillStyle = `rgba(${AC},.7)`;
-      cx.fillText(`${names.them}  \xB7  ${game.n.them} ${game.n.them === 1 ? "DIE" : "DICE"}`, W / 2, H * 0.015 + H * 0.035);
-      cx.fillText(`${names.me}  \xB7  ${game.n.me} ${game.n.me === 1 ? "DIE" : "DICE"}`, W / 2, H * 0.965);
+      cx.fillText(`${names.them}  \xB7  ${game.n.them} ${game.n.them === 1 ? "DIE" : "DICE"}`, W2 / 2, H * 0.015 + H * 0.035);
+      cx.fillText(`${names.me}  \xB7  ${game.n.me} ${game.n.me === 1 ? "DIE" : "DICE"}`, W2 / 2, H * 0.965);
       const s = dsz();
       vThem.forEach((t, i4) => {
         updTile(t, dt, "them");
@@ -22895,9 +22902,9 @@ zoo`.split("\n");
         const u = b.t / b.max, a = u < 0.15 ? u / 0.15 : u > 0.75 ? (1 - u) / 0.25 : 1, sc = 1 + (1 - Math.min(1, u * 5)) * 0.5;
         cx.save();
         cx.globalAlpha = a;
-        cx.translate(W / 2, H * 0.5);
+        cx.translate(W2 / 2, H * 0.5);
         cx.scale(sc, sc);
-        cx.font = `700 ${b.size * (W / 420 + 0.35)}px Georgia,'Times New Roman',serif`;
+        cx.font = `700 ${b.size * (W2 / 420 + 0.35)}px Georgia,'Times New Roman',serif`;
         cx.textAlign = "center";
         cx.textBaseline = "middle";
         cx.lineWidth = 6;
@@ -22961,7 +22968,7 @@ zoo`.split("\n");
       }
       if (n === "bid") {
         sfx("bid");
-        spark(W / 2, H * 0.5, 16, "255,214,120", 0.6);
+        spark(W2 / 2, H * 0.5, 16, "255,214,120", 0.6);
         say(d.mine ? "YOU" : "RIVAL", d.mine ? `I bid ${plural(d.q, d.f)}.` : pick2([`Rival bids ${plural(d.q, d.f)}.`, `${plural(d.q, d.f)}, they say.`, `They push it to ${plural(d.q, d.f)}.`]), d.mine ? "info" : "alert");
         return;
       }
@@ -23016,7 +23023,7 @@ zoo`.split("\n");
         at(500, () => {
           if (lost) {
             lost.broke = true;
-            const idx4 = who.length - 1, x = rowX(idx4, who.length), y = rowY(lossMine ? "me" : "them");
+            const idx6 = who.length - 1, x = rowX(idx6, who.length), y = rowY(lossMine ? "me" : "them");
             spark(x, y, 40, lossMine ? "230,100,70" : "255,214,120", 1.3);
           }
           sfx("shatter");
@@ -23044,7 +23051,7 @@ zoo`.split("\n");
         cc.flash("255,230,150", 450);
         banner2("YOU WIN!", "#ffe3a0", 42);
         for (let k = 0; k < 7; k++) at(k * 260, () => {
-          spark(rnd4(W * 0.15, W * 0.85), rnd4(H * 0.1, H * 0.6), 46, pick2(["255,214,120", "255,236,180", "232,185,96", "150,235,180", "255,255,255"]), 1.4);
+          spark(rnd4(W2 * 0.15, W2 * 0.85), rnd4(H * 0.1, H * 0.6), 46, pick2(["255,214,120", "255,236,180", "232,185,96", "150,235,180", "255,255,255"]), 1.4);
           sfx("tick");
         });
         say("DEALER", d.verdict === "forfeit" ? "Your rival folded. The table is yours." : d.verdict === "cheat" ? `Foul play detected: ${game.cheatWhy || "forged proof"}. Match awarded to you.` : "Last die standing. Brilliant bluffing!", "good");
@@ -23205,6 +23212,5013 @@ zoo`.split("\n");
       if (ownCC) cc.destroy();
       else host.innerHTML = "";
     }, game, cc, parts };
+  }
+
+  // games/shared/turngame.js
+  var TurnGame = class _TurnGame {
+    constructor(rules7, { host, send: send2, onChange = () => {
+    }, onEvent = () => {
+    }, onSave = null, first = 1, cfg = {} } = {}) {
+      Object.assign(this, { rules: rules7, host: !!host, send: send2 || (() => {
+      }), onChange, onEvent, onSave, cfg });
+      this.me = host ? 1 : 2;
+      this.first = first === 2 ? 2 : 1;
+      this.state = rules7.init({ ...cfg, first: this.first });
+      this.moves = [];
+      this.movers = [];
+      this.early = /* @__PURE__ */ new Map();
+      this.phase = "playing";
+      this.winner = 0;
+      this.verdict = null;
+    }
+    get turn() {
+      return this.phase !== "playing" ? 0 : this.state.turn;
+    }
+    get myTurn() {
+      return this.turn === this.me;
+    }
+    get board() {
+      return this.state.board;
+    }
+    changed() {
+      try {
+        this.onChange(this);
+      } catch (e) {
+      }
+    }
+    ev(n, d) {
+      try {
+        this.onEvent(n, d);
+      } catch (e) {
+      }
+    }
+    out(m) {
+      if (this.onSave) {
+        try {
+          this.onSave(this.toJSON());
+        } catch (e) {
+        }
+      }
+      try {
+        this.send(m);
+      } catch (e) {
+      }
+    }
+    start() {
+      this.ev("start");
+      this.changed();
+    }
+    legalMoves(p = this.me) {
+      return this.rules.moves ? this.rules.moves(this.state, p) : [];
+    }
+    // Make my move. Returns false when it is not legal right now.
+    play(m) {
+      if (this.phase !== "playing" || !this.myTurn || !this.rules.legal(this.state, m, this.me)) return false;
+      const n = this.moves.length;
+      this.apply(m, this.me);
+      this.out({ t: "mv", n, m });
+      return true;
+    }
+    apply(m, p) {
+      const fx = this.rules.apply(this.state, m, p);
+      this.moves.push(m);
+      this.movers.push(p);
+      this.ev("move", { m, p, mine: p === this.me, n: this.moves.length - 1, fx });
+      if (this.state.over) this.finish(this.state.winner || 0, "fair");
+      this.changed();
+    }
+    finish(winner, verdict) {
+      this.phase = "over";
+      this.winner = winner;
+      this.verdict = verdict;
+      this.ev(winner === 0 ? "draw" : winner === this.me ? "won" : "lost", { verdict, line: this.state.line || null });
+    }
+    quit() {
+      if (this.phase !== "playing") return;
+      this.out({ t: "quit" });
+      this.finish(3 - this.me, "forfeit");
+      this.changed();
+    }
+    // Call on reconnect and now and then: re-sends my last move in case it never arrived (also after game over: the winning move may be the lost one).
+    nudge() {
+      const n = this.moves.length - 1;
+      if (n < 0 || this.verdict === "forfeit") return;
+      let i4 = n;
+      while (i4 >= 0 && this.movers[i4] === this.me) i4--;
+      for (let j = Math.max(i4 + 1, n - 79); j <= n; j++) this.out({ t: "mv", n: j, m: this.moves[j] });
+    }
+    receive(msg) {
+      if (!msg || this.phase === "over") return;
+      if (msg.t === "quit") {
+        this.finish(this.me, "forfeit");
+        this.changed();
+        return;
+      }
+      if (msg.t !== "mv" || !Number.isInteger(msg.n) || msg.m === void 0) return;
+      if (msg.n < this.moves.length) return;
+      this.early.set(msg.n, msg.m);
+      const theirs = 3 - this.me;
+      while (this.phase === "playing" && this.early.has(this.moves.length)) {
+        const n = this.moves.length, m = this.early.get(n);
+        this.early.delete(n);
+        let ok = false;
+        try {
+          ok = this.state.turn === theirs && this.rules.legal(this.state, m, theirs);
+        } catch (e) {
+        }
+        if (!ok) {
+          this.finish(this.me, "cheat");
+          this.changed();
+          return;
+        }
+        this.apply(m, theirs);
+      }
+    }
+    toJSON() {
+      return { host: this.host, first: this.first, cfg: this.cfg, moves: this.moves, phase: this.phase, winner: this.winner, verdict: this.verdict };
+    }
+    static restore(rules7, o, opts = {}) {
+      const g = new _TurnGame(rules7, { ...opts, host: o.host, first: o.first, cfg: o.cfg || {} });
+      for (const m of o.moves) {
+        const p = g.state.turn;
+        rules7.apply(g.state, m, p);
+        g.moves.push(m);
+        g.movers.push(p);
+      }
+      if (g.state.over) {
+        g.phase = "over";
+        g.winner = g.state.winner || 0;
+        g.verdict = "fair";
+      }
+      if (o.phase === "over") {
+        g.phase = "over";
+        g.winner = o.winner;
+        g.verdict = o.verdict;
+      }
+      return g;
+    }
+  };
+  function attachBot4(game, { delay = 700, level = 2, pick: pick5 } = {}) {
+    const prev2 = game.onChange;
+    let timer = 0;
+    game.onChange = (g) => {
+      try {
+        prev2 && prev2(g);
+      } catch (e) {
+      }
+      if (g.phase === "playing" && g.myTurn && !timer) timer = setTimeout(() => {
+        timer = 0;
+        if (g.phase === "playing" && g.myTurn) {
+          const m = pick5(g, level);
+          if (m !== void 0) g.play(m);
+        }
+      }, delay + Math.random() * delay * 0.4);
+    };
+    game.changed();
+  }
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = a + 1831565813 >>> 0;
+      let t = a;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function shuffled(arr, seed) {
+    const r = mulberry32(seed), a = arr.slice();
+    for (let i4 = a.length - 1; i4 > 0; i4--) {
+      const j = Math.floor(r() * (i4 + 1));
+      [a[i4], a[j]] = [a[j], a[i4]];
+    }
+    return a;
+  }
+
+  // games/tictactoe/ttt.js
+  var ttt_exports = {};
+  __export(ttt_exports, {
+    LINES: () => LINES,
+    botPick: () => botPick3,
+    createGame: () => createGame,
+    lineOf: () => lineOf,
+    restoreGame: () => restoreGame,
+    rules: () => rules
+  });
+  var LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  var lineOf = (a, p) => LINES.find((l) => l.every((i4) => a[i4] === p)) || null;
+  var rules = {
+    init(cfg = {}) {
+      return { cells: new Array(9).fill(0), turn: cfg.first === 2 ? 2 : 1, over: false, winner: 0, line: null, last: -1, n: 0 };
+    },
+    legal(st, m, p) {
+      return !st.over && st.turn === p && Number.isInteger(m) && m >= 0 && m < 9 && st.cells[m] === 0;
+    },
+    moves(st, p) {
+      if (st.over || st.turn !== p) return [];
+      const o = [];
+      for (let i4 = 0; i4 < 9; i4++) if (!st.cells[i4]) o.push(i4);
+      return o;
+    },
+    apply(st, m, p) {
+      st.cells[m] = p;
+      st.last = m;
+      st.n++;
+      const line2 = lineOf(st.cells, p);
+      if (line2) {
+        st.over = true;
+        st.winner = p;
+        st.line = line2;
+        st.turn = 0;
+      } else if (st.n === 9) {
+        st.over = true;
+        st.winner = 0;
+        st.turn = 0;
+      } else st.turn = 3 - p;
+      return { m, p, line: line2 };
+    }
+  };
+  var createGame = (opts) => new TurnGame(rules, opts);
+  var restoreGame = (json, opts) => TurnGame.restore(rules, json, opts);
+  function score(cells, me, p, depth) {
+    const w = LINES.find((l) => l.every((i4) => cells[i4] === l.map((j) => cells[j])[0] && cells[i4]));
+    if (w) return cells[w[0]] === me ? 10 - depth : depth - 10;
+    if (cells.every((v) => v)) return 0;
+    let best = p === me ? -99 : 99;
+    for (let i4 = 0; i4 < 9; i4++) if (!cells[i4]) {
+      cells[i4] = p;
+      const v = score(cells, me, 3 - p, depth + 1);
+      cells[i4] = 0;
+      best = p === me ? Math.max(best, v) : Math.min(best, v);
+    }
+    return best;
+  }
+  function botPick3(game, level = 2, rng = Math.random) {
+    const c = game.state.cells.slice(), me = game.me, op = 3 - me, free2 = [];
+    for (let i4 = 0; i4 < 9; i4++) if (!c[i4]) free2.push(i4);
+    if (!free2.length) return void 0;
+    const rnd6 = (a) => a[Math.floor(rng() * a.length)];
+    const finish = (p) => free2.filter((i4) => {
+      c[i4] = p;
+      const w = !!lineOf(c, p);
+      c[i4] = 0;
+      return w;
+    });
+    if (level <= 1) {
+      const w = finish(me);
+      if (w.length && rng() < 0.8) return rnd6(w);
+      const b = finish(op);
+      if (b.length && rng() < 0.4) return rnd6(b);
+      return rnd6(free2);
+    }
+    if (level === 2) {
+      const w = finish(me);
+      if (w.length) return rnd6(w);
+      const b = finish(op);
+      if (b.length) return rnd6(b);
+      if (rng() < 0.15) return rnd6(free2);
+      if (c[4] === 0) return 4;
+      const k = [0, 2, 6, 8].filter((i4) => !c[i4]);
+      return k.length ? rnd6(k) : rnd6(free2);
+    }
+    let best = -99, pick5 = [];
+    for (const i4 of free2) {
+      c[i4] = me;
+      const v = score(c, me, op, 1);
+      c[i4] = 0;
+      if (v > best) {
+        best = v;
+        pick5 = [i4];
+      } else if (v === best) pick5.push(i4);
+    }
+    return rnd6(pick5);
+  }
+
+  // games/shared/gamekit.js
+  var rnd5 = (a, b) => a + Math.random() * (b - a);
+  var pick3 = (a) => a[Math.floor(Math.random() * a.length)];
+  var clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  var rrect = (cx, x, y, w, h, r) => {
+    cx.beginPath();
+    cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h);
+  };
+  var CSS6 = `
+.gk{max-width:440px;margin:0 auto;padding:2px;font-family:var(--font,system-ui,sans-serif);color:var(--ink,#fff);--a:var(--ba,#4fd1ff);--ar:var(--bar,79,209,255)}
+.gk-top{display:flex;gap:8px;margin-bottom:8px}
+.gk-st{flex:1;border:var(--bw,1px) solid rgba(var(--ar),.7);border-radius:var(--radius,10px);background:var(--panel,rgba(var(--ar),.12));padding:10px 14px;font-size:13px;letter-spacing:var(--ls,.06em);min-height:40px;display:flex;align-items:center;gap:10px;font-weight:var(--fw,700)}
+.gk-st.me{box-shadow:0 0 16px rgba(var(--ar),.4)}.gk-st.bad{filter:saturate(.7);opacity:.92}
+.gk-chip{width:14px;height:14px;border-radius:50%;flex:none;display:none}.gk-st.me .gk-chip{display:block}
+.gk button{font:inherit;font-size:12px;font-weight:var(--fw,700);color:inherit;cursor:pointer;border:var(--bw,1px) solid rgba(var(--ar),.8);background:var(--btn,rgba(var(--ar),.16));border-radius:var(--radius,10px);padding:9px 15px;letter-spacing:var(--ls,.06em)}
+.gk button:active{transform:translateY(2px);filter:brightness(1.15)}.gk button:disabled{opacity:.4}
+.gk-cv{display:block;margin:0 auto;touch-action:none;border-radius:var(--radius,10px)}
+.gk-bot{display:flex;gap:8px;margin-top:8px;justify-content:center;flex-wrap:wrap}.gk-bot .go{border-color:var(--a);background:rgba(var(--ar),.3)}`;
+  function mountGame(root, game, o = {}) {
+    const names = o.names || { me: "YOU", them: "RIVAL" }, texts = o.texts || {};
+    const ownCC = !o.cc, cc = o.cc || createCommandCenter(root, { title: o.title || "GAME", theme: o.theme || {} }), host = cc.stage;
+    const eng2 = createSfx({
+      tick: ({ tone: tone2 }) => tone2(900, 0, 0.04, { type: "square", vol: 0.02 }),
+      chat: ({ tone: tone2 }) => tone2(520, 0, 0.04, { type: "triangle", vol: 0.02 }),
+      start: ({ tone: tone2 }) => [392, 523, 659].forEach((f, i4) => tone2(f, i4 * 0.09, 0.2, { type: "triangle", vol: 0.07 })),
+      win: ({ tone: tone2 }) => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i4) => tone2(f, i4 * 0.1, 0.3, { type: "triangle", vol: 0.08 })),
+      lose: ({ tone: tone2 }) => [392, 330, 262, 196].forEach((f, i4) => tone2(f, i4 * 0.28, 0.6, { type: "sawtooth", vol: 0.05 })),
+      draw: ({ tone: tone2 }) => [330, 330, 294].forEach((f, i4) => tone2(f, i4 * 0.2, 0.3, { type: "triangle", vol: 0.06 })),
+      move: ({ tone: tone2 }) => tone2(440, 0, 0.08, { type: "triangle", vol: 0.06 }),
+      ...o.sfx || {}
+    });
+    const sfx = o.sfxOut || ((n) => {
+      if (o.sound !== false) eng2.play(n);
+    });
+    host.innerHTML = `<style>${CSS6}</style><div class="gk"><div class="gk-top"><div class="gk-st" data-r="st"><i class="gk-chip" data-r="chip"></i><span data-r="txt"></span></div><button data-r="mute" type="button" aria-label="Sound">&#128266;</button></div><canvas class="gk-cv" data-r="cv"></canvas><div class="gk-bot" data-r="bot"></div></div>`;
+    const el = {};
+    host.querySelectorAll("[data-r]").forEach((n) => el[n.dataset.r] = n);
+    const cv = el.cv, cx = cv.getContext("2d");
+    const parts = [], rings = [], banners = [];
+    const k = { cx, W: 0, H: 0, T: 0, dt: 0, game, cc, names, root, host, AC: cc.accent || [79, 209, 255], rnd: rnd5, pick: pick3, clamp, rrect: (...a) => rrect(cx, ...a), sfx, shakeV: 0, over: false, mouse: { x: -1, y: -1, down: false } };
+    Object.defineProperty(k, "state", { get: () => game.state });
+    k.spark = (x, y, n = 12, col2 = "255,255,255", speed = 1, size = 1) => {
+      for (let i4 = 0; i4 < n; i4++) {
+        const a = rnd5(0, 6.283), v = rnd5(30, 170) * speed;
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0, max: rnd5(0.35, 0.95), s: rnd5(1.5, 3.4) * size, col: col2, g: 260 });
+      }
+    };
+    k.confetti = (n = 60, cols = ["255,90,106", "255,220,94", "120,255,200", "120,200,255"]) => {
+      for (let i4 = 0; i4 < n; i4++) parts.push({ x: rnd5(0, k.W), y: rnd5(-k.H * 0.2, 0), vx: rnd5(-25, 25), vy: rnd5(10, 90), t: 0, max: rnd5(1.4, 2.6), s: rnd5(3, 6), col: pick3(cols), g: 120, rect: true });
+    };
+    k.ring = (x, y, r0 = 10, r1 = 60, col2 = "255,255,255", max = 0.55) => rings.push({ x, y, r0, r1, col: col2, t: 0, max });
+    k.banner = (text, color = "#fff", size = 30) => banners.push({ text, color, size, t: 0, max: 2.1 });
+    k.shake = (v = 0.5) => {
+      k.shakeV = Math.max(k.shakeV, v);
+    };
+    k.say = (src, text, kind = "info") => cc.log(text, kind, src);
+    let dpr = 1, lastW = 0, lastH = 0, last = 0, raf = 0, rawTurn = null, seenMoves = 0, accAt = -9;
+    const layout = () => {
+      const avail = Math.max(240, (window.innerHeight || 800) - (o.overhead || 330)), maxW = Math.min(o.maxW || 420, (host.clientWidth || 380) - 8), asp = o.aspect || 1;
+      let W2 = Math.max(220, maxW), H = W2 / asp;
+      if (H > avail) {
+        H = Math.max(200, avail);
+        W2 = Math.max(220, Math.min(maxW, H * asp));
+        H = W2 / asp;
+      }
+      k.W = Math.round(W2);
+      k.H = Math.round(H);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      lastW = host.clientWidth;
+      lastH = window.innerHeight;
+      cv.style.width = k.W + "px";
+      cv.style.height = k.H + "px";
+      cv.width = Math.round(k.W * dpr);
+      cv.height = Math.round(k.H * dpr);
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      try {
+        o.layout && o.layout(k);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    const T_ = (key, i4) => (texts[key] || [])[i4];
+    const col = texts.colors || {};
+    const onEvent = (n, d) => {
+      if (n === "start") {
+        sfx("start");
+        k.cc.flash(`${k.AC}`, 260);
+        if (T_("start", 0)) k.banner(T_("start", 0), col.start || "#fff", 30);
+        k.say(texts.speaker || "HOST", T_("start", 1) || texts.intro || "Good luck!", "alert");
+      } else if (n === "won") {
+        k.over = true;
+        sfx("win");
+        cc.flash("255,230,150", 420);
+        k.banner(T_("won", 0) || "YOU WIN!", col.won || "#ffe04a", 42);
+        for (let i4 = 0; i4 < 6; i4++) setTimeout(() => {
+          if (root.isConnected) {
+            k.spark(rnd5(k.W * 0.15, k.W * 0.85), rnd5(k.H * 0.1, k.H * 0.6), 40, pick3(["255,90,106", "255,220,94", "120,255,200", "120,200,255", "255,255,255"]), 1.4);
+            sfx("tick");
+          }
+        }, i4 * 260);
+        k.confetti(70, o.confettiCols);
+        k.say(texts.speaker || "HOST", d.verdict === "forfeit" ? "Your rival gave up. It is yours!" : d.verdict === "cheat" ? "Rival broke the rules. You win by default." : T_("won", 1) || "What a finish!", "good");
+      } else if (n === "lost") {
+        k.over = true;
+        sfx("lose");
+        k.shake(0.4);
+        k.banner(T_("lost", 0) || "GAME OVER", col.lost || "#b9a8ff", 36);
+        k.say(texts.speaker || "HOST", d.verdict === "forfeit" ? "You gave up. Match forfeited." : T_("lost", 1) || "Shake it off and go again!", "bad");
+      } else if (n === "draw") {
+        k.over = true;
+        sfx("draw");
+        k.banner(T_("draw", 0) || "DRAW!", col.draw || "#9fe8ff", 36);
+        k.say(texts.speaker || "HOST", T_("draw", 1) || "Nobody takes it. A tie!", "info");
+      }
+      try {
+        o.onEvent && o.onEvent(n, d, k);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    const sync = () => {
+      const over = game.phase === "over", mine = game.phase === "playing" && game.myTurn, st = el.st;
+      st.className = "gk-st" + (mine ? " me" : "") + (over && game.winner && game.winner !== game.me ? " bad" : "");
+      if (o.chipColor) {
+        const c = o.chipColor(game, k);
+        el.chip.style.background = c;
+        el.chip.style.boxShadow = `0 0 8px ${c}`;
+      }
+      el.txt.textContent = o.status ? o.status(game, k) : over ? game.winner === 0 ? "Draw." : game.winner === game.me ? game.verdict === "forfeit" ? "They gave up. You win!" : game.verdict === "cheat" ? "Foul play detected. You win." : "You win!" : game.verdict === "forfeit" ? "You gave up." : "You lost." : mine ? texts.myTurn || "Your move." : names.them + " is thinking\u2026";
+      el.mute.innerHTML = eng2.muted ? "&#128263;" : "&#128266;";
+      const extra = o.buttons ? o.buttons(game, k) : "";
+      el.bot.innerHTML = over ? `${o.onAgain ? '<button class="go" data-a="again" type="button">REMATCH</button>' : ""}${o.onClose ? '<button data-a="close" type="button">CLOSE</button>' : ""}` : `${extra}<button data-a="quit" type="button">GIVE UP</button>`;
+      if (rawTurn !== mine) {
+        rawTurn = mine;
+        cc.turn(mine);
+        if (mine && seenMoves > 0 && texts.turn) k.say(texts.speaker || "HOST", pick3(texts.turn), "info");
+      }
+      if (o.hud) try {
+        o.hud(game, cc);
+      } catch (e) {
+      }
+      seenMoves = game.moves.length;
+      try {
+        o.sync && o.sync(k);
+      } catch (e) {
+      }
+    };
+    const prevChange = game.onChange, prevEvent = game.onEvent;
+    game.onChange = (g) => {
+      try {
+        prevChange && prevChange(g);
+      } catch (e) {
+      }
+      sync();
+    };
+    game.onEvent = (n, d) => {
+      try {
+        prevEvent && prevEvent(n, d);
+      } catch (e) {
+      }
+      onEvent(n, d);
+    };
+    const pos = (e) => {
+      const r = cv.getBoundingClientRect();
+      return [(e.clientX - r.left) / r.width * k.W, (e.clientY - r.top) / r.height * k.H];
+    };
+    const P = o.pointer || {};
+    cv.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      try {
+        cv.setPointerCapture(e.pointerId);
+      } catch (x2) {
+      }
+      const [x, y] = pos(e);
+      k.mouse = { x, y, down: true };
+      P.down && P.down(x, y, k, e);
+    });
+    cv.addEventListener("pointermove", (e) => {
+      const [x, y] = pos(e);
+      k.mouse.x = x;
+      k.mouse.y = y;
+      P.move && P.move(x, y, k, e);
+    });
+    cv.addEventListener("pointerup", (e) => {
+      const [x, y] = pos(e);
+      k.mouse = { x, y, down: false };
+      P.up && P.up(x, y, k, e);
+    });
+    cv.addEventListener("pointercancel", () => {
+      k.mouse.down = false;
+      P.leave && P.leave(k);
+    });
+    cv.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "mouse") {
+        k.mouse.x = -1;
+        k.mouse.y = -1;
+        P.leave && P.leave(k);
+      }
+    });
+    host.addEventListener("click", (e) => {
+      if (e.target.closest("[data-r=mute]")) {
+        eng2.muted = !eng2.muted;
+        sync();
+        return;
+      }
+      const a = e.target.closest("[data-a]");
+      if (!a) return;
+      if (a.dataset.a === "quit") {
+        if (confirm("Give up this game?")) game.quit();
+      } else if (a.dataset.a === "again") o.onAgain && o.onAgain();
+      else if (a.dataset.a === "close") o.onClose && o.onClose();
+      else o.onButton && o.onButton(a.dataset.a, k, a);
+    });
+    const frame = (ts) => {
+      raf = requestAnimationFrame(frame);
+      if (!root.isConnected) {
+        cancelAnimationFrame(raf);
+        return;
+      }
+      if (document.hidden) {
+        last = ts;
+        return;
+      }
+      const dt = Math.min(0.05, (ts - last) / 1e3 || 0.016);
+      last = ts;
+      k.T += dt;
+      k.dt = dt;
+      k.shakeV = Math.max(0, k.shakeV - dt * 2.8);
+      if (k.T - accAt > 1.5) {
+        accAt = k.T;
+        k.AC = cc.accent || k.AC;
+        if (!ownCC) {
+          const b = host.querySelector(".gk");
+          b.style.setProperty("--a", `rgb(${k.AC})`);
+          b.style.setProperty("--ar", k.AC.join(","));
+        }
+      }
+      if (host.clientWidth !== lastW || window.innerHeight !== lastH) layout();
+      cx.save();
+      cx.clearRect(0, 0, k.W, k.H);
+      if (k.shakeV > 0.02) cx.translate(rnd5(-1, 1) * k.shakeV * 7, rnd5(-1, 1) * k.shakeV * 7);
+      try {
+        o.draw && o.draw(k);
+      } catch (e) {
+        console.error(e);
+      }
+      cx.save();
+      cx.globalCompositeOperation = o.blend || "source-over";
+      for (let i4 = parts.length - 1; i4 >= 0; i4--) {
+        const p = parts[i4];
+        p.t += dt;
+        if (p.t >= p.max) {
+          parts.splice(i4, 1);
+          continue;
+        }
+        p.vy += p.g * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        cx.fillStyle = `rgba(${p.col},${1 - p.t / p.max})`;
+        if (p.rect) {
+          cx.save();
+          cx.translate(p.x, p.y);
+          cx.rotate(p.t * 6 + p.x);
+          cx.fillRect(-p.s, -p.s / 2, p.s * 2, p.s);
+          cx.restore();
+        } else cx.fillRect(p.x, p.y, p.s, p.s);
+      }
+      for (let i4 = rings.length - 1; i4 >= 0; i4--) {
+        const g = rings[i4];
+        g.t += dt;
+        if (g.t >= g.max) {
+          rings.splice(i4, 1);
+          continue;
+        }
+        const u = g.t / g.max;
+        cx.strokeStyle = `rgba(${g.col},${(1 - u) * 0.9})`;
+        cx.lineWidth = 3 * (1 - u) + 1;
+        cx.beginPath();
+        cx.arc(g.x, g.y, g.r0 + (g.r1 - g.r0) * u, 0, 6.283);
+        cx.stroke();
+      }
+      cx.restore();
+      for (let i4 = banners.length - 1; i4 >= 0; i4--) {
+        const b = banners[i4];
+        b.t += dt;
+        if (b.t >= b.max) {
+          banners.splice(i4, 1);
+          continue;
+        }
+        const u = b.t / b.max, a = u < 0.15 ? u / 0.15 : u > 0.75 ? (1 - u) / 0.25 : 1, sc = 1 + (1 - Math.min(1, u * 5)) * 0.5;
+        cx.save();
+        cx.globalAlpha = a;
+        cx.translate(k.W / 2, k.H * 0.46);
+        cx.scale(sc, sc);
+        cx.font = `900 ${b.size * (k.W / 420 + 0.35)}px ${o.bannerFont || "system-ui,sans-serif"}`;
+        cx.textAlign = "center";
+        cx.textBaseline = "middle";
+        cx.lineWidth = 6;
+        cx.strokeStyle = o.bannerStroke || "rgba(0,0,0,.7)";
+        cx.lineJoin = "round";
+        cx.strokeText(b.text, 0, 0);
+        cx.fillStyle = b.color;
+        cx.shadowColor = b.color;
+        cx.shadowBlur = o.bannerGlow === void 0 ? 14 : o.bannerGlow;
+        cx.fillText(b.text, 0, 0);
+        cx.restore();
+      }
+      cx.restore();
+    };
+    cc.onLog = () => sfx("chat");
+    if (texts.ambient) cc.ambient(texts.ambient);
+    const onWin = () => {
+      if (window.innerHeight !== lastH) layout();
+    };
+    window.addEventListener("resize", onWin);
+    layout();
+    try {
+      o.init && o.init(k);
+    } catch (e) {
+      console.error(e);
+    }
+    sync();
+    raf = requestAnimationFrame(frame);
+    if (texts.intro) k.say(texts.speaker || "HOST", texts.intro, "info");
+    if (game.moves.length === 0 && !o.noAutoStart) game.start();
+    return { destroy() {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", onWin);
+      game.onChange = prevChange;
+      game.onEvent = prevEvent;
+      if (ownCC) cc.destroy();
+      else host.innerHTML = "";
+    }, game, cc, k, parts };
+  }
+
+  // games/ultimate-ttt/uttt.js
+  var uttt_exports = {};
+  __export(uttt_exports, {
+    LINES: () => LINES2,
+    OPEN: () => OPEN,
+    TIE: () => TIE,
+    botPick: () => botPick4,
+    createGame: () => createGame2,
+    lineOf: () => lineOf2,
+    restoreGame: () => restoreGame2,
+    rules: () => rules2
+  });
+  var LINES2 = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  var OPEN = 0;
+  var TIE = 3;
+  var lineOf2 = (a, p, off = 0) => LINES2.find((l) => l.every((i4) => a[off + i4] === p)) || null;
+  var rules2 = {
+    init(cfg = {}) {
+      return { cells: new Array(81).fill(0), boards: new Array(9).fill(0), bwin: new Array(9).fill(null), next: -1, turn: cfg.first === 2 ? 2 : 1, over: false, winner: 0, line: null, last: -1, n: 0 };
+    },
+    legal(st, m, p) {
+      if (!Number.isInteger(m) || m < 0 || m > 80 || st.over || st.turn !== p || st.cells[m] !== 0) return false;
+      const b = m / 9 | 0;
+      return st.boards[b] === OPEN && (st.next === -1 || st.next === b);
+    },
+    moves(st, p) {
+      if (st.over || st.turn !== p) return [];
+      const out = [];
+      for (let b = 0; b < 9; b++) if (st.boards[b] === OPEN && (st.next === -1 || st.next === b)) {
+        for (let c = 0; c < 9; c++) if (st.cells[b * 9 + c] === 0) out.push(b * 9 + c);
+      }
+      return out;
+    },
+    // returns fx for the UI: { b, c, p, won (claimed the board), tie (filled it), line (winning line inside the board), mline (winning line of boards), free (rival may play anywhere), next }
+    apply(st, m, p) {
+      st.cells[m] = p;
+      st.last = m;
+      st.n++;
+      const b = m / 9 | 0, c = m % 9, fx = { b, c, p, m, won: false, tie: false, line: null, mline: null, free: false, next: -1 };
+      const line2 = lineOf2(st.cells, p, b * 9);
+      if (line2) {
+        st.boards[b] = p;
+        st.bwin[b] = line2;
+        fx.won = true;
+        fx.line = line2;
+      } else if (st.cells.slice(b * 9, b * 9 + 9).every((v) => v)) {
+        st.boards[b] = TIE;
+        fx.tie = true;
+      }
+      if (fx.won) {
+        const ml = lineOf2(st.boards, p);
+        if (ml) {
+          st.over = true;
+          st.winner = p;
+          st.line = ml;
+          fx.mline = ml;
+        }
+      }
+      if (!st.over && !st.boards.includes(OPEN)) {
+        st.over = true;
+        st.winner = 0;
+      }
+      if (st.over) {
+        st.turn = 0;
+        st.next = -1;
+      } else {
+        st.next = st.boards[c] === OPEN ? c : -1;
+        fx.free = st.next === -1;
+        fx.next = st.next;
+        st.turn = 3 - p;
+      }
+      return fx;
+    }
+  };
+  var createGame2 = (opts) => new TurnGame(rules2, opts);
+  var restoreGame2 = (json, opts) => TurnGame.restore(rules2, json, opts);
+  var clone = (s) => ({ cells: s.cells.slice(), boards: s.boards.slice(), bwin: s.bwin.slice(), next: s.next, turn: s.turn, over: s.over, winner: s.winner, line: s.line, last: s.last, n: s.n });
+  var BW = [11, 9, 11, 9, 14, 9, 11, 9, 11];
+  function evaluate2(s, me) {
+    if (s.over) return s.winner === me ? 1e5 : s.winner === 0 ? 0 : -1e5;
+    const op = 3 - me;
+    let v = 0;
+    for (let b = 0; b < 9; b++) {
+      if (s.boards[b] === me) v += BW[b] * 10;
+      else if (s.boards[b] === op) v -= BW[b] * 10;
+    }
+    for (const l of LINES2) {
+      let a = 0, o = 0, t = 0;
+      for (const i4 of l) {
+        const x = s.boards[i4];
+        if (x === me) a++;
+        else if (x === op) o++;
+        else if (x === TIE) t++;
+      }
+      if (!o && !t) v += a === 2 ? 60 : a === 1 ? 6 : 0;
+      if (!a && !t) v -= o === 2 ? 60 : o === 1 ? 6 : 0;
+    }
+    for (let b = 0; b < 9; b++) {
+      if (s.boards[b] !== OPEN) continue;
+      const o = b * 9;
+      for (const l of LINES2) {
+        let a = 0, e = 0;
+        for (const i4 of l) {
+          const x = s.cells[o + i4];
+          if (x === me) a++;
+          else if (x === op) e++;
+        }
+        if (!e) v += a === 2 ? 7 : a === 1 ? 1 : 0;
+        if (!a) v -= e === 2 ? 7 : e === 1 ? 1 : 0;
+      }
+      if (s.cells[o + 4] === me) v += 2;
+      else if (s.cells[o + 4] === op) v -= 2;
+    }
+    if (s.next !== -1) {
+      const o = s.next * 9, who = s.turn;
+      for (const l of LINES2) {
+        let a = 0, e = 0;
+        for (const i4 of l) {
+          const x = s.cells[o + i4];
+          if (x === who) a++;
+          else if (x) e++;
+        }
+        if (!e && a === 2) v += who === me ? 12 : -12;
+      }
+    } else v += s.turn === me ? 8 : -8;
+    return v;
+  }
+  function search(s, depth, alpha, beta, me, budget) {
+    if (s.over || depth === 0 || budget.n-- <= 0) return evaluate2(s, me);
+    const ms = rules2.moves(s, s.turn), p = s.turn, maxi = p === me;
+    const scored = ms.map((m) => {
+      const b = m / 9 | 0;
+      s.cells[m] = p;
+      const w = lineOf2(s.cells, p, b * 9) ? 1 : 0;
+      s.cells[m] = 0;
+      return [w * 100 + BW[m % 9], m];
+    }).sort((a, b) => b[0] - a[0]);
+    let best = maxi ? -Infinity : Infinity;
+    for (const [, m] of scored) {
+      const c = clone(s);
+      rules2.apply(c, m, p);
+      const v = search(c, depth - 1, alpha, beta, me, budget);
+      if (maxi) {
+        if (v > best) best = v;
+        if (v > alpha) alpha = v;
+      } else {
+        if (v < best) best = v;
+        if (v < beta) beta = v;
+      }
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+  function botPick4(game, level = 2) {
+    const s = game.state, p = game.me, ms = rules2.moves(s, p);
+    if (!ms.length) return void 0;
+    const rnd6 = (a) => a[Math.floor(Math.random() * a.length)];
+    if (level <= 1) {
+      const wins = ms.filter((m) => {
+        s.cells[m] = p;
+        const w = !!lineOf2(s.cells, p, (m / 9 | 0) * 9);
+        s.cells[m] = 0;
+        return w;
+      });
+      if (wins.length && Math.random() < 0.7) return rnd6(wins);
+      return rnd6(ms);
+    }
+    const rate = (m, depth, budget2) => {
+      const c = clone(s);
+      rules2.apply(c, m, p);
+      return search(c, depth, -Infinity, Infinity, p, budget2) + Math.random() * 0.5;
+    };
+    if (level === 2) {
+      let best = -Infinity, pickM2 = ms[0];
+      for (const m of ms) {
+        const v = rate(m, 1, { n: 1e9 });
+        if (v > best) {
+          best = v;
+          pickM2 = m;
+        }
+      }
+      return pickM2;
+    }
+    let pickM = ms[0];
+    const budget = { n: 4e4 };
+    for (let d = 2; d <= 7; d++) {
+      let best = -Infinity, cur2 = ms[0];
+      const b2 = { n: budget.n };
+      for (const m of ms) {
+        const v = rate(m, d - 1, b2);
+        if (v > best) {
+          best = v;
+          cur2 = m;
+        }
+        if (b2.n <= 0) break;
+      }
+      if (b2.n <= 0 && d > 2) break;
+      pickM = cur2;
+      budget.n = b2.n;
+      if (best > 5e4 || budget.n <= 0) break;
+    }
+    return pickM;
+  }
+
+  // games/ultimate-ttt/ui.js
+  var INK = "#1b1b1b";
+  var PINK = "#ff2d87";
+  var BLUE = "#13b5ff";
+  var YEL = "#ffe14a";
+  var PAPER = "#fbf7ee";
+  var COL = { 1: PINK, 2: BLUE };
+  var RGB = { 1: "255,45,135", 2: "19,181,255" };
+  var HEAD = "'Arial Black','Impact',system-ui,sans-serif";
+  var BODY = "'Trebuchet MS','Verdana',system-ui,sans-serif";
+  var hash = (a, b) => {
+    const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  var THEME = {
+    fx: "street",
+    accent: PINK,
+    vars: { "--font": BODY, "--ink": INK, "--panel": "#1b1b1b", "--btn": YEL, "--bw": "3px", "--radius": "4px", "--ls": ".04em", "--fw": "800" },
+    head: (t) => t,
+    comms: "SPRAY SAYS",
+    live: "",
+    css: `.cc.th-street{color:${INK};font-family:${BODY}}
+.cc.th-street .cc-top{border-bottom:3px solid ${INK}}.cc.th-street .cc-title{font:italic 900 22px ${HEAD};letter-spacing:.06em;text-align:center;color:${INK};text-shadow:2px 2px 0 ${PINK},4px 4px 0 ${BLUE};transform:skewX(-6deg)}.cc.th-street .cc-dot{display:none}
+.cc.th-street .cc-wrap{position:relative;background:rgba(251,247,238,.94);border:0;border-radius:3px;padding:10px;box-shadow:0 12px 24px rgba(0,0,0,.4)}
+.cc.th-street .cc-wrap::before,.cc.th-street .cc-wrap::after{content:'';position:absolute;top:-9px;width:64px;height:18px;background:rgba(255,225,74,.88);box-shadow:0 1px 3px rgba(0,0,0,.3)}.cc.th-street .cc-wrap::before{left:16px;transform:rotate(-7deg)}.cc.th-street .cc-wrap::after{right:16px;transform:rotate(6deg)}
+.cc.th-street .cc-c,.cc.th-street .cc-scan{display:none}
+.cc.th-street .cc-stat{background:${INK};border:0;border-radius:4px;box-shadow:0 3px 0 ${PINK};color:#fff}.cc.th-street .cc-stat b{color:${YEL};text-shadow:none;font:900 22px ${HEAD}}.cc.th-street .cc-stat span{color:#ddd;opacity:1}
+.cc.th-street .cc-m i{background:rgba(27,27,27,.15)}.cc.th-street .cc-m i.on{background:${PINK};box-shadow:none}
+.cc.th-street .cc-comms{background:#fffdf0;border:0;border-left:6px solid ${PINK};border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.3);font:600 12.5px 'Courier New',monospace;color:${INK}}.cc.th-street .cc-comms h4{color:${PINK};opacity:1;letter-spacing:.25em;font-family:${HEAD};font-weight:900}
+.cc.th-street .cc-l .t{display:none}.cc.th-street .cc-l b{color:${PINK};font-family:${HEAD}}.cc.th-street .cc-l.good{color:#0a7d3e}.cc.th-street .cc-l.bad{color:#c1123f}.cc.th-street .cc-l.alert{color:#a15c00}
+.cc.th-street .gk-st{background:${INK};color:#fff;border:0;border-radius:4px;box-shadow:0 3px 0 ${PINK};font-size:14px;font-weight:700}.cc.th-street .gk-st.me{box-shadow:0 3px 0 ${YEL}}
+.cc.th-street .gk button{color:${INK};background:${YEL};border:3px solid ${INK};box-shadow:0 3px 0 ${INK};border-radius:4px;font-weight:900}.cc.th-street .gk button:active{transform:translateY(3px);box-shadow:none}.cc.th-street .gk-bot .go{background:${PINK};color:#fff}`,
+    bg(c, { W: W2, H, T }) {
+      const g = c.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#ebe5d8");
+      g.addColorStop(1, "#cdc4b2");
+      c.fillStyle = g;
+      c.fillRect(0, 0, W2, H);
+      const bh = 30, bw = 64;
+      c.lineWidth = 1.2;
+      c.strokeStyle = "rgba(110,80,60,.2)";
+      for (let r = 0, y = 0; y < H + bh; y += bh, r++) {
+        c.beginPath();
+        c.moveTo(0, y);
+        c.lineTo(W2, y);
+        for (let x = r % 2 * (bw / 2); x < W2 + bw; x += bw) {
+          c.moveTo(x, y);
+          c.lineTo(x, y + bh);
+        }
+        c.stroke();
+      }
+      const S2 = THEME._s || (THEME._s = { splat: Array.from({ length: 9 }, (_, i4) => ({ x: hash(i4, 1), y: hash(i4, 2), r: 30 + hash(i4, 3) * 70, col: [PINK, BLUE, YEL, "#7cf06a"][i4 % 4], dots: Array.from({ length: 10 }, (_2, j) => ({ a: hash(i4, 10 + j) * 6.283, d: 1.1 + hash(i4, 30 + j) * 1.1, r: 1.5 + hash(i4, 50 + j) * 5 })) })), st: Array.from({ length: 11 }, () => ({ x: Math.random(), y: Math.random(), s: 20 + Math.random() * 18, v: 8e-3 + Math.random() * 0.014, r: Math.random() * 6, rv: (Math.random() - 0.5) * 0.35, k: Math.floor(Math.random() * 4) })) });
+      for (const s of S2.splat) {
+        const x = s.x * W2, y = s.y * H;
+        c.fillStyle = s.col;
+        c.globalAlpha = 0.22;
+        c.beginPath();
+        c.arc(x, y, s.r, 0, 6.283);
+        c.fill();
+        c.globalAlpha = 0.3;
+        for (const d of s.dots) {
+          c.beginPath();
+          c.arc(x + Math.cos(d.a) * s.r * d.d, y + Math.sin(d.a) * s.r * d.d, d.r, 0, 6.283);
+          c.fill();
+        }
+      }
+      c.globalAlpha = 1;
+      for (const b of S2.st) {
+        b.y -= b.v * 0.016;
+        b.r += b.rv * 0.016;
+        if (b.y < -0.1) {
+          b.y = 1.1;
+          b.x = Math.random();
+        }
+        c.save();
+        c.translate(b.x * W2, b.y * H);
+        c.rotate(b.r + Math.sin(T * 0.5 + b.x * 9) * 0.1);
+        c.globalAlpha = 0.6;
+        const s = b.s;
+        c.lineJoin = "round";
+        c.lineWidth = 5;
+        c.strokeStyle = "#fff";
+        const path = () => {
+          c.beginPath();
+          if (b.k === 0) {
+            for (let i4 = 0; i4 < 10; i4++) {
+              const a = i4 * Math.PI / 5 - Math.PI / 2, d = i4 % 2 ? s * 0.22 : s * 0.5;
+              c.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+            }
+            c.closePath();
+          } else if (b.k === 1) c.arc(0, 0, s * 0.45, 0, 6.283);
+          else if (b.k === 2) {
+            c.moveTo(0, s * 0.4);
+            c.bezierCurveTo(-s * 0.7, -s * 0.05, -s * 0.3, -s * 0.5, 0, -s * 0.15);
+            c.bezierCurveTo(s * 0.3, -s * 0.5, s * 0.7, -s * 0.05, 0, s * 0.4);
+          } else {
+            c.moveTo(0, -s * 0.5);
+            c.lineTo(s * 0.4, 0);
+            c.lineTo(0, s * 0.5);
+            c.lineTo(-s * 0.4, 0);
+            c.closePath();
+          }
+        };
+        path();
+        c.stroke();
+        c.fillStyle = [YEL, "#ffd23f", PINK, BLUE][b.k];
+        path();
+        c.fill();
+        if (b.k === 1) {
+          c.fillStyle = INK;
+          c.beginPath();
+          c.arc(-s * 0.15, -s * 0.1, s * 0.05, 0, 6.283);
+          c.arc(s * 0.15, -s * 0.1, s * 0.05, 0, 6.283);
+          c.fill();
+          c.lineWidth = 2.2;
+          c.strokeStyle = INK;
+          c.beginPath();
+          c.arc(0, s * 0.02, s * 0.25, 0.25, 2.9);
+          c.stroke();
+        }
+        c.restore();
+      }
+    }
+  };
+  function mountUttt(root, game, opts = {}) {
+    let K2 = null, ox = 0, oy = 0, S2 = 0, B = 0, pb = 0, cs = 0, aim = -1, hover = -1;
+    const placedAt = {}, claimAt = {}, drips = [];
+    const geo = (m) => {
+      const b = m / 9 | 0, c = m % 9, x = ox + b % 3 * B + pb + c % 3 * cs, y = oy + (b / 3 | 0) * B + pb + (c / 3 | 0) * cs;
+      return { x, y, cx: x + cs / 2, cy: y + cs / 2 };
+    };
+    const cellAt = (px, py) => {
+      const bx = Math.floor((px - ox) / B), by = Math.floor((py - oy) / B);
+      if (bx < 0 || by < 0 || bx > 2 || by > 2) return -1;
+      const lx = px - ox - bx * B - pb, ly = py - oy - by * B - pb;
+      const cx = Math.floor(lx / cs), cy = Math.floor(ly / cs);
+      if (cx < 0 || cy < 0 || cx > 2 || cy > 2) return -1;
+      return (by * 3 + bx) * 9 + cy * 3 + cx;
+    };
+    const legalMine = (m) => m >= 0 && game.phase === "playing" && game.myTurn && rules2.legal(game.state, m, game.me);
+    function wline(c, x1, y1, x2, y2, w, col, seed) {
+      const n = 7, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      c.beginPath();
+      for (let i4 = 0; i4 <= n; i4++) {
+        const t = i4 / n, o = i4 === 0 || i4 === n ? 0 : (hash(seed, i4) - 0.5) * w * 0.7;
+        c.lineTo(x1 + dx * t + nx * o, y1 + dy * t + ny * o);
+      }
+      c.stroke();
+    }
+    function mark(c, p, cx, cy, r, w, u, alpha = 1) {
+      c.save();
+      c.globalAlpha = alpha;
+      c.lineCap = "round";
+      const col = COL[p];
+      for (const pass of [0, 1]) {
+        c.strokeStyle = pass ? col : INK;
+        c.lineWidth = pass ? w : w + 4.5;
+        if (p === 1) {
+          const a = clamp(u * 2, 0, 1), b = clamp(u * 2 - 1, 0, 1);
+          c.beginPath();
+          c.moveTo(cx - r, cy - r);
+          c.lineTo(cx - r + 2 * r * a, cy - r + 2 * r * a);
+          c.stroke();
+          if (b > 0) {
+            c.beginPath();
+            c.moveTo(cx + r, cy - r);
+            c.lineTo(cx + r - 2 * r * b, cy - r + 2 * r * b);
+            c.stroke();
+          }
+        } else {
+          c.beginPath();
+          c.ellipse(cx, cy, r, r * 0.94, -0.3, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(u, 1e-3, 1));
+          c.stroke();
+        }
+      }
+      c.restore();
+    }
+    const addDrip = (x, y, len, p, w) => {
+      drips.push({ x, y, len, p, w, t0: K2.T });
+      if (drips.length > 70) drips.shift();
+    };
+    const ui = mountGame(root, game, {
+      ...opts,
+      title: "ULTIMATE TIC-TAC-TOE",
+      theme: THEME,
+      aspect: 1,
+      overhead: 330,
+      blend: "source-over",
+      bannerFont: HEAD,
+      bannerStroke: INK,
+      bannerGlow: 0,
+      confettiCols: ["255,45,135", "19,181,255", "255,225,74", "255,255,255"],
+      sfx: {
+        tag1: ({ tone: tone2, noise: noise2 }) => {
+          noise2 && noise2(0.07, { vol: 0.03 });
+          tone2(520, 0, 0.08, { type: "triangle", to: 330, vol: 0.06 });
+        },
+        tag2: ({ tone: tone2, noise: noise2 }) => {
+          noise2 && noise2(0.07, { vol: 0.03 });
+          tone2(680, 0, 0.08, { type: "triangle", to: 440, vol: 0.06 });
+        },
+        claim: ({ tone: tone2 }) => [392, 523, 659, 784].forEach((f, i4) => tone2(f, i4 * 0.06, 0.18, { type: "square", vol: 0.04 })),
+        free: ({ tone: tone2 }) => tone2(880, 0, 0.12, { type: "triangle", to: 1175, vol: 0.05 })
+      },
+      texts: {
+        speaker: "SPRAY",
+        intro: "Your cell decides which board your rival plays in next. Claim three boards in a row!",
+        start: ["TAG BATTLE!", "Claim three boards in a row to win."],
+        won: ["YOU WIN!", "The whole wall is yours!"],
+        lost: ["TAGGED OUT!", "They owned the wall. Rematch?"],
+        draw: ["A DRAW!", "Every board decided, nobody owns the wall."],
+        colors: { start: YEL, won: YEL, lost: "#fff", draw: "#9fe8ff" },
+        myTurn: "Your move.",
+        turn: ["Your tag!", "Your move, writer.", "Pick your spot."],
+        ambient: [["SPRAY", "The cell you pick sends them to that board. Choose wisely!"], ["SPRAY", "Sending them to a finished board gives them a free move."], ["SPRAY", "A tie board counts for nobody."]]
+      },
+      chipColor: (g) => COL[g.me],
+      status(g) {
+        if (g.phase === "over") return g.winner === 0 ? "Draw. Every board is decided." : g.winner === g.me ? g.verdict === "forfeit" ? "They bailed. You win!" : g.verdict === "cheat" ? "Foul play. You win." : "You own the wall. You win!" : g.verdict === "forfeit" ? "You gave up." : "They own the wall.";
+        if (!g.myTurn) return `${opts.names?.them || "RIVAL"} is thinking\u2026`;
+        return g.state.next === -1 ? "Free move! Tag any open board." : "Your move. Play in the taped board.";
+      },
+      hud(g, cc) {
+        const st = g.state, mine = st.boards.filter((x) => x === g.me).length, theirs = st.boards.filter((x) => x === 3 - g.me).length;
+        cc.stat("YOU", mine);
+        cc.stat("RIVAL", theirs);
+        cc.stat("OPEN", st.boards.filter((x) => x === 0).length);
+        cc.stat("MOVES", st.n);
+      },
+      layout(k) {
+        K2 = k;
+        const m = 8;
+        S2 = Math.min(k.W, k.H) - 2 * m;
+        ox = (k.W - S2) / 2;
+        oy = (k.H - S2) / 2;
+        B = S2 / 3;
+        pb = B * 0.1;
+        cs = (B - 2 * pb) / 3;
+      },
+      onEvent(n, d, k) {
+        if (n !== "move") return;
+        const { fx, m } = d, g = geo(m), p = fx.p;
+        placedAt[m] = k.T;
+        k.sfx(p === 1 ? "tag1" : "tag2");
+        k.spark(g.cx, g.cy, 16, RGB[p], 0.8, 1.2);
+        if (hash(m, 5) < 0.65) addDrip(g.cx + (hash(m, 6) - 0.5) * cs * 0.5, g.cy + cs * 0.3, cs * (0.25 + hash(m, 7) * 0.45), p, 2.6);
+        if (fx.won) {
+          claimAt[fx.b] = k.T;
+          const bx = ox + fx.b % 3 * B + B / 2, by = oy + (fx.b / 3 | 0) * B + B / 2;
+          k.sfx("claim");
+          k.shake(0.3);
+          k.spark(bx, by, 50, RGB[p], 1.4, 1.5);
+          k.ring(bx, by, B * 0.2, B * 0.9, RGB[p], 0.6);
+          if (!fx.mline) k.banner("BOARD!", COL[p], 26);
+          for (let i4 = 0; i4 < 3; i4++) addDrip(bx + (i4 - 1) * B * 0.25 + (hash(m, 9 + i4) - 0.5) * 8, by + B * 0.32, B * (0.18 + hash(m, 12 + i4) * 0.25), p, 4);
+          k.say("SPRAY", d.mine ? `You claimed board ${fx.b + 1}!` : `They claimed board ${fx.b + 1}.`, d.mine ? "good" : "bad");
+        } else if (fx.tie) k.say("SPRAY", `Board ${fx.b + 1} filled up: a tie board.`, "info");
+        if (fx.free && !fx.mline && !k.game.state.over) {
+          k.sfx("free");
+          k.say("SPRAY", d.mine ? "They were sent to a finished board: free move for them!" : "Free move! Pick any open board.", d.mine ? "alert" : "good");
+        }
+      },
+      pointer: {
+        down(x, y) {
+          const m = cellAt(x, y);
+          aim = legalMine(m) ? m : -1;
+        },
+        move(x, y, k) {
+          const m = cellAt(x, y);
+          if (k.mouse.down) aim = legalMine(m) ? m : -1;
+          else hover = legalMine(m) ? m : -1;
+        },
+        up(x, y) {
+          const m = cellAt(x, y);
+          const shot = aim >= 0 && m === aim ? aim : legalMine(m) && aim >= 0 ? m : -1;
+          aim = -1;
+          if (shot >= 0 && legalMine(shot)) game.play(shot);
+        },
+        leave() {
+          aim = -1;
+          hover = -1;
+        }
+      },
+      draw(k) {
+        const c = k.cx, T = k.T, st = game.state, myTurn = game.phase === "playing" && game.myTurn;
+        c.fillStyle = "rgba(0,0,0,.25)";
+        k.rrect(ox - 2 + 5, oy - 2 + 6, S2 + 4, S2 + 4, 6);
+        c.fill();
+        c.fillStyle = PAPER;
+        k.rrect(ox - 2, oy - 2, S2 + 4, S2 + 4, 6);
+        c.fill();
+        c.lineWidth = 2.5;
+        c.strokeStyle = INK;
+        k.rrect(ox - 2, oy - 2, S2 + 4, S2 + 4, 6);
+        c.stroke();
+        for (let b = 0; b < 9; b++) {
+          const bx = ox + b % 3 * B + pb, by = oy + (b / 3 | 0) * B + pb, w = cs * 3;
+          for (let i4 = 1; i4 < 3; i4++) {
+            wline(c, bx + i4 * cs, by + 3, bx + i4 * cs, by + w - 3, 2.4, "rgba(27,27,27,.75)", b * 20 + i4);
+            wline(c, bx + 3, by + i4 * cs, bx + w - 3, by + i4 * cs, 2.4, "rgba(27,27,27,.75)", b * 20 + 5 + i4);
+          }
+        }
+        if (game.phase === "playing") {
+          const targets = st.next === -1 ? st.boards.map((v, b) => v === 0 ? b : -1).filter((b) => b >= 0) : [st.next];
+          const free2 = st.next === -1;
+          for (const b of targets) {
+            const x = ox + b % 3 * B + 3, y = oy + (b / 3 | 0) * B + 3, w = B - 6;
+            c.save();
+            c.globalAlpha = free2 ? 0.45 + 0.2 * Math.sin(T * 4) : 1;
+            k.rrect(x, y, w, w, 5);
+            c.lineWidth = free2 ? 5 : 8;
+            c.strokeStyle = INK;
+            c.stroke();
+            c.setLineDash([9, 9]);
+            c.lineDashOffset = -T * 22;
+            c.strokeStyle = YEL;
+            c.lineCap = "butt";
+            k.rrect(x, y, w, w, 5);
+            c.stroke();
+            c.restore();
+          }
+          if (!free2) {
+            const x = ox + st.next % 3 * B, y = oy + (st.next / 3 | 0) * B;
+            c.fillStyle = `rgba(255,225,74,${0.14 + 0.07 * Math.sin(T * 4)})`;
+            c.fillRect(x + 4, y + 4, B - 8, B - 8);
+          }
+        }
+        for (let m = 0; m < 81; m++) {
+          const p = st.cells[m];
+          if (!p) continue;
+          const g = geo(m), b = m / 9 | 0, dim = st.boards[b] !== 0, u = clamp((T - (placedAt[m] === void 0 ? -99 : placedAt[m])) / 0.26, 0, 1), pop = u < 1 ? 1 + 0.2 * Math.sin(u * 3.14) : 1;
+          mark(c, p, g.cx, g.cy, cs * 0.3 * pop, Math.max(3, cs * 0.14), u, dim ? 0.28 : 1);
+        }
+        if (st.last >= 0 && game.phase === "playing") {
+          const g = geo(st.last);
+          c.strokeStyle = "rgba(27,27,27,.55)";
+          c.lineWidth = 1.6;
+          c.setLineDash([3, 3]);
+          c.beginPath();
+          c.arc(g.cx, g.cy, cs * 0.46, 0, 6.283);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        if (myTurn) {
+          c.fillStyle = "rgba(27,27,27,.28)";
+          for (const m of rules2.moves(st, game.me)) {
+            if (m === aim || m === hover) continue;
+            const g = geo(m);
+            c.beginPath();
+            c.arc(g.cx, g.cy, 2.2, 0, 6.283);
+            c.fill();
+          }
+          const target = aim >= 0 ? aim : hover;
+          if (target >= 0) {
+            const g = geo(target);
+            c.fillStyle = `rgba(${RGB[game.me]},.18)`;
+            k.rrect(g.x + 2, g.y + 2, cs - 4, cs - 4, 5);
+            c.fill();
+            mark(c, game.me, g.cx, g.cy, cs * 0.3, Math.max(3, cs * 0.14), 1, aim >= 0 ? 0.85 : 0.5);
+          }
+        }
+        for (let b = 0; b < 9; b++) {
+          const v = st.boards[b];
+          if (!v) continue;
+          const bx = ox + b % 3 * B, by = oy + (b / 3 | 0) * B, cx = bx + B / 2, cy = by + B / 2;
+          if (v === TIE) {
+            c.fillStyle = "rgba(120,120,130,.22)";
+            k.rrect(bx + 4, by + 4, B - 8, B - 8, 5);
+            c.fill();
+            c.save();
+            c.translate(cx, cy);
+            c.rotate(-0.35);
+            c.fillStyle = "rgba(27,27,27,.45)";
+            c.font = `900 ${B * 0.22}px ${HEAD}`;
+            c.textAlign = "center";
+            c.textBaseline = "middle";
+            c.fillText("TIE", 0, 0);
+            c.restore();
+            continue;
+          }
+          const u = clamp((T - (claimAt[b] === void 0 ? -99 : claimAt[b])) / 0.45, 0, 1);
+          c.fillStyle = `rgba(${RGB[v]},${0.16 * u})`;
+          k.rrect(bx + 4, by + 4, B - 8, B - 8, 5);
+          c.fill();
+          mark(c, v, cx, cy, B * 0.34, B * 0.1, u, 0.92);
+        }
+        for (let i4 = 1; i4 < 3; i4++) {
+          wline(c, ox + i4 * B, oy + 6, ox + i4 * B, oy + S2 - 6, 6, INK, 91 + i4);
+          wline(c, ox + 6, oy + i4 * B, ox + S2 - 6, oy + i4 * B, 6, INK, 95 + i4);
+        }
+        for (const d of drips) {
+          const u = clamp((T - d.t0) / 1.8, 0, 1), L3 = d.len * (1 - Math.pow(1 - u, 2));
+          if (L3 < 1) continue;
+          c.strokeStyle = COL[d.p];
+          c.lineWidth = d.w;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(d.x, d.y);
+          c.lineTo(d.x, d.y + L3);
+          c.stroke();
+          c.fillStyle = COL[d.p];
+          c.beginPath();
+          c.arc(d.x, d.y + L3, d.w * 0.9, 0, 6.283);
+          c.fill();
+        }
+        if (st.over && st.line && st.winner) {
+          const a = st.line[0], z = st.line[2], u = clamp((T - (claimAt[a] === void 0 ? 0 : Math.max(claimAt[a], claimAt[z] || 0)) - 0.2) / 0.6, 0, 1) || 1;
+          const p1 = [ox + a % 3 * B + B / 2, oy + (a / 3 | 0) * B + B / 2], p2 = [ox + z % 3 * B + B / 2, oy + (z / 3 | 0) * B + B / 2];
+          const e = [p1[0] + (p2[0] - p1[0]) * u, p1[1] + (p2[1] - p1[1]) * u];
+          wline(c, p1[0], p1[1], e[0], e[1], B * 0.1 + 6, INK, 77);
+          wline(c, p1[0], p1[1], e[0], e[1], B * 0.1, COL[st.winner], 78);
+        }
+      }
+    });
+    return ui;
+  }
+
+  // games/tictactoe/ui.js
+  var INK2 = "#1b1b1b";
+  var PINK2 = "#ff2d87";
+  var BLUE2 = "#13b5ff";
+  var YEL2 = "#ffe14a";
+  var PAPER2 = "#fbf7ee";
+  var COL2 = { 1: PINK2, 2: BLUE2 };
+  var RGB2 = { 1: "255,45,135", 2: "19,181,255" };
+  var HEAD2 = "'Arial Black','Impact',system-ui,sans-serif";
+  var hash2 = (a, b) => {
+    const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  var THEME2 = { ...THEME, _s: void 0 };
+  function mountTtt(root, game, opts = {}) {
+    let K2 = null, ox = 0, oy = 0, S2 = 0, cs = 0, aim = -1, hover = -1;
+    const placedAt = {};
+    const cellAt = (px, py) => {
+      const x = Math.floor((px - ox) / cs), y = Math.floor((py - oy) / cs);
+      return x < 0 || y < 0 || x > 2 || y > 2 ? -1 : y * 3 + x;
+    };
+    const legalMine = (m) => m >= 0 && game.phase === "playing" && game.myTurn && rules.legal(game.state, m, game.me);
+    function wline(c, x1, y1, x2, y2, w, col, seed) {
+      const n = 8, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      c.beginPath();
+      for (let i4 = 0; i4 <= n; i4++) {
+        const t = i4 / n, o = i4 === 0 || i4 === n ? 0 : (hash2(seed, i4) - 0.5) * w * 0.6;
+        c.lineTo(x1 + dx * t + nx * o, y1 + dy * t + ny * o);
+      }
+      c.stroke();
+    }
+    function mark(c, p, cx, cy, r, w, u, alpha = 1) {
+      c.save();
+      c.globalAlpha = alpha;
+      c.lineCap = "round";
+      const col = COL2[p];
+      for (const pass of [0, 1]) {
+        c.strokeStyle = pass ? col : INK2;
+        c.lineWidth = pass ? w : w + 6;
+        if (p === 1) {
+          const a = clamp(u * 2, 0, 1), b = clamp(u * 2 - 1, 0, 1);
+          c.beginPath();
+          c.moveTo(cx - r, cy - r);
+          c.lineTo(cx - r + 2 * r * a, cy - r + 2 * r * a);
+          c.stroke();
+          if (b > 0) {
+            c.beginPath();
+            c.moveTo(cx + r, cy - r);
+            c.lineTo(cx + r - 2 * r * b, cy - r + 2 * r * b);
+            c.stroke();
+          }
+        } else {
+          c.beginPath();
+          c.ellipse(cx, cy, r, r * 0.94, -0.3, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(u, 1e-3, 1));
+          c.stroke();
+        }
+      }
+      c.restore();
+    }
+    return mountGame(root, game, {
+      ...opts,
+      title: "TIC-TAC-TOE",
+      theme: THEME2,
+      aspect: 1,
+      overhead: 330,
+      blend: "source-over",
+      bannerFont: HEAD2,
+      bannerStroke: INK2,
+      bannerGlow: 0,
+      confettiCols: ["255,45,135", "19,181,255", "255,225,74", "255,255,255"],
+      sfx: { tag1: ({ tone: tone2, noise: noise2 }) => {
+        noise2 && noise2(0.07, { vol: 0.03 });
+        tone2(520, 0, 0.08, { type: "triangle", to: 330, vol: 0.06 });
+      }, tag2: ({ tone: tone2, noise: noise2 }) => {
+        noise2 && noise2(0.07, { vol: 0.03 });
+        tone2(680, 0, 0.08, { type: "triangle", to: 440, vol: 0.06 });
+      } },
+      texts: {
+        speaker: "SPRAY",
+        intro: "Get three in a row to win.",
+        start: ["TAG BATTLE!", "Three in a row wins."],
+        won: ["YOU WIN!", "Three in a row. Nice one!"],
+        lost: ["TAGGED OUT!", "They got three. Rematch?"],
+        draw: ["DRAW!", "Board full. Nobody wins."],
+        colors: { start: YEL2, won: YEL2, lost: "#fff", draw: "#9fe8ff" },
+        myTurn: "Your move.",
+        turn: ["Your turn!", "Pick your spot."],
+        ambient: [["SPRAY", "Take the middle if you can."], ["SPRAY", "Block their two-in-a-row!"]]
+      },
+      chipColor: (g) => COL2[g.me],
+      status(g) {
+        if (g.phase === "over") return g.winner === 0 ? "Draw. The board is full." : g.winner === g.me ? g.verdict === "forfeit" ? "They bailed. You win!" : g.verdict === "cheat" ? "Foul play. You win." : "Three in a row. You win!" : g.verdict === "forfeit" ? "You gave up." : "They got three in a row.";
+        return g.myTurn ? "Your move. Tap a square." : `${opts.names?.them || "RIVAL"} is thinking\u2026`;
+      },
+      hud(g, cc) {
+        const st = g.state;
+        cc.stat("YOU", g.me === 1 ? "X" : "O");
+        cc.stat("RIVAL", g.me === 1 ? "O" : "X");
+        cc.stat("MOVES", st.n);
+      },
+      layout(k) {
+        K2 = k;
+        const m = 14;
+        S2 = Math.min(k.W, k.H) - 2 * m;
+        ox = (k.W - S2) / 2;
+        oy = (k.H - S2) / 2;
+        cs = S2 / 3;
+      },
+      onEvent(n, d, k) {
+        if (n !== "move") return;
+        const { m, p } = d;
+        placedAt[m] = k.T;
+        const x = ox + m % 3 * cs + cs / 2, y = oy + Math.floor(m / 3) * cs + cs / 2;
+        k.sfx(p === 1 ? "tag1" : "tag2");
+        k.spark(x, y, 16, RGB2[p], 0.8, 1.2);
+      },
+      pointer: {
+        down(x, y) {
+          const m = cellAt(x, y);
+          aim = legalMine(m) ? m : -1;
+        },
+        move(x, y, k) {
+          const m = cellAt(x, y);
+          if (k.mouse.down) aim = legalMine(m) ? m : -1;
+          else hover = legalMine(m) ? m : -1;
+        },
+        up(x, y) {
+          const m = cellAt(x, y);
+          const shot = aim >= 0 && m === aim ? aim : legalMine(m) && aim >= 0 ? m : -1;
+          aim = -1;
+          if (shot >= 0 && legalMine(shot)) game.play(shot);
+        },
+        leave() {
+          aim = -1;
+          hover = -1;
+        }
+      },
+      draw(k) {
+        const c = k.cx, T = k.T, st = game.state, myTurn = game.phase === "playing" && game.myTurn;
+        c.fillStyle = "rgba(0,0,0,.25)";
+        k.rrect(ox - 4 + 5, oy - 4 + 6, S2 + 8, S2 + 8, 8);
+        c.fill();
+        c.fillStyle = PAPER2;
+        k.rrect(ox - 4, oy - 4, S2 + 8, S2 + 8, 8);
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = INK2;
+        k.rrect(ox - 4, oy - 4, S2 + 8, S2 + 8, 8);
+        c.stroke();
+        for (let i4 = 1; i4 < 3; i4++) {
+          wline(c, ox + i4 * cs, oy + 14, ox + i4 * cs, oy + S2 - 14, 7, INK2, 11 + i4);
+          wline(c, ox + 14, oy + i4 * cs, ox + S2 - 14, oy + i4 * cs, 7, INK2, 21 + i4);
+        }
+        for (let m = 0; m < 9; m++) {
+          const p = st.cells[m];
+          if (!p) continue;
+          const cx = ox + m % 3 * cs + cs / 2, cy = oy + Math.floor(m / 3) * cs + cs / 2, u = clamp((T - (placedAt[m] === void 0 ? -99 : placedAt[m])) / 0.26, 0, 1), pop = u < 1 ? 1 + 0.2 * Math.sin(u * 3.14) : 1;
+          mark(c, p, cx, cy, cs * 0.28 * pop, Math.max(5, cs * 0.12), u, 1);
+        }
+        if (st.last >= 0 && game.phase === "playing") {
+          const cx = ox + st.last % 3 * cs + cs / 2, cy = oy + Math.floor(st.last / 3) * cs + cs / 2;
+          c.strokeStyle = "rgba(27,27,27,.5)";
+          c.lineWidth = 1.8;
+          c.setLineDash([4, 4]);
+          c.beginPath();
+          c.arc(cx, cy, cs * 0.44, 0, 6.283);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        if (myTurn) {
+          c.fillStyle = "rgba(27,27,27,.28)";
+          for (const m of rules.moves(st, game.me)) {
+            if (m === aim || m === hover) continue;
+            c.beginPath();
+            c.arc(ox + m % 3 * cs + cs / 2, oy + Math.floor(m / 3) * cs + cs / 2, 3.2, 0, 6.283);
+            c.fill();
+          }
+          const t = aim >= 0 ? aim : hover;
+          if (t >= 0) {
+            const cx = ox + t % 3 * cs + cs / 2, cy = oy + Math.floor(t / 3) * cs + cs / 2;
+            c.fillStyle = `rgba(${RGB2[game.me]},.18)`;
+            k.rrect(cx - cs / 2 + 6, cy - cs / 2 + 6, cs - 12, cs - 12, 8);
+            c.fill();
+            mark(c, game.me, cx, cy, cs * 0.28, Math.max(5, cs * 0.12), 1, aim >= 0 ? 0.85 : 0.5);
+          }
+        }
+        if (st.over && st.line && st.winner) {
+          const a = st.line[0], z = st.line[2], p1 = [ox + a % 3 * cs + cs / 2, oy + Math.floor(a / 3) * cs + cs / 2], p2 = [ox + z % 3 * cs + cs / 2, oy + Math.floor(z / 3) * cs + cs / 2], u = clamp((T - (placedAt[st.last] || 0) - 0.2) / 0.5, 0, 1) || 1, e = [p1[0] + (p2[0] - p1[0]) * u, p1[1] + (p2[1] - p1[1]) * u];
+          wline(c, p1[0], p1[1], e[0], e[1], 16, INK2, 77);
+          wline(c, p1[0], p1[1], e[0], e[1], 9, COL2[st.winner], 78);
+        }
+      }
+    });
+  }
+
+  // games/checkers/checkers.js
+  var checkers_exports = {};
+  __export(checkers_exports, {
+    N: () => N3,
+    botPick: () => botPick5,
+    count: () => count,
+    createGame: () => createGame3,
+    idx: () => idx4,
+    isKing: () => isKing,
+    kings: () => kings,
+    movesFor: () => movesFor,
+    owner: () => owner,
+    restoreGame: () => restoreGame3,
+    rules: () => rules3
+  });
+  var N3 = 8;
+  var idx4 = (c, r) => r * N3 + c;
+  var owner = (v) => v > 2 ? v - 2 : v;
+  var isKing = (v) => v > 2;
+  var dir = (p) => p === 1 ? -1 : 1;
+  var inside = (c, r) => c >= 0 && r >= 0 && c < N3 && r < N3;
+  var KDIRS = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
+  var dirsFor = (v) => isKing(v) ? KDIRS : KDIRS.filter((d) => d[1] === dir(owner(v)));
+  var crownRow = (p) => p === 1 ? 0 : N3 - 1;
+  function startBoard() {
+    const b = new Array(64).fill(0);
+    for (let r = 0; r < N3; r++) for (let c = 0; c < N3; c++) if ((r + c) % 2 === 1) {
+      if (r < 3) b[idx4(c, r)] = 2;
+      else if (r > 4) b[idx4(c, r)] = 1;
+    }
+    return b;
+  }
+  function jumpPaths(b, i4, v, p, taken = [], path = [i4]) {
+    const c0 = i4 % N3, r0 = Math.floor(i4 / N3), out = [];
+    for (const [dc, dr] of dirsFor(v)) {
+      const mc = c0 + dc, mr = r0 + dr, lc = c0 + 2 * dc, lr = r0 + 2 * dr;
+      if (!inside(lc, lr)) continue;
+      const mid = idx4(mc, mr), land = idx4(lc, lr), mv = b[mid];
+      if (!mv || owner(mv) === p || taken.includes(mid)) continue;
+      if (b[land] && land !== path[0]) continue;
+      if (b[land] && land === path[0] && !taken.length) continue;
+      const crowned = !isKing(v) && lr === crownRow(p), next = [...taken, mid], np = [...path, land];
+      const more = crowned ? [] : jumpPaths(b, land, v, p, next, np);
+      if (more.length) out.push(...more);
+      else out.push(np);
+    }
+    return out;
+  }
+  function stepPaths(b, i4, v) {
+    const c0 = i4 % N3, r0 = Math.floor(i4 / N3), out = [];
+    for (const [dc, dr] of dirsFor(v)) {
+      const c = c0 + dc, r = r0 + dr;
+      if (inside(c, r) && !b[idx4(c, r)]) out.push([i4, idx4(c, r)]);
+    }
+    return out;
+  }
+  function movesFor(b, p) {
+    const jumps = [], steps = [];
+    for (let i4 = 0; i4 < 64; i4++) {
+      const v = b[i4];
+      if (!v || owner(v) !== p) continue;
+      jumps.push(...jumpPaths(b, i4, v, p));
+      steps.push(...stepPaths(b, i4, v));
+    }
+    return jumps.length ? jumps : steps;
+  }
+  var same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, k) => x === b[k]);
+  var count = (b, p) => {
+    let n = 0;
+    for (const v of b) if (v && owner(v) === p) n++;
+    return n;
+  };
+  var kings = (b, p) => {
+    let n = 0;
+    for (const v of b) if (v && owner(v) === p && isKing(v)) n++;
+    return n;
+  };
+  var rules3 = {
+    init({ first = 1 } = {}) {
+      return { board: startBoard(), turn: first, over: false, winner: 0, last: null, quiet: 0 };
+    },
+    legal(st, m, p) {
+      return !st.over && Array.isArray(m) && m.length >= 2 && m.length <= 14 && m.every(Number.isInteger) && movesFor(st.board, p).some((x) => same(x, m));
+    },
+    moves(st, p) {
+      return movesFor(st.board, p);
+    },
+    apply(st, m, p) {
+      const b = st.board, piece = b[m[0]], captured = [];
+      let crowned = false;
+      b[m[0]] = 0;
+      for (let k = 1; k < m.length; k++) {
+        const a = m[k - 1], z = m[k], ac2 = a % N3, ar = Math.floor(a / N3), zc = z % N3, zr = Math.floor(z / N3);
+        if (Math.abs(zc - ac2) === 2) {
+          const mid = idx4((ac2 + zc) / 2, (ar + zr) / 2);
+          captured.push({ i: mid, v: b[mid] });
+          b[mid] = 0;
+        }
+      }
+      const end = m[m.length - 1];
+      let nv = piece;
+      if (!isKing(piece) && Math.floor(end / N3) === crownRow(p)) {
+        nv = piece + 2;
+        crowned = true;
+      }
+      b[end] = nv;
+      st.last = m;
+      st.quiet = captured.length || crowned ? 0 : st.quiet + 1;
+      const o = 3 - p;
+      if (!movesFor(b, o).length) {
+        st.over = true;
+        st.winner = p;
+        st.turn = 0;
+      } else if (st.quiet >= 80) {
+        st.over = true;
+        st.winner = 0;
+        st.turn = 0;
+      } else st.turn = o;
+      return { path: m, piece, captured, crowned };
+    }
+  };
+  var createGame3 = (opts) => new TurnGame(rules3, opts);
+  var restoreGame3 = (json, opts) => TurnGame.restore(rules3, json, opts);
+  function evalBoard(b, p) {
+    let s = 0;
+    for (let i4 = 0; i4 < 64; i4++) {
+      const v = b[i4];
+      if (!v) continue;
+      const o = owner(v), r = Math.floor(i4 / N3), c = i4 % N3, sg = o === p ? 1 : -1;
+      let val = isKing(v) ? 165 : 100;
+      if (!isKing(v)) {
+        const adv = o === 1 ? 7 - r : r;
+        val += adv * 4;
+        if (o === 1 && r === 7 || o === 2 && r === 0) val += 6;
+      }
+      if (c > 1 && c < 6 && r > 1 && r < 6) val += 3;
+      if (c === 0 || c === 7) val -= 2;
+      s += sg * val;
+    }
+    return s;
+  }
+  function applyRaw(b, m, p) {
+    const piece = b[m[0]], undo = [[m[0], piece]];
+    b[m[0]] = 0;
+    for (let k = 1; k < m.length; k++) {
+      const a = m[k - 1], z = m[k], ac2 = a % N3, ar = Math.floor(a / N3), zc = z % N3, zr = Math.floor(z / N3);
+      if (Math.abs(zc - ac2) === 2) {
+        const mid = idx4((ac2 + zc) / 2, (ar + zr) / 2);
+        undo.push([mid, b[mid]]);
+        b[mid] = 0;
+      }
+    }
+    const end = m[m.length - 1];
+    undo.push([end, b[end]]);
+    b[end] = !isKing(piece) && Math.floor(end / N3) === crownRow(p) ? piece + 2 : piece;
+    return undo;
+  }
+  var undoRaw = (b, undo) => {
+    for (let k = undo.length - 1; k >= 0; k--) b[undo[k][0]] = undo[k][1];
+  };
+  function negamax2(b, depth, alpha, beta, p) {
+    const mv = movesFor(b, p);
+    if (!mv.length) return -1e4 - depth;
+    if (depth === 0) return evalBoard(b, p);
+    let best = -Infinity;
+    for (const m of mv) {
+      const u = applyRaw(b, m, p);
+      const v = -negamax2(b, depth - 1, -beta, -alpha, 3 - p);
+      undoRaw(b, u);
+      if (v > best) best = v;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+  function botPick5(game, level = 2, rng = Math.random) {
+    const p = game.me, b = game.state.board.slice(), mv = movesFor(b, p);
+    if (!mv.length) return void 0;
+    if (mv.length === 1) return mv[0];
+    if (level === 1) {
+      const caps = mv.filter((m) => Math.abs(m[1] - m[0]) > 9);
+      return (rng() < 0.3 && caps.length ? caps : mv)[Math.floor(rng() * (rng() < 0.3 && caps.length ? caps.length : mv.length))] || mv[0];
+    }
+    const depth = level === 2 ? 3 : 8;
+    let best = -Infinity, pick5 = mv[0];
+    for (const m of mv) {
+      const u = applyRaw(b, m, p);
+      const v = -negamax2(b, depth - 1, -Infinity, Infinity, 3 - p) + rng() * 3;
+      undoRaw(b, u);
+      if (v > best) {
+        best = v;
+        pick5 = m;
+      }
+    }
+    return pick5;
+  }
+
+  // games/checkers/ui.js
+  var BODY2 = "'Trebuchet MS','Avenir Next',system-ui,sans-serif";
+  var SCRIPT = "'Brush Script MT','Snell Roundhand','Segoe Script',cursive";
+  var CREAM = "#fff4e0";
+  var COCOA = "#2b1d1d";
+  var CHERRY = "#e63946";
+  var PINK3 = "255,93,143";
+  var THEME3 = {
+    fx: "diner",
+    accent: "#ff5d8f",
+    vars: { "--font": BODY2, "--ink": CREAM, "--panel": CREAM, "--btn": CREAM, "--bw": "3px", "--radius": "14px", "--ls": ".04em", "--fw": "700" },
+    head: (t) => `\u2605 ${t} \u2605`,
+    comms: "ORDER SLIP",
+    live: "",
+    css: `.cc.th-diner{color:${CREAM};font-family:${BODY2}}
+.cc.th-diner .cc-top{border-bottom:3px solid #dfe3e8;padding:4px 2px 6px}.cc.th-diner .cc-title{font-family:${SCRIPT};font-size:24px;letter-spacing:.04em;color:#ff7aa8;text-shadow:0 0 6px #ff3d85,0 0 16px #ff3d85,0 0 30px rgba(255,61,133,.6);animation:dnflick 5s infinite;text-align:center}.cc.th-diner .cc-dot{display:none}
+@keyframes dnflick{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.55}21%{opacity:.9}}
+.cc.th-diner .cc-wrap{background:#a31f2b;border:5px solid #dfe3e8;border-radius:22px;padding:8px;box-shadow:inset 0 0 0 3px #7d1620,0 0 0 2px #8e949c,0 12px 30px rgba(0,0,0,.55)}
+.cc.th-diner .cc-c,.cc.th-diner .cc-scan{display:none}
+.cc.th-diner .cc-stat{background:${CREAM};border:3px solid #dfe3e8;border-radius:14px;color:${COCOA}}.cc.th-diner .cc-stat b{color:${CHERRY};text-shadow:none;font-size:22px}.cc.th-diner .cc-stat span{opacity:.75}
+.cc.th-diner .cc-meters{background:rgba(20,28,34,.72);border-radius:12px;padding:8px 10px}.cc.th-diner .cc-m i{background:rgba(255,244,224,.18);border-radius:6px}.cc.th-diner .cc-m i.on{background:${CHERRY};box-shadow:none}.cc.th-diner .cc-m.low i.on{background:#ff9f1c}
+.cc.th-diner .cc-comms{background:${CREAM};color:${COCOA};border:2px dashed ${COCOA};border-radius:6px;font-family:'Courier New',monospace;font-size:12.5px}.cc.th-diner .cc-comms h4{letter-spacing:.3em;opacity:.6}
+.cc.th-diner .cc-l .t{display:none}.cc.th-diner .cc-l b{color:#00897b}.cc.th-diner .cc-l.good{color:#1b7f3a}.cc.th-diner .cc-l.bad{color:#b3261e}.cc.th-diner .cc-l.alert{color:#b25a00}
+.cc.th-diner .gk-st{color:${COCOA}}.cc.th-diner .gk button{color:${COCOA};box-shadow:0 3px 0 #8e949c}.cc.th-diner .gk-bot .go{background:#ffd6e3}`,
+    bg(c, { W: W2, H, T }) {
+      const wall2 = H * 0.58;
+      c.fillStyle = "#157a80";
+      c.fillRect(0, 0, W2, H);
+      c.fillStyle = "rgba(255,255,255,.07)";
+      for (let x = 0; x < W2; x += 22) c.fillRect(x, 0, 11, wall2);
+      const g = c.createLinearGradient(0, wall2 - 14, 0, wall2 + 10);
+      g.addColorStop(0, "#9aa1a8");
+      g.addColorStop(0.45, "#f2f5f8");
+      g.addColorStop(1, "#6f767d");
+      c.fillStyle = g;
+      c.fillRect(0, wall2 - 8, W2, 16);
+      const t = 38, off = T * 6 % (t * 2);
+      for (let y = wall2 + 8, r = 0; y < H + t; y += t * 0.55, r++) for (let x = -t * 2 + off; x < W2 + t; x += t) {
+        const on2 = (Math.floor((x + t * 4) / t) + r) % 2 === 0;
+        c.fillStyle = on2 ? "rgba(255,244,224,.88)" : "rgba(30,38,46,.9)";
+        c.fillRect(x, y, t + 1, t * 0.55 + 1);
+      }
+      const v = c.createLinearGradient(0, wall2, 0, H);
+      v.addColorStop(0, "rgba(0,0,0,.45)");
+      v.addColorStop(1, "rgba(0,0,0,.1)");
+      c.fillStyle = v;
+      c.fillRect(0, wall2 + 8, W2, H);
+      const glow = c.createRadialGradient(W2 / 2, 20, 4, W2 / 2, 40, W2 * 0.6);
+      glow.addColorStop(0, "rgba(255,93,143,.35)");
+      glow.addColorStop(1, "rgba(255,93,143,0)");
+      c.fillStyle = glow;
+      c.fillRect(0, 0, W2, H);
+    }
+  };
+  function mountCheckers(root, game, opts = {}) {
+    let m = 4, s = 0, sel2 = -1, hover = -1, pressing = false, moving = null;
+    const ghosts = [], flip = () => game.me === 2;
+    const view = (i4) => {
+      const c = i4 % N3, r = Math.floor(i4 / N3);
+      return flip() ? [N3 - 1 - c, N3 - 1 - r] : [c, r];
+    };
+    const xy = (i4) => {
+      const [c, r] = view(i4);
+      return [m + c * s + s / 2, m + r * s + s / 2];
+    };
+    const cellAt = (x, y) => {
+      const c = Math.floor((x - m) / s), r = Math.floor((y - m) / s);
+      if (c < 0 || r < 0 || c >= N3 || r >= N3) return -1;
+      return flip() ? idx4(N3 - 1 - c, N3 - 1 - r) : idx4(c, r);
+    };
+    const crown = (c, x, y, r, a = 1) => {
+      c.save();
+      c.globalAlpha = a;
+      c.translate(x, y);
+      c.fillStyle = "#ffd23f";
+      c.strokeStyle = "#a67c00";
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-r * 0.5, r * 0.28);
+      c.lineTo(-r * 0.55, -r * 0.28);
+      c.lineTo(-r * 0.22, 0);
+      c.lineTo(0, -r * 0.4);
+      c.lineTo(r * 0.22, 0);
+      c.lineTo(r * 0.55, -r * 0.28);
+      c.lineTo(r * 0.5, r * 0.28);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    };
+    const piece = (c, x, y, r, v, lift = 0, glow = 0, alpha = 1) => {
+      const p = owner(v);
+      c.save();
+      c.globalAlpha = alpha;
+      c.fillStyle = `rgba(0,0,0,${0.35 - lift * 0.1})`;
+      c.beginPath();
+      c.ellipse(x + r * 0.1, y + r * (0.25 + lift * 0.5), r * (0.95 - lift * 0.1), r * 0.42, 0, 0, 6.283);
+      c.fill();
+      if (glow) {
+        const gg = c.createRadialGradient(x, y - lift * r, r * 0.6, x, y - lift * r, r * 1.8);
+        gg.addColorStop(0, `rgba(${glow},.7)`);
+        gg.addColorStop(1, `rgba(${glow},0)`);
+        c.fillStyle = gg;
+        c.beginPath();
+        c.arc(x, y - lift * r, r * 1.8, 0, 6.283);
+        c.fill();
+      }
+      y -= lift * r * 0.9;
+      const top = p === 1 ? ["#ff7a85", "#e63946", "#a3121f"] : ["#ffffff", "#fff1d0", "#d9c79a"];
+      c.fillStyle = p === 1 ? "#7d0f19" : "#bfae80";
+      c.beginPath();
+      c.arc(x, y + r * 0.14, r, 0, 6.283);
+      c.fill();
+      const g = c.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r);
+      g.addColorStop(0, top[0]);
+      g.addColorStop(0.55, top[1]);
+      g.addColorStop(1, top[2]);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, y, r, 0, 6.283);
+      c.fill();
+      c.strokeStyle = "rgba(255,255,255,.75)";
+      c.lineWidth = Math.max(1, r * 0.09);
+      c.beginPath();
+      c.arc(x, y, r * 0.99, 0, 6.283);
+      c.stroke();
+      c.strokeStyle = p === 1 ? "rgba(125,15,25,.55)" : "rgba(150,130,80,.55)";
+      c.lineWidth = Math.max(1, r * 0.07);
+      c.beginPath();
+      c.arc(x, y, r * 0.66, 0, 6.283);
+      c.stroke();
+      c.fillStyle = "rgba(255,255,255,.4)";
+      c.beginPath();
+      c.ellipse(x - r * 0.3, y - r * 0.45, r * 0.3, r * 0.13, -0.5, 0, 6.283);
+      c.fill();
+      if (isKing(v)) crown(c, x, y, r * 0.8);
+      c.restore();
+    };
+    const legalNow = () => game.phase === "playing" && game.myTurn ? movesFor(game.state.board, game.me) : [];
+    return mountGame(root, game, {
+      ...opts,
+      title: "DINER CHECKERS",
+      theme: THEME3,
+      aspect: 1,
+      blend: "source-over",
+      bannerFont: SCRIPT,
+      bannerStroke: "rgba(40,10,15,.9)",
+      bannerGlow: 12,
+      confettiCols: ["230,57,70", "255,244,224", "255,210,63", "0,168,160"],
+      sfx: {
+        slide: ({ noise: noise2, tone: tone2 }) => {
+          noise2(0, 0.05, { vol: 0.09, f: 1200 });
+          tone2(260, 0, 0.07, { type: "triangle", to: 180, vol: 0.07 });
+        },
+        jump: ({ noise: noise2, tone: tone2 }) => {
+          noise2(0, 0.05, { vol: 0.1, f: 1500 });
+          tone2(520, 0.12, 0.08, { type: "triangle", vol: 0.08 });
+          tone2(780, 0.2, 0.1, { type: "triangle", vol: 0.06 });
+        },
+        king: ({ tone: tone2 }) => [523, 659, 784, 1047].forEach((f, i4) => tone2(f, i4 * 0.07, 0.2, { type: "square", vol: 0.045 }))
+      },
+      texts: {
+        speaker: "WAITRESS",
+        intro: "Tap a piece, then tap where it should go. Jumps are compulsory, hon, and glowing pieces must jump.",
+        start: ["DINER CHECKERS", "Order up! Let the game begin."],
+        won: ["YOU WIN!", "Pie is on the house!"],
+        lost: ["GAME OVER", "Better luck next round, sugar."],
+        draw: ["DRAW", "Nobody budged. Call it a tie."],
+        colors: { start: "#ff7aa8", won: "#ffd23f", lost: "#9fd8ff", draw: "#fff4e0" },
+        myTurn: "Your move, hon.",
+        turn: ["Your move, hon.", "Order up. Your turn!", "Take your time, sugar."],
+        ambient: [["WAITRESS", "Reach the far row to crown a king."], ["WAITRESS", "A jump chain can take half the board."], ["WAITRESS", "Kings move and jump both ways."]]
+      },
+      chipColor: () => game.me === 1 ? CHERRY : "#fff1d0",
+      status: (g) => {
+        if (g.phase === "over") return g.winner === 0 ? "Draw. Nobody budged." : g.winner === g.me ? g.verdict === "forfeit" ? "They left the table. You win!" : g.verdict === "cheat" ? "Foul play. You win." : "You win! Pie for everyone." : g.verdict === "forfeit" ? "You gave up." : "You lost this one.";
+        if (g.myTurn) return legalNow().some((x) => Math.abs(x[1] - x[0]) > 9) ? "You MUST jump!" : "Your move, hon.";
+        return `${opts.names?.them || "RIVAL"} is thinking\u2026`;
+      },
+      hud(g, cc) {
+        const a = count(g.state.board, g.me), b = count(g.state.board, 3 - g.me);
+        cc.stat("YOU", a);
+        cc.stat("RIVAL", b);
+        cc.stat("KINGS", kings(g.state.board, g.me));
+        cc.stat("LEFT", Math.max(0, 40 - Math.floor(g.state.quiet / 2)));
+        cc.meter("YOU", a, 12);
+        cc.meter("RIVAL", b, 12);
+      },
+      layout(k) {
+        m = k.W * 0.012;
+        s = (k.W - 2 * m) / N3;
+      },
+      onEvent(n, d, k) {
+        if (n !== "move") return;
+        const { p, mine, fx } = d, path = fx.path, segT = 0.27;
+        sel2 = -1;
+        moving = { end: path[path.length - 1], path, v: fx.piece, t0: k.T, dur: (path.length - 1) * segT, segT, crowned: fx.crowned, done: false };
+        fx.captured.forEach((cp, j) => ghosts.push({ i: cp.i, v: cp.v, tOut: k.T + (j + 0.55) * segT, done: false }));
+        k.sfx(fx.captured.length ? "jump" : "slide");
+        if (fx.captured.length) {
+          k.shake(0.08 * fx.captured.length);
+          k.say("WAITRESS", mine ? `Gotcha! You took ${fx.captured.length}.` : `They took ${fx.captured.length} of yours.`, mine ? "good" : "bad");
+        }
+        if (fx.crowned) k.say("WAITRESS", mine ? "King me! Nicely done." : "They got a king. Watch out!", mine ? "good" : "alert");
+      },
+      pointer: {
+        down(x, y, k) {
+          pressing = true;
+          const c = cellAt(x, y), mv = legalNow();
+          hover = c;
+          if (c >= 0 && mv.some((q2) => q2[0] === c)) {
+            sel2 = c;
+            k.sfx("tick");
+          }
+        },
+        move(x, y) {
+          hover = cellAt(x, y);
+        },
+        up(x, y, k) {
+          pressing = false;
+          const c = cellAt(x, y), mv = legalNow();
+          if (c < 0 || !mv.length) return;
+          if (sel2 >= 0) {
+            const dest = mv.filter((q2) => q2[0] === sel2 && q2[q2.length - 1] === c);
+            if (dest.length) {
+              game.play(dest[0]);
+              sel2 = -1;
+              return;
+            }
+          }
+          if (mv.some((q2) => q2[0] === c)) {
+            if (c !== sel2) sel2 = c;
+          } else if (!pressing && c !== sel2) sel2 = -1;
+        },
+        leave() {
+          pressing = false;
+          hover = -1;
+        }
+      },
+      draw(k) {
+        const c = k.cx, st = game.state, T = k.T, mv = legalNow(), jumpers = new Set(mv.filter((q2) => Math.abs(q2[1] - q2[0]) > 9).map((q2) => q2[0]));
+        if (sel2 >= 0 && !mv.some((q2) => q2[0] === sel2)) sel2 = -1;
+        const dests = sel2 >= 0 ? mv.filter((q2) => q2[0] === sel2) : [];
+        k.rrect(0, 0, k.W, k.H, 10);
+        c.fillStyle = "#d9dde3";
+        c.fill();
+        for (let r = 0; r < N3; r++) for (let q2 = 0; q2 < N3; q2++) {
+          const dark = (q2 + r) % 2 === 1;
+          c.fillStyle = dark ? "#2a2f36" : "#f6e9cb";
+          c.fillRect(m + q2 * s, m + r * s, s, s);
+          if (dark) {
+            const gg = c.createLinearGradient(m + q2 * s, m + r * s, m + q2 * s + s, m + r * s + s);
+            gg.addColorStop(0, "rgba(255,255,255,.07)");
+            gg.addColorStop(1, "rgba(0,0,0,.2)");
+            c.fillStyle = gg;
+            c.fillRect(m + q2 * s, m + r * s, s, s);
+          }
+        }
+        if (st.last) for (const i4 of [st.last[0], st.last[st.last.length - 1]]) {
+          const [x, y] = xy(i4);
+          c.fillStyle = "rgba(255,93,143,.22)";
+          c.fillRect(x - s / 2, y - s / 2, s, s);
+        }
+        for (const q2 of dests) {
+          const [x, y] = xy(q2[q2.length - 1]), pu = 0.5 + 0.5 * Math.sin(T * 6);
+          c.fillStyle = `rgba(${PINK3},${0.55 + 0.3 * pu})`;
+          c.beginPath();
+          c.arc(x, y, s * (0.2 + 0.035 * pu), 0, 6.283);
+          c.fill();
+          c.strokeStyle = "rgba(255,255,255,.9)";
+          c.lineWidth = 2;
+          c.stroke();
+          if (q2.length > 2) {
+            c.fillStyle = "#fff";
+            c.font = `700 ${s * 0.2}px ${BODY2}`;
+            c.textAlign = "center";
+            c.textBaseline = "middle";
+            c.fillText(String(q2.length - 1), x, y + 1);
+          }
+        }
+        const mvDone = moving && T >= moving.t0 + moving.dur;
+        if (moving && mvDone && !moving.done) {
+          moving.done = true;
+          if (moving.crowned) {
+            const [x, y] = xy(moving.end);
+            k.spark(x, y, 26, "255,210,63", 1.1);
+            k.ring(x, y, s * 0.2, s * 1.1, "255,210,63", 0.6);
+            k.sfx("king");
+          }
+        }
+        for (let i4 = 0; i4 < 64; i4++) {
+          const v = st.board[i4];
+          if (!v) continue;
+          if (moving && !moving.done && i4 === moving.end) continue;
+          const [x, y] = xy(i4), mine = owner(v) === game.me, can = mv.some((q2) => q2[0] === i4), isSel = i4 === sel2;
+          piece(c, x, y, s * 0.38, v, isSel ? 0.35 + 0.05 * Math.sin(T * 9) : 0, isSel ? PINK3 : can && jumpers.has(i4) ? "255,210,63" : can && !jumpers.size && !pressing && sel2 < 0 && Math.sin(T * 3 + i4) > 0.9 ? PINK3 : 0, 1);
+        }
+        for (let i4 = ghosts.length - 1; i4 >= 0; i4--) {
+          const g = ghosts[i4], [x, y] = xy(g.i);
+          if (T >= g.tOut) {
+            if (!g.done) {
+              g.done = true;
+              k.spark(x, y, 18, owner(g.v) === 1 ? "230,57,70" : "255,244,224", 1, 1.3);
+              k.ring(x, y, s * 0.2, s * 0.8, "255,255,255", 0.4);
+            }
+            const u = (T - g.tOut) / 0.25;
+            if (u >= 1) {
+              ghosts.splice(i4, 1);
+              continue;
+            }
+            piece(c, x, y - u * s * 0.3, s * 0.38 * (1 - u * 0.4), g.v, 0, 0, 1 - u);
+          } else piece(c, x, y, s * 0.38, g.v);
+        }
+        if (moving && !moving.done) {
+          const u = (T - moving.t0) / moving.segT, k0 = Math.min(moving.path.length - 2, Math.max(0, Math.floor(u))), f = Math.min(1, u - k0), [x0, y0] = xy(moving.path[k0]), [x1, y1] = xy(moving.path[k0 + 1]), jump = Math.abs(moving.path[k0 + 1] - moving.path[k0]) > 9, e = f * f * (3 - 2 * f);
+          piece(c, x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, s * 0.38, moving.v, jump ? Math.sin(Math.PI * f) * 0.9 : Math.sin(Math.PI * f) * 0.15, 0);
+        }
+        if (game.phase === "playing" && !game.myTurn) {
+          c.fillStyle = `rgba(${PINK3},${0.55 + 0.3 * Math.sin(T * 5)})`;
+          for (let i4 = 0; i4 < 3; i4++) {
+            c.beginPath();
+            c.arc(k.W / 2 + (i4 - 1) * 12, k.H - 2.5, 1.8 + Math.sin(T * 6 + i4) * 0.8, 0, 6.283);
+            c.fill();
+          }
+        }
+      }
+    });
+  }
+
+  // games/reversi/reversi.js
+  var reversi_exports = {};
+  __export(reversi_exports, {
+    N: () => N4,
+    botPick: () => botPick6,
+    count: () => count2,
+    createGame: () => createGame4,
+    flipsFor: () => flipsFor,
+    idx: () => idx5,
+    legalFor: () => legalFor,
+    restoreGame: () => restoreGame4,
+    rules: () => rules4
+  });
+  var N4 = 8;
+  var idx5 = (c, r) => r * N4 + c;
+  var DIRS2 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  function flipsFor(b, i4, p) {
+    if (b[i4]) return [];
+    const c0 = i4 % N4, r0 = Math.floor(i4 / N4), out = [];
+    for (const [dc, dr] of DIRS2) {
+      const run2 = [];
+      let c = c0 + dc, r = r0 + dr;
+      while (c >= 0 && r >= 0 && c < N4 && r < N4 && b[idx5(c, r)] === 3 - p) {
+        run2.push(idx5(c, r));
+        c += dc;
+        r += dr;
+      }
+      if (run2.length && c >= 0 && r >= 0 && c < N4 && r < N4 && b[idx5(c, r)] === p) out.push(...run2);
+    }
+    return out;
+  }
+  var legalFor = (b, p) => {
+    const o = [];
+    for (let i4 = 0; i4 < N4 * N4; i4++) if (!b[i4] && flipsFor(b, i4, p).length) o.push(i4);
+    return o;
+  };
+  var count2 = (b, p) => {
+    let n = 0;
+    for (const v of b) if (v === p) n++;
+    return n;
+  };
+  var rules4 = {
+    init({ first = 1 } = {}) {
+      const b = new Array(64).fill(0);
+      b[idx5(3, 3)] = 2;
+      b[idx5(4, 4)] = 2;
+      b[idx5(3, 4)] = 1;
+      b[idx5(4, 3)] = 1;
+      return { board: b, turn: first, over: false, winner: 0, last: -1 };
+    },
+    legal(st, m, p) {
+      return !st.over && Number.isInteger(m) && m >= 0 && m < 64 && flipsFor(st.board, m, p).length > 0;
+    },
+    moves(st, p) {
+      return legalFor(st.board, p);
+    },
+    apply(st, m, p) {
+      const flips = flipsFor(st.board, m, p);
+      st.board[m] = p;
+      for (const f of flips) st.board[f] = p;
+      st.last = m;
+      const o = 3 - p;
+      let passed = 0;
+      if (legalFor(st.board, o).length) st.turn = o;
+      else if (legalFor(st.board, p).length) {
+        st.turn = p;
+        passed = o;
+      } else {
+        st.over = true;
+        st.turn = 0;
+        const a = count2(st.board, 1), b = count2(st.board, 2);
+        st.winner = a > b ? 1 : b > a ? 2 : 0;
+      }
+      return { flips, passed };
+    }
+  };
+  var createGame4 = (opts) => new TurnGame(rules4, opts);
+  var restoreGame4 = (json, opts) => TurnGame.restore(rules4, json, opts);
+  var W = [
+    // classic positional weights: corners are gold, the squares next to corners are poison
+    120,
+    -20,
+    20,
+    5,
+    5,
+    20,
+    -20,
+    120,
+    -20,
+    -40,
+    -5,
+    -5,
+    -5,
+    -5,
+    -40,
+    -20,
+    20,
+    -5,
+    15,
+    3,
+    3,
+    15,
+    -5,
+    20,
+    5,
+    -5,
+    3,
+    3,
+    3,
+    3,
+    -5,
+    5,
+    5,
+    -5,
+    3,
+    3,
+    3,
+    3,
+    -5,
+    5,
+    20,
+    -5,
+    15,
+    3,
+    3,
+    15,
+    -5,
+    20,
+    -20,
+    -40,
+    -5,
+    -5,
+    -5,
+    -5,
+    -40,
+    -20,
+    120,
+    -20,
+    20,
+    5,
+    5,
+    20,
+    -20,
+    120
+  ];
+  function evalBoard2(b, p) {
+    let s = 0, empties = 0;
+    for (let i4 = 0; i4 < 64; i4++) {
+      if (b[i4] === p) s += W[i4];
+      else if (b[i4]) s -= W[i4];
+      else empties++;
+    }
+    const mine = legalFor(b, p).length, theirs = legalFor(b, 3 - p).length;
+    s += (mine - theirs) * 6;
+    if (empties < 12) s += (count2(b, p) - count2(b, 3 - p)) * (14 - empties) * 0.6;
+    return s;
+  }
+  function negamax3(b, depth, alpha, beta, p) {
+    const mv = legalFor(b, p);
+    if (!mv.length) {
+      const o = legalFor(b, 3 - p);
+      if (!o.length) return (count2(b, p) - count2(b, 3 - p)) * 100;
+      return -negamax3(b, depth, -beta, -alpha, 3 - p);
+    }
+    if (depth === 0) return evalBoard2(b, p);
+    mv.sort((x, y) => W[y] - W[x]);
+    let best = -Infinity;
+    for (const m of mv) {
+      const fl = flipsFor(b, m, p);
+      b[m] = p;
+      for (const f of fl) b[f] = p;
+      const v = -negamax3(b, depth - 1, -beta, -alpha, 3 - p);
+      b[m] = 0;
+      for (const f of fl) b[f] = 3 - p;
+      if (v > best) best = v;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+  function botPick6(game, level = 2, rng = Math.random) {
+    const p = game.me, b = game.state.board.slice(), mv = legalFor(b, p);
+    if (!mv.length) return void 0;
+    if (level === 1) {
+      const corners = mv.filter((m) => W[m] === 120);
+      return (corners.length && rng() < 0.6 ? corners : mv)[Math.floor(rng() * (corners.length && rng() < 0.6 ? corners.length : mv.length))] ?? mv[0];
+    }
+    const empties = b.filter((v) => !v).length, depth = level === 2 ? 1 : empties <= 10 ? 9 : 5;
+    let best = -Infinity, pick5 = mv[0];
+    for (const m of mv) {
+      const fl = flipsFor(b, m, p);
+      b[m] = p;
+      for (const f of fl) b[f] = p;
+      const v = (level === 2 ? evalBoard2(b, p) : -negamax3(b, depth - 1, -Infinity, Infinity, 3 - p)) + rng() * (level === 2 ? 6 : 0.5);
+      b[m] = 0;
+      for (const f of fl) b[f] = 3 - p;
+      if (v > best) {
+        best = v;
+        pick5 = m;
+      }
+    }
+    return pick5;
+  }
+
+  // games/reversi/ui.js
+  var SANS = "'Helvetica Neue',Helvetica,Arial,sans-serif";
+  var INK3 = "#1b1b1f";
+  var VERM = "214,64,42";
+  var THEME4 = {
+    fx: "gallery",
+    accent: "#d6402a",
+    vars: { "--font": SANS, "--ink": INK3, "--panel": "rgba(255,255,255,.7)", "--btn": "#fff", "--bw": "1px", "--radius": "2px", "--ls": ".16em", "--fw": "400" },
+    head: (t) => `${t}  \xB7  GALLERY`,
+    comms: "CURATOR",
+    live: "",
+    css: `.cc.th-gallery{color:${INK3};font-family:${SANS};font-weight:300}
+.cc.th-gallery .cc-top{border-bottom:1px solid ${INK3};letter-spacing:.5em;font-size:10px}.cc.th-gallery .cc-title{color:${INK3};text-shadow:none;font-weight:500}.cc.th-gallery .cc-dot{display:none}
+.cc.th-gallery .cc-wrap{background:#f7f5f0;border:1px solid ${INK3};border-radius:2px;margin:18px 14px;box-shadow:0 22px 40px rgba(0,0,0,.3),0 0 0 9px #f7f5f0,0 0 0 10px ${INK3}}
+.cc.th-gallery .cc-c,.cc.th-gallery .cc-scan{display:none}
+.cc.th-gallery .cc-stat{background:transparent;border:0;border-bottom:1px solid ${INK3};border-radius:0}.cc.th-gallery .cc-stat b{color:${INK3};text-shadow:none;font-size:28px;font-weight:200}.cc.th-gallery .cc-stat span{opacity:.7;letter-spacing:.3em}
+.cc.th-gallery .cc-m i{background:rgba(27,27,31,.12);border-radius:0}.cc.th-gallery .cc-m i.on,.cc.th-gallery .cc-m.low i.on{background:${INK3};box-shadow:none}
+.cc.th-gallery .cc-comms{background:transparent;border:0;border-top:1px solid ${INK3};border-radius:0;font-size:13px;padding-left:2px}.cc.th-gallery .cc-comms h4{letter-spacing:.4em;opacity:.55}
+.cc.th-gallery .cc-l .t{display:none}.cc.th-gallery .cc-l b{color:#8a8579;font-size:10px;letter-spacing:.25em;font-weight:500}.cc.th-gallery .cc-l.good{color:#1f6b3b}.cc.th-gallery .cc-l.bad{color:#8f2a1a}.cc.th-gallery .cc-l.alert{color:#b0381f}
+.cc.th-gallery .gk-st,.cc.th-gallery .gk button{text-transform:uppercase;font-size:11px;color:${INK3}}.cc.th-gallery .gk-st{background:rgba(255,255,255,.75)}.cc.th-gallery .gk button{background:#fff}.cc.th-gallery .gk-bot .go{background:${INK3};color:#fff}`,
+    bg(c, { W: W2, H, T }) {
+      const g = c.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#ece8df");
+      g.addColorStop(0.8, "#cfc9bc");
+      g.addColorStop(1, "#b9b3a6");
+      c.fillStyle = g;
+      c.fillRect(0, 0, W2, H);
+      const s = c.createRadialGradient(W2 / 2, -H * 0.1, 10, W2 / 2, H * 0.35, Math.max(W2, H) * 0.85), f = 0.62 + 0.03 * Math.sin(T * 0.8);
+      s.addColorStop(0, `rgba(255,255,252,${f})`);
+      s.addColorStop(1, "rgba(255,255,252,0)");
+      c.fillStyle = s;
+      c.fillRect(0, 0, W2, H);
+      c.fillStyle = "rgba(27,27,31,.14)";
+      c.fillRect(0, H * 0.035, W2, 1);
+      (THEME4._m || (THEME4._m = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), v: 4e-3 + Math.random() * 0.01, s: 0.6 + Math.random() * 1.6, p: Math.random() * 6 })))).forEach((d) => {
+        d.y += d.v * 0.016;
+        if (d.y > 1) {
+          d.y = 0;
+          d.x = Math.random();
+        }
+        const inCone = 1 - Math.min(1, Math.abs(d.x - 0.5) * 1.6);
+        c.fillStyle = `rgba(255,255,255,${(0.25 + 0.2 * Math.sin(T * 1.5 + d.p)) * inCone})`;
+        c.fillRect(d.x * W2, d.y * H, d.s, d.s);
+      });
+    }
+  };
+  function mountReversi(root, game, opts = {}) {
+    let m = 0, s = 0, hover = -1, pressing = false;
+    const anim = /* @__PURE__ */ new Map(), dropT = /* @__PURE__ */ new Map();
+    const cellXY = (i4) => [m + i4 % N4 * s + s / 2, m + Math.floor(i4 / N4) * s + s / 2];
+    const cellAt = (x, y) => {
+      const c = Math.floor((x - m) / s), r = Math.floor((y - m) / s);
+      return c >= 0 && r >= 0 && c < N4 && r < N4 ? idx5(c, r) : -1;
+    };
+    const stone = (c, x, y, r, p, sy = 1, lift = 0, alpha = 1) => {
+      c.save();
+      c.globalAlpha = alpha;
+      c.fillStyle = `rgba(0,0,0,${0.3 * (1 - lift * 1.4)})`;
+      c.beginPath();
+      c.ellipse(x + r * 0.08, y + r * 0.2 + lift * r * 0.5, r * (0.95 - lift * 0.2), r * 0.42 * (0.4 + 0.6 * sy), 0, 0, 6.283);
+      c.fill();
+      c.translate(x, y - lift * r * 0.7);
+      c.scale(1, Math.max(0.06, sy));
+      const g = c.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+      if (p === 1) {
+        g.addColorStop(0, "#5b5e68");
+        g.addColorStop(0.5, "#1d1f24");
+        g.addColorStop(1, "#08090b");
+      } else {
+        g.addColorStop(0, "#ffffff");
+        g.addColorStop(0.7, "#e4e3df");
+        g.addColorStop(1, "#b9b8b2");
+      }
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, r, 0, 6.283);
+      c.fill();
+      c.strokeStyle = p === 1 ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.2)";
+      c.lineWidth = 1;
+      c.stroke();
+      c.fillStyle = p === 1 ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.85)";
+      c.beginPath();
+      c.ellipse(-r * 0.3, -r * 0.4, r * 0.3, r * 0.14, -0.5, 0, 6.283);
+      c.fill();
+      c.restore();
+    };
+    const myCol = () => game.me === 1 ? "#1d1f24" : "#f2f2ee";
+    return mountGame(root, game, {
+      ...opts,
+      title: "REVERSI",
+      theme: THEME4,
+      aspect: 1,
+      blend: "source-over",
+      bannerFont: SANS,
+      bannerStroke: "rgba(247,245,240,.95)",
+      bannerGlow: 0,
+      confettiCols: ["27,27,31", "214,64,42", "255,255,255", "160,155,140"],
+      sfx: {
+        place: ({ tone: tone2, noise: noise2 }) => {
+          noise2(0, 0.05, { vol: 0.1, f: 900 });
+          tone2(200, 0, 0.1, { type: "triangle", to: 110, vol: 0.09 });
+        },
+        flip: ({ tone: tone2 }) => tone2(760, 0, 0.05, { type: "triangle", to: 520, vol: 0.035 })
+      },
+      texts: {
+        speaker: "CURATOR",
+        intro: "Marked squares are your moves. Press one to preview what it flips, release to place your stone.",
+        start: ["REVERSI", "The room is quiet. Take your time."],
+        won: ["YOU WIN", "A masterful finish."],
+        lost: ["YOU LOSE", "A fine game. Shall we hang it again?"],
+        draw: ["DRAW", "A perfectly balanced piece."],
+        colors: { start: INK3, won: INK3, lost: "#6b6b72", draw: "#6b6b72" },
+        myTurn: "Your move.",
+        turn: ["Your move.", "The board is yours.", "Choose a square."],
+        ambient: [["CURATOR", "Corners can never be flipped. Treasure them."], ["CURATOR", "Fewer discs mid-game is often stronger."], ["CURATOR", "The squares beside a corner are risky."]]
+      },
+      chipColor: () => myCol(),
+      hud(g, cc) {
+        const a = count2(g.state.board, g.me), b = count2(g.state.board, 3 - g.me);
+        cc.stat("YOU", a);
+        cc.stat("RIVAL", b);
+        cc.stat("MOVES", legalFor(g.state.board, g.me).length);
+        cc.stat("EMPTY", 64 - a - b);
+        cc.meter("YOU", Math.round(a / 4), 16);
+        cc.meter("RIVAL", Math.round(b / 4), 16);
+      },
+      layout(k) {
+        m = k.W * 0.03;
+        s = (k.W - 2 * m) / N4;
+      },
+      onEvent(n, d, k) {
+        if (n !== "move") return;
+        const { m: cell, p, mine, fx } = d, [px, py] = cellXY(cell), col = p === 1 ? "40,42,48" : "255,255,255";
+        dropT.set(cell, k.T);
+        k.sfx("place");
+        k.ring(px, py, s * 0.2, s * 0.9, p === 1 ? "27,27,31" : "120,120,125", 0.5);
+        fx.flips.forEach((f, i4) => {
+          const [fx2, fy2] = cellXY(f), dist = Math.hypot(fx2 - px, fy2 - py) / s, delay = 0.14 + dist * 0.075;
+          anim.set(f, { t0: k.T + delay, from: 3 - p, to: p });
+          setTimeout(() => {
+            if (root.isConnected) k.sfx("flip");
+          }, delay * 1e3);
+          setTimeout(() => {
+            if (root.isConnected) k.spark(fx2, fy2, 3, p === 1 ? "90,92,100" : "255,255,255", 0.35, 0.8);
+          }, (delay + 0.12) * 1e3);
+        });
+        if (fx.flips.length >= 5) k.shake(0.1);
+        k.say("CURATOR", mine ? `You flipped ${fx.flips.length}.` : `They flipped ${fx.flips.length}.`, mine ? "info" : "dim");
+        if (fx.passed) k.say("CURATOR", fx.passed === game.me ? "You have no legal move, so you pass." : "They have no legal move and pass. You go again.", "alert");
+      },
+      pointer: {
+        down(x, y, k) {
+          pressing = true;
+          hover = cellAt(x, y);
+          k.sfx("tick");
+        },
+        move(x, y) {
+          hover = cellAt(x, y);
+        },
+        up(x, y, k) {
+          pressing = false;
+          const c = cellAt(x, y);
+          hover = -1;
+          if (c >= 0 && game.myTurn) game.play(c);
+        },
+        leave() {
+          pressing = false;
+          hover = -1;
+        }
+      },
+      draw(k) {
+        const c = k.cx, st = game.state, T = k.T, mine = game.phase === "playing" && game.myTurn, legal = mine ? legalFor(st.board, game.me) : [];
+        k.rrect(0, 0, k.W, k.H, 4);
+        c.fillStyle = "#2b2e33";
+        c.fill();
+        const bg = c.createLinearGradient(0, 0, k.W, k.H);
+        bg.addColorStop(0, "rgba(255,255,255,.07)");
+        bg.addColorStop(1, "rgba(0,0,0,.18)");
+        c.fillStyle = bg;
+        c.fill();
+        c.strokeStyle = "rgba(255,255,255,.1)";
+        c.lineWidth = 1;
+        c.beginPath();
+        for (let i4 = 0; i4 <= N4; i4++) {
+          c.moveTo(m + i4 * s, m);
+          c.lineTo(m + i4 * s, m + N4 * s);
+          c.moveTo(m, m + i4 * s);
+          c.lineTo(m + N4 * s, m + i4 * s);
+        }
+        c.stroke();
+        c.fillStyle = "rgba(255,255,255,.22)";
+        for (const [a, b] of [[2, 2], [6, 2], [2, 6], [6, 6]]) {
+          c.beginPath();
+          c.arc(m + a * s, m + b * s, 2.2, 0, 6.283);
+          c.fill();
+        }
+        if (mine) {
+          for (const i4 of legal) {
+            const [x, y] = cellXY(i4), pu = 0.5 + 0.5 * Math.sin(T * 3.5 + i4);
+            c.strokeStyle = `rgba(${VERM},${0.45 + 0.35 * pu})`;
+            c.lineWidth = 1.6;
+            c.beginPath();
+            c.arc(x, y, s * (0.13 + 0.03 * pu), 0, 6.283);
+            c.stroke();
+          }
+          if (hover >= 0 && legal.includes(hover)) {
+            const [x, y] = cellXY(hover);
+            c.fillStyle = `rgba(${VERM},.16)`;
+            c.fillRect(m + hover % N4 * s + 1, m + Math.floor(hover / N4) * s + 1, s - 2, s - 2);
+            stone(c, x, y, s * 0.4, game.me, 1, 0, 0.5 + 0.12 * Math.sin(T * 8));
+            for (const f of flipsFor(st.board, hover, game.me)) {
+              const [fx, fy] = cellXY(f);
+              c.strokeStyle = `rgba(${VERM},.9)`;
+              c.lineWidth = 2;
+              c.beginPath();
+              c.arc(fx, fy, s * 0.46, 0, 6.283);
+              c.stroke();
+            }
+          }
+        }
+        for (let i4 = 0; i4 < 64; i4++) {
+          const p = st.board[i4];
+          if (!p) continue;
+          const [x, y] = cellXY(i4), a = anim.get(i4), dt = T - (dropT.get(i4) ?? -9);
+          if (a) {
+            const u = (T - a.t0) / 0.38;
+            if (u < 0) {
+              stone(c, x, y, s * 0.4, a.from);
+              continue;
+            }
+            if (u < 1) {
+              stone(c, x, y, s * 0.4, u < 0.5 ? a.from : a.to, Math.abs(Math.cos(Math.PI * u)), Math.sin(Math.PI * u) * 0.9);
+              continue;
+            }
+            anim.delete(i4);
+          }
+          if (dt < 0.28) {
+            const u = dt / 0.28, e = 1 - Math.pow(1 - u, 3);
+            stone(c, x, y, s * 0.4 * (1.25 - 0.25 * e), p, 1, (1 - e) * 1.2, Math.min(1, u * 3));
+          } else stone(c, x, y, s * 0.4, p);
+        }
+        if (st.last >= 0) {
+          const [x, y] = cellXY(st.last);
+          c.fillStyle = `rgba(${VERM},.95)`;
+          c.beginPath();
+          c.arc(x, y, s * 0.06, 0, 6.283);
+          c.fill();
+        }
+        if (game.phase === "playing" && !game.myTurn) {
+          c.fillStyle = `rgba(${VERM},${0.5 + 0.3 * Math.sin(T * 5)})`;
+          for (let i4 = 0; i4 < 3; i4++) {
+            c.beginPath();
+            c.arc(k.W / 2 + (i4 - 1) * 12, k.H - 3, 1.8 + Math.sin(T * 6 + i4) * 0.8, 0, 6.283);
+            c.fill();
+          }
+        }
+      }
+    });
+  }
+
+  // games/dots-boxes/dotsboxes.js
+  var dotsboxes_exports = {};
+  __export(dotsboxes_exports, {
+    C: () => C,
+    NB: () => NB,
+    NE: () => NE,
+    NH: () => NH,
+    R: () => R,
+    botPick: () => botPick7,
+    boxEdges: () => boxEdges,
+    boxIdx: () => boxIdx,
+    createGame: () => createGame5,
+    edgeBoxes: () => edgeBoxes,
+    edgeDots: () => edgeDots,
+    hEdge: () => hEdge,
+    restoreGame: () => restoreGame5,
+    rules: () => rules5,
+    sides: () => sides,
+    vEdge: () => vEdge
+  });
+  var R = 5;
+  var C = 5;
+  var NB = R * C;
+  var NE = 60;
+  var NH = 30;
+  var hEdge = (r, c) => r * C + c;
+  var vEdge = (r, c) => NH + r * (C + 1) + c;
+  var boxIdx = (r, c) => r * C + c;
+  var boxEdges = (b) => {
+    const r = Math.floor(b / C), c = b % C;
+    return [hEdge(r, c), hEdge(r + 1, c), vEdge(r, c), vEdge(r, c + 1)];
+  };
+  var edgeBoxes = (e) => {
+    const o = [];
+    if (e < NH) {
+      const r = Math.floor(e / C), c = e % C;
+      if (r > 0) o.push(boxIdx(r - 1, c));
+      if (r < R) o.push(boxIdx(r, c));
+    } else {
+      const k = e - NH, r = Math.floor(k / (C + 1)), c = k % (C + 1);
+      if (c > 0) o.push(boxIdx(r, c - 1));
+      if (c < C) o.push(boxIdx(r, c));
+    }
+    return o;
+  };
+  var edgeDots = (e) => e < NH ? [e % C, Math.floor(e / C), e % C + 1, Math.floor(e / C)] : (() => {
+    const k = e - NH, r = Math.floor(k / (C + 1)), c = k % (C + 1);
+    return [c, r, c, r + 1];
+  })();
+  var sides = (st, b) => boxEdges(b).filter((e) => st.edges[e]).length;
+  var rules5 = {
+    init({ first = 1 } = {}) {
+      return { edges: new Array(NE).fill(0), boxes: new Array(NB).fill(0), score: [0, 0, 0], turn: first, over: false, winner: 0, last: -1 };
+    },
+    legal(st, m) {
+      return !st.over && Number.isInteger(m) && m >= 0 && m < NE && !st.edges[m];
+    },
+    moves(st) {
+      const o = [];
+      for (let e = 0; e < NE; e++) if (!st.edges[e]) o.push(e);
+      return o;
+    },
+    apply(st, m, p) {
+      st.edges[m] = p;
+      st.last = m;
+      const got = [];
+      for (const b of edgeBoxes(m)) if (!st.boxes[b] && sides(st, b) === 4) {
+        st.boxes[b] = p;
+        st.score[p]++;
+        got.push(b);
+      }
+      if (st.score[1] + st.score[2] === NB) {
+        st.over = true;
+        st.winner = st.score[1] > st.score[2] ? 1 : 2;
+        st.turn = 0;
+      } else if (!got.length) st.turn = 3 - p;
+      return { boxes: got };
+    }
+  };
+  var createGame5 = (opts) => new TurnGame(rules5, opts);
+  var restoreGame5 = (json, opts) => TurnGame.restore(rules5, json, opts);
+  var free = (st) => rules5.moves(st);
+  var completes = (st, e) => edgeBoxes(e).some((b) => !st.boxes[b] && sides(st, b) === 3);
+  var gives = (st, e) => edgeBoxes(e).some((b) => !st.boxes[b] && sides(st, b) === 2);
+  function givenAway(st, e) {
+    const edges = st.edges.slice();
+    edges[e] = 1;
+    let n = 0, again = true;
+    const sd = (b) => boxEdges(b).filter((x) => edges[x]).length, owned = /* @__PURE__ */ new Set();
+    for (let b = 0; b < NB; b++) if (st.boxes[b]) owned.add(b);
+    for (const b of edgeBoxes(e)) if (!owned.has(b) && sd(b) === 4) {
+      owned.add(b);
+    }
+    while (again) {
+      again = false;
+      for (let b = 0; b < NB; b++) if (!owned.has(b) && sd(b) === 3) {
+        const x = boxEdges(b).find((q2) => !edges[q2]);
+        edges[x] = 1;
+        owned.add(b);
+        n++;
+        for (const o of edgeBoxes(x)) if (!owned.has(o) && sd(o) === 4) {
+          owned.add(o);
+          n++;
+        }
+        again = true;
+        break;
+      }
+    }
+    return n;
+  }
+  function solveEndgame(st) {
+    const fe = free(st), n = fe.length, bit = new Map(fe.map((e, i4) => [e, i4]));
+    const bb = [];
+    for (let b = 0; b < NB; b++) if (!st.boxes[b]) {
+      let mask = 0, base = 0;
+      for (const e of boxEdges(b)) {
+        if (st.edges[e]) base++;
+        else mask |= 1 << bit.get(e);
+      }
+      bb.push({ b, mask, base });
+    }
+    const adj = fe.map((e) => bb.filter((x) => x.mask >> bit.get(e) & 1));
+    const popc = (v) => {
+      let c = 0;
+      while (v) {
+        v &= v - 1;
+        c++;
+      }
+      return c;
+    };
+    const memo = /* @__PURE__ */ new Map();
+    const f = (mask) => {
+      if (mask === (1 << n) - 1) return 0;
+      const hit = memo.get(mask);
+      if (hit !== void 0) return hit;
+      let best = -99;
+      for (let i4 = 0; i4 < n; i4++) {
+        if (mask >> i4 & 1) continue;
+        const nm = mask | 1 << i4;
+        let g = 0;
+        for (const x of adj[i4]) if (popc(x.mask & ~nm) === 0) g++;
+        const v = g > 0 ? g + f(nm) : -f(nm);
+        if (v > best) best = v;
+      }
+      memo.set(mask, best);
+      return best;
+    };
+    let bestE = -1, bestV = -99;
+    for (let i4 = 0; i4 < n; i4++) {
+      const nm = 1 << i4;
+      let g = 0;
+      for (const x of adj[i4]) if (popc(x.mask & ~nm) === 0) g++;
+      const v = g > 0 ? g + f(nm) : -f(nm);
+      if (v > bestV + 1e-9 || Math.abs(v - bestV) < 1e-9 && Math.random() < 0.3) {
+        bestV = v;
+        bestE = fe[i4];
+      }
+    }
+    return bestE;
+  }
+  function botPick7(game, level = 2, rng = Math.random) {
+    const st = game.state, moves = free(st);
+    if (!moves.length) return void 0;
+    const rand2 = (a) => a[Math.floor(rng() * a.length)];
+    if (level >= 3 && moves.length <= 16) return solveEndgame(st);
+    const grab = moves.filter((e) => completes(st, e));
+    if (grab.length) return rand2(grab);
+    if (level === 1) return rand2(moves);
+    const safe = moves.filter((e) => !gives(st, e));
+    if (safe.length) return rand2(safe);
+    let best = Infinity, pool = [];
+    for (const e of moves) {
+      const g = givenAway(st, e);
+      if (g < best) {
+        best = g;
+        pool = [e];
+      } else if (g === best) pool.push(e);
+    }
+    return rand2(pool);
+  }
+
+  // games/dots-boxes/ui.js
+  var HAND = "'Segoe Print','Bradley Hand','Chalkboard SE','Comic Sans MS',cursive";
+  var BLUE3 = "42,109,244";
+  var ORANGE = "255,106,61";
+  var INK4 = "#2b2f45";
+  var THEME5 = {
+    fx: "notebook",
+    accent: "#2a6df4",
+    vars: { "--font": HAND, "--ink": INK4, "--panel": "rgba(255,255,255,.8)", "--btn": "rgba(255,255,255,.9)", "--bw": "2px", "--radius": "12px", "--ls": ".02em" },
+    head: (t) => `\u270E ${t}`,
+    comms: "NOTES",
+    live: "",
+    css: `.cc.th-notebook{color:${INK4};font-family:${HAND}}
+.cc.th-notebook .cc-top{border-bottom:2px dashed rgba(42,109,244,.5);letter-spacing:.14em}.cc.th-notebook .cc-title{color:#2a6df4;text-shadow:none;font-weight:700}.cc.th-notebook .cc-dot{display:none}
+.cc.th-notebook .cc-wrap{background:#fffdf5;border:2px solid ${INK4};border-radius:10px;box-shadow:4px 5px 0 rgba(43,47,69,.28)}
+.cc.th-notebook .cc-c,.cc.th-notebook .cc-scan{display:none}
+.cc.th-notebook .cc-stat{background:#fffdf5;border:2px solid ${INK4};border-radius:10px}.cc.th-notebook .cc-stat b{color:#2a6df4;text-shadow:none;font-size:20px}.cc.th-notebook .cc-stat span{opacity:.8}
+.cc.th-notebook .cc-m i{background:rgba(43,47,69,.12)}.cc.th-notebook .cc-m i.on{background:#2a6df4;box-shadow:none}
+.cc.th-notebook .cc-comms{background:#fffdf5;border:2px solid ${INK4};border-radius:10px;font-size:13px}.cc.th-notebook .cc-comms h4{opacity:.6}
+.cc.th-notebook .cc-l .t{display:none}.cc.th-notebook .cc-l b{color:#e8553a}.cc.th-notebook .cc-l.good{color:#1c8a4a}.cc.th-notebook .cc-l.bad{color:#c0392b}.cc.th-notebook .cc-l.alert{color:#9a5b00}
+.cc.th-notebook .gk-st{color:${INK4}}.cc.th-notebook .gk button{color:${INK4};box-shadow:0 3px 0 rgba(43,47,69,.3)}`,
+    bg(c, { W: W2, H, T, rnd: rnd6 }) {
+      const g = c.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#efe7d3");
+      g.addColorStop(1, "#ddd1b4");
+      c.fillStyle = g;
+      c.fillRect(0, 0, W2, H);
+      c.strokeStyle = "rgba(120,100,60,.08)";
+      c.lineWidth = 1;
+      c.beginPath();
+      for (let y = 24; y < H; y += 24) {
+        c.moveTo(0, y);
+        c.lineTo(W2, y);
+      }
+      c.stroke();
+      c.strokeStyle = "rgba(60,70,100,.22)";
+      c.fillStyle = "rgba(60,70,100,.0)";
+      c.lineWidth = 1.6;
+      c.lineCap = "round";
+      (THEME5._doodles || (THEME5._doodles = Array.from({ length: 14 }, (_, i4) => ({ x: Math.random(), y: Math.random(), v: 4e-3 + Math.random() * 8e-3, r: Math.random() * 6, s: 9 + Math.random() * 10, k: i4 % 4 })))).forEach((d) => {
+        d.y -= d.v * 0.016;
+        if (d.y < -0.05) {
+          d.y = 1.05;
+          d.x = Math.random();
+        }
+        c.save();
+        c.translate(d.x * W2, d.y * H);
+        c.rotate(d.r + Math.sin(T + d.x * 9) * 0.25);
+        c.beginPath();
+        if (d.k === 0) {
+          for (let i4 = 0; i4 < 5; i4++) {
+            const a = i4 * 4 * Math.PI / 5 - Math.PI / 2;
+            c.lineTo(Math.cos(a) * d.s, Math.sin(a) * d.s);
+          }
+          c.closePath();
+        } else if (d.k === 1) {
+          c.moveTo(0, d.s * 0.7);
+          c.bezierCurveTo(-d.s * 1.4, -d.s * 0.2, -d.s * 0.5, -d.s * 1.1, 0, -d.s * 0.3);
+          c.bezierCurveTo(d.s * 0.5, -d.s * 1.1, d.s * 1.4, -d.s * 0.2, 0, d.s * 0.7);
+        } else if (d.k === 2) {
+          for (let a = 0; a < 12; a += 0.4) c.lineTo(Math.cos(a) * a * d.s * 0.12, Math.sin(a) * a * d.s * 0.12);
+        } else {
+          c.moveTo(-d.s, 0);
+          for (let i4 = 1; i4 <= 4; i4++) c.quadraticCurveTo(-d.s + i4 * d.s * 0.5 - d.s * 0.25, (i4 % 2 ? -1 : 1) * d.s * 0.4, -d.s + i4 * d.s * 0.5, 0);
+        }
+        c.stroke();
+        c.restore();
+      });
+    }
+  };
+  function mountDotsBoxes(root, game, opts = {}) {
+    let s = 0, ox = 0, oy = 0, hover = -1, pressing = false;
+    const edgeT = /* @__PURE__ */ new Map(), boxT = /* @__PURE__ */ new Map(), jit = Array.from({ length: NE }, () => [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]);
+    const col = (p) => p === game.me ? BLUE3 : ORANGE, dotXY = (c, r) => [ox + c * s, oy + r * s];
+    const segDist = (px, py, x0, y0, x1, y1) => {
+      const dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(px - (x0 + dx * t), py - (y0 + dy * t));
+    };
+    const nearest = (x, y) => {
+      let best = -1, bd = s * 0.42;
+      for (let e = 0; e < NE; e++) {
+        if (game.state.edges[e]) continue;
+        const [c0, r0, c1, r1] = edgeDots(e), [a, b] = dotXY(c0, r0), [c, d] = dotXY(c1, r1), q2 = segDist(x, y, a, b, c, d);
+        if (q2 < bd) {
+          bd = q2;
+          best = e;
+        }
+      }
+      return best;
+    };
+    const stroke = (c, e, color, w, alpha, prog = 1) => {
+      const [c0, r0, c1, r1] = edgeDots(e), [a, b] = dotXY(c0, r0), [x, y] = dotXY(c1, r1), j = jit[e], bow = s * 0.035;
+      const mx = (a + x) / 2 + j[0] * bow * 2 - (y - b) * 0, my = (b + y) / 2 + j[1] * bow * 2, ex = a + (x - a) * prog, ey = b + (y - b) * prog;
+      c.strokeStyle = `rgba(${color},${alpha})`;
+      c.lineWidth = w;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(a + j[2] * 1.5, b + j[3] * 1.5);
+      c.quadraticCurveTo(a + (mx - a) * prog, b + (my - b) * prog, ex, ey);
+      c.stroke();
+    };
+    const initial = (p) => ((p === game.me ? opts.names?.me || "YOU" : opts.names?.them || "RIVAL") + "?")[0];
+    const grabbable = () => {
+      let n = 0;
+      for (let b = 0; b < NB; b++) if (!game.state.boxes[b] && sides(game.state, b) === 3) n++;
+      return n;
+    };
+    return mountGame(root, game, {
+      ...opts,
+      title: "DOTS & BOXES",
+      theme: THEME5,
+      aspect: 1,
+      blend: "source-over",
+      bannerFont: HAND,
+      bannerStroke: "rgba(255,253,245,.95)",
+      bannerGlow: 0,
+      confettiCols: [BLUE3, ORANGE, "255,200,60", "60,190,120"],
+      sfx: {
+        move: ({ noise: noise2, tone: tone2 }) => {
+          noise2(0, 0.09, { vol: 0.07, type: "highpass", f: 2800 });
+          tone2(300, 0.02, 0.05, { type: "triangle", vol: 0.03 });
+        },
+        box: ({ tone: tone2 }) => [660, 880, 1100].forEach((f, i4) => tone2(f, i4 * 0.06, 0.14, { type: "triangle", vol: 0.07 }))
+      },
+      texts: {
+        speaker: "NOTE",
+        intro: "Press near a line, slide to pick it, release to draw. Close the 4th side of a box to win it and go again!",
+        start: ["DOTS & BOXES", "Pens ready. Most boxes wins!"],
+        won: ["YOU WIN!", "More boxes than your rival. Gold star!"],
+        lost: ["THEY WIN", "They out-boxed you. Rematch?"],
+        colors: { start: "#2a6df4", won: "#1c8a4a", lost: "#c0392b" },
+        myTurn: "Your turn. Draw a line!",
+        turn: ["Your turn, pen up!", "Over to you.", "Pick a line!"],
+        ambient: [["NOTE", "Tip: never draw the 3rd side of a box unless you must."], ["NOTE", "Long chains decide close games. Save them for last."], ["NOTE", "Count the boxes you can still win."]]
+      },
+      hud(g, cc) {
+        const st = g.state;
+        cc.stat("YOU", st.score[g.me]);
+        cc.stat("RIVAL", st.score[3 - g.me]);
+        cc.stat("LEFT", NB - st.score[1] - st.score[2]);
+        cc.stat("FREE", g.phase === "playing" ? grabbable() : 0);
+      },
+      chipColor: (g) => `rgb(${BLUE3})`,
+      layout(k) {
+        const m = k.W * 0.1;
+        s = (k.W - 2 * m) / C;
+        ox = m;
+        oy = (k.H - s * R) / 2;
+      },
+      onEvent(n, d, k) {
+        if (n !== "move") return;
+        const { m, p, mine, fx } = d;
+        edgeT.set(m, k.T);
+        if (fx.boxes.length) {
+          for (const b of fx.boxes) {
+            boxT.set(b, k.T);
+            const cx = ox + (b % C + 0.5) * s, cy = oy + (Math.floor(b / C) + 0.5) * s;
+            k.spark(cx, cy, 16, col(p), 0.8);
+            k.ring(cx, cy, s * 0.1, s * 0.7, col(p));
+          }
+          k.sfx("box");
+          k.shake(0.12);
+          if (mine) k.say("NOTE", fx.boxes.length > 1 ? `Double box! Draw again.` : "Got one! Go again.", "good");
+          else k.say("NOTE", "They closed a box and move again.", "dim");
+        } else {
+          k.sfx("move");
+          if (grabbable() > 0) {
+            if (mine) k.say("NOTE", "Careful, that gave them a free box!", "bad");
+            else k.say("NOTE", "Free box! Close it before they do.", "alert");
+          }
+        }
+      },
+      pointer: {
+        down(x, y, k) {
+          pressing = true;
+          hover = nearest(x, y);
+          k.sfx("tick");
+        },
+        move(x, y) {
+          if (pressing || true) hover = nearest(x, y);
+        },
+        up(x, y, k) {
+          pressing = false;
+          const e = nearest(x, y);
+          hover = -1;
+          if (e >= 0 && game.myTurn) game.play(e);
+        },
+        leave() {
+          pressing = false;
+          hover = -1;
+        }
+      },
+      draw(k) {
+        const c = k.cx, st = game.state, T = k.T, mine = game.phase === "playing" && game.myTurn;
+        c.strokeStyle = "rgba(70,110,190,.13)";
+        c.lineWidth = 1;
+        c.beginPath();
+        const gs = s / 2;
+        for (let x = ox % gs; x < k.W; x += gs) {
+          c.moveTo(x, 0);
+          c.lineTo(x, k.H);
+        }
+        for (let y = oy % gs; y < k.H; y += gs) {
+          c.moveTo(0, y);
+          c.lineTo(k.W, y);
+        }
+        c.stroke();
+        for (let b = 0; b < NB; b++) {
+          const bx = ox + b % C * s, by = oy + Math.floor(b / C) * s, own = st.boxes[b];
+          if (own) {
+            const u = Math.min(1, (T - (boxT.get(b) ?? -9)) / 0.35), sc = u < 1 ? 0.4 + 0.6 * (1 - Math.pow(1 - u, 3)) + Math.sin(u * 3.14) * 0.08 : 1, cx = bx + s / 2, cy = by + s / 2;
+            c.save();
+            c.translate(cx, cy);
+            c.scale(sc, sc);
+            c.fillStyle = `rgba(${col(own)},.3)`;
+            c.fillRect(-s / 2 + 2, -s / 2 + 2, s - 4, s - 4);
+            c.strokeStyle = `rgba(${col(own)},.35)`;
+            c.lineWidth = 1.4;
+            c.beginPath();
+            for (let q2 = -s; q2 < s; q2 += s * 0.16) {
+              c.moveTo(q2, -s / 2 + 3);
+              c.lineTo(q2 + s / 2, s / 2 - 3);
+            }
+            c.save();
+            c.beginPath();
+            c.rect(-s / 2 + 2, -s / 2 + 2, s - 4, s - 4);
+            c.clip();
+            c.stroke();
+            c.restore();
+            c.fillStyle = `rgba(${col(own)},.9)`;
+            c.font = `700 ${s * 0.5}px ${HAND}`;
+            c.textAlign = "center";
+            c.textBaseline = "middle";
+            c.fillText(initial(own), 0, s * 0.03);
+            c.restore();
+          } else if (sides(st, b) === 3 && game.phase === "playing") {
+            const a = 0.18 + 0.1 * Math.sin(T * 7);
+            c.fillStyle = `rgba(255,200,40,${a + 0.1})`;
+            c.fillRect(bx + 3, by + 3, s - 6, s - 6);
+            c.fillStyle = `rgba(190,120,0,${0.6 + 0.3 * Math.sin(T * 7)})`;
+            c.font = `700 ${s * 0.46}px ${HAND}`;
+            c.textAlign = "center";
+            c.textBaseline = "middle";
+            c.fillText("!", bx + s / 2, by + s / 2 + s * 0.03);
+          }
+        }
+        c.fillStyle = "rgba(43,47,69,.18)";
+        for (let e = 0; e < NE; e++) if (!st.edges[e]) {
+          const [c0, r0, c1, r1] = edgeDots(e), [a, b] = dotXY(c0, r0), [x, y] = dotXY(c1, r1);
+          for (let i4 = 1; i4 < 5; i4++) {
+            c.beginPath();
+            c.arc(a + (x - a) * i4 / 5, b + (y - b) * i4 / 5, s * 0.018, 0, 6.283);
+            c.fill();
+          }
+        }
+        if (hover >= 0 && mine && !st.edges[hover]) {
+          stroke(c, hover, BLUE3, s * 0.16, 0.18);
+          stroke(c, hover, BLUE3, s * 0.075, 0.7 + 0.2 * Math.sin(T * 10));
+        }
+        for (let e = 0; e < NE; e++) {
+          const p = st.edges[e];
+          if (!p) continue;
+          const t0 = edgeT.get(e) ?? -9, u = Math.min(1, (T - t0) / 0.18);
+          stroke(c, e, col(p), s * 0.1, 0.28, u);
+          stroke(c, e, col(p), s * 0.062, 0.95, u);
+          if (e === st.last && T - t0 < 1.2) {
+            const [c0, r0, c1, r1] = edgeDots(e), [a, b] = dotXY(c0, r0), [x, y] = dotXY(c1, r1);
+            c.strokeStyle = `rgba(${col(p)},${(1 - (T - t0) / 1.2) * 0.5})`;
+            c.lineWidth = s * 0.03;
+            c.beginPath();
+            c.arc((a + x) / 2, (b + y) / 2, s * (0.2 + (T - t0) * 0.3), 0, 6.283);
+            c.stroke();
+          }
+        }
+        for (let r = 0; r <= R; r++) for (let q2 = 0; q2 <= C; q2++) {
+          const [x, y] = dotXY(q2, r);
+          c.fillStyle = INK4;
+          c.beginPath();
+          c.arc(x, y, s * 0.075, 0, 6.283);
+          c.fill();
+          c.fillStyle = "rgba(255,255,255,.35)";
+          c.beginPath();
+          c.arc(x - s * 0.02, y - s * 0.025, s * 0.025, 0, 6.283);
+          c.fill();
+        }
+        if (game.phase === "playing" && !game.myTurn) {
+          c.fillStyle = `rgba(${ORANGE},${0.5 + 0.3 * Math.sin(T * 5)})`;
+          for (let i4 = 0; i4 < 3; i4++) {
+            c.beginPath();
+            c.arc(k.W / 2 + (i4 - 1) * 12, k.H - 8, 3 + Math.sin(T * 6 + i4), 0, 6.283);
+            c.fill();
+          }
+        }
+      }
+    });
+  }
+
+  // games/memory-match/memory.js
+  var memory_exports = {};
+  __export(memory_exports, {
+    COLS: () => COLS2,
+    NCARDS: () => NCARDS,
+    PAIRS: () => PAIRS,
+    ROWS: () => ROWS2,
+    botPick: () => botPick8,
+    createGame: () => createGame6,
+    layoutFor: () => layoutFor,
+    newSeed: () => newSeed,
+    restoreGame: () => restoreGame6,
+    rules: () => rules6
+  });
+  var COLS2 = 5;
+  var ROWS2 = 4;
+  var NCARDS = 20;
+  var PAIRS = 10;
+  var newSeed = () => Math.random() * 4294967295 >>> 0;
+  var layoutFor = (seed) => shuffled([...Array(PAIRS).keys(), ...Array(PAIRS).keys()], seed >>> 0);
+  var rules6 = {
+    init({ first = 1, seed = 1 } = {}) {
+      return { cards: layoutFor(seed), owner: new Array(NCARDS).fill(0), flipped: [], known: {}, score: [0, 0, 0], miss: null, missN: 0, turn: first, over: false, winner: 0, last: -1 };
+    },
+    legal(st, m) {
+      return !st.over && Number.isInteger(m) && m >= 0 && m < NCARDS && !st.owner[m] && !st.flipped.includes(m);
+    },
+    moves(st) {
+      const o = [];
+      for (let i4 = 0; i4 < NCARDS; i4++) if (!st.owner[i4] && !st.flipped.includes(i4)) o.push(i4);
+      return o;
+    },
+    apply(st, m, p) {
+      st.last = m;
+      st.known[m] = st.cards[m];
+      st.miss = null;
+      if (!st.flipped.length) {
+        st.flipped = [m];
+        return { i: m, v: st.cards[m], first: true, match: null, pair: null };
+      }
+      const a = st.flipped[0], b = m;
+      st.flipped = [];
+      const match = st.cards[a] === st.cards[b];
+      if (match) {
+        st.owner[a] = st.owner[b] = p;
+        st.score[p]++;
+        delete st.known[a];
+        delete st.known[b];
+        if (st.score[1] + st.score[2] === PAIRS) {
+          st.over = true;
+          st.turn = 0;
+          st.winner = st.score[1] > st.score[2] ? 1 : st.score[2] > st.score[1] ? 2 : 0;
+        }
+      } else {
+        st.miss = [a, b];
+        st.missN++;
+        st.turn = 3 - p;
+      }
+      return { i: m, v: st.cards[m], first: false, match, pair: [a, b] };
+    }
+  };
+  var createGame6 = (opts) => new TurnGame(rules6, { ...opts, cfg: { seed: newSeed(), ...opts.cfg || {} } });
+  var restoreGame6 = (json, opts) => TurnGame.restore(rules6, json, opts);
+  function botPick8(game, level = 2, rng = Math.random) {
+    const st = game.state, recall = level === 1 ? 0.35 : level === 2 ? 0.75 : 1.01, moves = rules6.moves(st);
+    if (!moves.length) return void 0;
+    const rand2 = (a) => a[Math.floor(rng() * a.length)];
+    const seen = Object.keys(st.known).map(Number).filter((i4) => !st.owner[i4] && rng() < recall);
+    const val = (i4) => st.cards[i4];
+    if (st.flipped.length === 1) {
+      const a = st.flipped[0], mate = seen.find((i4) => i4 !== a && val(i4) === val(a));
+      if (mate !== void 0) return mate;
+      const fresh3 = moves.filter((i4) => st.known[i4] === void 0);
+      return rand2(fresh3.length ? fresh3 : moves);
+    }
+    const byVal = {};
+    for (const i4 of seen) (byVal[val(i4)] ||= []).push(i4);
+    const pair = Object.values(byVal).find((a) => a.length >= 2);
+    if (pair) return pair[0];
+    const fresh2 = moves.filter((i4) => st.known[i4] === void 0);
+    return rand2(fresh2.length ? fresh2 : moves);
+  }
+
+  // games/memory-match/ui.js
+  var ROUND = "'Arial Rounded MT Bold','Trebuchet MS','Nunito',system-ui,sans-serif";
+  var INK5 = "#5b2a6b";
+  var PINK4 = "255,95,162";
+  var MINT = "46,196,182";
+  var THEME6 = {
+    fx: "candy",
+    accent: "#ff5fa2",
+    vars: { "--font": ROUND, "--ink": INK5, "--panel": "#fff", "--btn": "#fff", "--bw": "3px", "--radius": "18px", "--ls": ".03em", "--fw": "800" },
+    head: (t) => t,
+    comms: "SPRINKLES SAYS",
+    live: "",
+    css: `.cc.th-candy{color:${INK5};font-family:${ROUND};font-weight:700}
+.cc.th-candy .cc-top{border-bottom:3px dotted #ff9fcb}.cc.th-candy .cc-title{color:#ff4f9a;font-size:18px;font-weight:900;letter-spacing:.14em;text-shadow:0 2px 0 #fff;text-align:center}.cc.th-candy .cc-dot{display:none}
+.cc.th-candy .cc-wrap{background:rgba(255,255,255,.72);border:5px solid #fff;border-radius:28px;padding:8px;box-shadow:0 0 0 4px #ff9fcb,0 12px 26px rgba(255,95,162,.35)}
+.cc.th-candy .cc-c,.cc.th-candy .cc-scan{display:none}
+.cc.th-candy .cc-stat{background:#fff;border:3px solid #ffc2df;border-radius:18px}.cc.th-candy .cc-stat b{color:#ff4f9a;text-shadow:none;font-size:22px}.cc.th-candy .cc-stat span{opacity:.75}
+.cc.th-candy .cc-m i{background:rgba(91,42,107,.12);border-radius:6px}.cc.th-candy .cc-m i.on{background:linear-gradient(90deg,#ff5fa2,#a77bff);box-shadow:none}
+.cc.th-candy .cc-comms{background:#fff;border:3px solid #c9b6ff;border-radius:22px;font-size:13px}.cc.th-candy .cc-comms h4{letter-spacing:.25em;color:#8e5bd6;opacity:.8}
+.cc.th-candy .cc-l .t{display:none}.cc.th-candy .cc-l b{color:#8e5bd6}.cc.th-candy .cc-l.good{color:#1b8f5a}.cc.th-candy .cc-l.bad{color:#d1306b}.cc.th-candy .cc-l.alert{color:#c26a00}
+.cc.th-candy .gk-st{color:${INK5}}.cc.th-candy .gk button{color:${INK5};box-shadow:0 3px 0 #ffc2df}.cc.th-candy .gk-bot .go{background:#ffe0ef}`,
+    bg(c, { W: W2, H, T }) {
+      const g = c.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#ffd6ec");
+      g.addColorStop(0.55, "#e9dcff");
+      g.addColorStop(1, "#cfeeff");
+      c.fillStyle = g;
+      c.fillRect(0, 0, W2, H);
+      const st = THEME6._s || (THEME6._s = { b: Array.from({ length: 14 }, () => ({ x: Math.random(), y: Math.random(), r: 8 + Math.random() * 26, v: 0.01 + Math.random() * 0.025, p: Math.random() * 6 })), s: Array.from({ length: 36 }, () => ({ x: Math.random(), y: Math.random(), v: 6e-3 + Math.random() * 0.014, r: Math.random() * 6, k: Math.floor(Math.random() * 5) })) });
+      for (const b of st.b) {
+        b.y -= b.v * 0.016;
+        if (b.y < -0.1) {
+          b.y = 1.1;
+          b.x = Math.random();
+        }
+        const x = (b.x + Math.sin(T * 0.6 + b.p) * 0.02) * W2, y = b.y * H, rg = c.createRadialGradient(x - b.r * 0.3, y - b.r * 0.3, b.r * 0.1, x, y, b.r);
+        rg.addColorStop(0, "rgba(255,255,255,.7)");
+        rg.addColorStop(0.7, "rgba(255,255,255,.12)");
+        rg.addColorStop(1, "rgba(255,160,210,.25)");
+        c.fillStyle = rg;
+        c.beginPath();
+        c.arc(x, y, b.r, 0, 6.283);
+        c.fill();
+      }
+      const cols = ["#ff5fa2", "#ffd23f", "#2ec4b6", "#a77bff", "#ff9f43"];
+      for (const s of st.s) {
+        s.y += s.v * 0.016;
+        s.r += 0.01;
+        if (s.y > 1.05) {
+          s.y = -0.05;
+          s.x = Math.random();
+        }
+        c.save();
+        c.translate(s.x * W2, s.y * H);
+        c.rotate(s.r);
+        c.fillStyle = cols[s.k];
+        c.globalAlpha = 0.55;
+        c.beginPath();
+        c.roundRect ? c.roundRect(-5, -1.8, 10, 3.6, 1.8) : c.rect(-5, -2, 10, 4);
+        c.fill();
+        c.restore();
+      }
+    }
+  };
+  var ICONS = [
+    (c, r) => {
+      c.fillStyle = "#ff4d6d";
+      c.beginPath();
+      c.moveTo(0, r * 0.78);
+      c.bezierCurveTo(-r * 1.25, -r * 0.1, -r * 0.65, -r * 0.95, 0, -r * 0.3);
+      c.bezierCurveTo(r * 0.65, -r * 0.95, r * 1.25, -r * 0.1, 0, r * 0.78);
+      c.fill();
+      c.fillStyle = "rgba(255,255,255,.55)";
+      c.beginPath();
+      c.ellipse(-r * 0.4, -r * 0.3, r * 0.2, r * 0.11, -0.7, 0, 6.283);
+      c.fill();
+    },
+    (c, r) => {
+      c.fillStyle = "#ffd23f";
+      c.strokeStyle = "#f0a500";
+      c.lineWidth = r * 0.08;
+      c.beginPath();
+      for (let i4 = 0; i4 < 10; i4++) {
+        const a = i4 * Math.PI / 5 - Math.PI / 2, d = i4 % 2 ? r * 0.42 : r * 0.98;
+        c.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+      }
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = "rgba(255,255,255,.5)";
+      c.beginPath();
+      c.arc(-r * 0.22, -r * 0.2, r * 0.12, 0, 6.283);
+      c.fill();
+    },
+    (c, r) => {
+      c.fillStyle = "#a77bff";
+      c.beginPath();
+      c.arc(0, 0, r * 0.85, 0.45, 6.283 - 0.45 + 0);
+      c.arc(r * 0.3, -r * 0.05, r * 0.68, 5.55, 0.7, true);
+      c.closePath();
+      c.fill();
+      c.fillStyle = "#fff";
+      for (const [x, y, q2] of [[0.45, -0.55, 0.09], [0.62, 0.25, 0.06], [0.2, 0.6, 0.07]]) {
+        c.beginPath();
+        c.arc(x * r, y * r, q2 * r, 0, 6.283);
+        c.fill();
+      }
+    },
+    (c, r) => {
+      c.strokeStyle = "#3fae49";
+      c.lineWidth = r * 0.1;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(-r * 0.4, r * 0.25);
+      c.quadraticCurveTo(-r * 0.2, -r * 0.7, r * 0.15, -r * 0.9);
+      c.moveTo(r * 0.45, r * 0.3);
+      c.quadraticCurveTo(r * 0.35, -r * 0.6, r * 0.15, -r * 0.9);
+      c.stroke();
+      c.fillStyle = "#3fae49";
+      c.beginPath();
+      c.ellipse(r * 0.42, -r * 0.8, r * 0.3, r * 0.14, -0.3, 0, 6.283);
+      c.fill();
+      for (const x of [-0.4, 0.45]) {
+        c.fillStyle = "#e0243f";
+        c.beginPath();
+        c.arc(x * r, r * 0.4, r * 0.38, 0, 6.283);
+        c.fill();
+        c.fillStyle = "rgba(255,255,255,.5)";
+        c.beginPath();
+        c.arc((x - 0.12) * r, r * 0.28, r * 0.1, 0, 6.283);
+        c.fill();
+      }
+    },
+    (c, r) => {
+      c.strokeStyle = "#d9c9a3";
+      c.lineWidth = r * 0.12;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(0, r * 0.3);
+      c.lineTo(0, r * 1);
+      c.stroke();
+      c.fillStyle = "#fff";
+      c.beginPath();
+      c.arc(0, -r * 0.25, r * 0.68, 0, 6.283);
+      c.fill();
+      c.strokeStyle = "#ff4f9a";
+      c.lineWidth = r * 0.17;
+      c.beginPath();
+      for (let a = 0; a < 11; a += 0.3) c.lineTo(Math.cos(a) * a * r * 0.055, -r * 0.25 + Math.sin(a) * a * r * 0.055);
+      c.stroke();
+    },
+    (c, r) => {
+      c.fillStyle = "#e8b36a";
+      c.beginPath();
+      c.moveTo(-r * 0.5, 0);
+      c.lineTo(r * 0.5, 0);
+      c.lineTo(0, r * 1);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "#b9833d";
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-r * 0.25, r * 0.1);
+      c.lineTo(r * 0.12, r * 0.65);
+      c.moveTo(r * 0.25, r * 0.1);
+      c.lineTo(-r * 0.12, r * 0.65);
+      c.stroke();
+      c.fillStyle = "#ff9ecb";
+      c.beginPath();
+      c.arc(0, -r * 0.05, r * 0.52, 0, 6.283);
+      c.fill();
+      c.fillStyle = "#7fe0d6";
+      c.beginPath();
+      c.arc(0, -r * 0.5, r * 0.4, 0, 6.283);
+      c.fill();
+      c.fillStyle = "#ff3b6b";
+      c.beginPath();
+      c.arc(r * 0.1, -r * 0.92, r * 0.13, 0, 6.283);
+      c.fill();
+    },
+    (c, r) => {
+      c.fillStyle = "#ffb8d9";
+      c.beginPath();
+      c.arc(0, -r * 0.15, r * 0.7, Math.PI, 0);
+      c.arc(r * 0.3, -r * 0.1, r * 0.4, 0, Math.PI * 0.7);
+      c.arc(-r * 0.3, -r * 0.1, r * 0.4, Math.PI * 0.3, Math.PI, false);
+      c.fill();
+      c.fillStyle = "#b86bff";
+      c.beginPath();
+      c.moveTo(-r * 0.62, r * 0.1);
+      c.lineTo(r * 0.62, r * 0.1);
+      c.lineTo(r * 0.45, r * 0.85);
+      c.lineTo(-r * 0.45, r * 0.85);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(255,255,255,.4)";
+      c.lineWidth = 2;
+      c.beginPath();
+      for (const x of [-0.25, 0, 0.25]) {
+        c.moveTo(x * r, r * 0.12);
+        c.lineTo(x * 0.75 * r, r * 0.84);
+      }
+      c.stroke();
+      c.fillStyle = "#ff2d55";
+      c.beginPath();
+      c.arc(0, -r * 0.88, r * 0.14, 0, 6.283);
+      c.fill();
+    },
+    (c, r) => {
+      c.fillStyle = "#ff8fc7";
+      for (let i4 = 0; i4 < 6; i4++) {
+        c.save();
+        c.rotate(i4 * Math.PI / 3);
+        c.beginPath();
+        c.ellipse(0, -r * 0.55, r * 0.3, r * 0.45, 0, 0, 6.283);
+        c.fill();
+        c.restore();
+      }
+      c.fillStyle = "#ffd23f";
+      c.beginPath();
+      c.arc(0, 0, r * 0.3, 0, 6.283);
+      c.fill();
+    },
+    (c, r) => {
+      c.fillStyle = "#ff9f43";
+      c.beginPath();
+      c.ellipse(-r * 0.1, 0, r * 0.75, r * 0.5, 0, 0, 6.283);
+      c.fill();
+      c.beginPath();
+      c.moveTo(r * 0.55, 0);
+      c.lineTo(r * 1, -r * 0.45);
+      c.lineTo(r * 1, r * 0.45);
+      c.closePath();
+      c.fill();
+      c.fillStyle = "#fff";
+      c.beginPath();
+      c.arc(-r * 0.45, -r * 0.1, r * 0.13, 0, 6.283);
+      c.fill();
+      c.fillStyle = "#222";
+      c.beginPath();
+      c.arc(-r * 0.47, -r * 0.1, r * 0.06, 0, 6.283);
+      c.fill();
+      c.strokeStyle = "rgba(255,255,255,.6)";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(r * 0.05, 0, r * 0.3, -1, 1);
+      c.stroke();
+    },
+    (c, r) => {
+      const g = c.createLinearGradient(-r, -r, r, r);
+      g.addColorStop(0, "#8ff5ff");
+      g.addColorStop(1, "#2b8cff");
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(-r * 0.6, -r * 0.5);
+      c.lineTo(r * 0.6, -r * 0.5);
+      c.lineTo(r * 0.95, -r * 0.05);
+      c.lineTo(0, r * 0.95);
+      c.lineTo(-r * 0.95, -r * 0.05);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(255,255,255,.75)";
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(-r * 0.95, -r * 0.05);
+      c.lineTo(r * 0.95, -r * 0.05);
+      c.moveTo(-r * 0.3, -r * 0.5);
+      c.lineTo(-r * 0.15, -r * 0.05);
+      c.lineTo(0, r * 0.95);
+      c.moveTo(r * 0.3, -r * 0.5);
+      c.lineTo(r * 0.15, -r * 0.05);
+      c.lineTo(0, r * 0.95);
+      c.stroke();
+    }
+  ];
+  function mountMemory(root, game, opts = {}) {
+    let s = 0, ox = 0, oy = 0, hover = -1, missCards = [], missUntil = -1, streak = 0, lastMatchAt = -9;
+    const fv = new Array(NCARDS).fill(0), poof = /* @__PURE__ */ new Map();
+    const cardXY = (i4) => [ox + i4 % COLS2 * s + s / 2, oy + Math.floor(i4 / COLS2) * s + s / 2];
+    const cardAt = (x, y) => {
+      const c = Math.floor((x - ox) / s), r = Math.floor((y - oy) / s);
+      return c >= 0 && r >= 0 && c < COLS2 && r < ROWS2 ? r * COLS2 + c : -1;
+    };
+    const locked = (T) => T < missUntil;
+    const mineCol = () => `rgb(${PINK4})`;
+    return mountGame(root, game, {
+      ...opts,
+      title: "MEMORY MATCH",
+      theme: THEME6,
+      aspect: 1.25,
+      overhead: 340,
+      blend: "source-over",
+      bannerFont: ROUND,
+      bannerStroke: "rgba(255,255,255,.95)",
+      bannerGlow: 0,
+      confettiCols: [PINK4, MINT, "255,210,63", "167,123,255"],
+      sfx: {
+        flip: ({ tone: tone2 }) => tone2(520, 0, 0.09, { type: "triangle", to: 880, vol: 0.06 }),
+        match: ({ tone: tone2 }) => [660, 880, 1100, 1320].forEach((f, i4) => tone2(f, i4 * 0.06, 0.16, { type: "triangle", vol: 0.07 })),
+        miss: ({ tone: tone2 }) => {
+          tone2(330, 0, 0.12, { type: "sine", to: 220, vol: 0.07 });
+          tone2(260, 0.12, 0.16, { type: "sine", to: 170, vol: 0.06 });
+        }
+      },
+      texts: {
+        speaker: "SPRINKLES",
+        intro: "Tap a card to flip it. Find its twin and you go again!",
+        start: ["MEMORY MATCH", "Ten pairs are hiding. Let\u2019s find them!"],
+        won: ["YOU WIN!", "What a memory! Sprinkles for everyone!"],
+        lost: ["GOOD TRY!", "Their memory was sharper. Rematch?"],
+        draw: ["A TIE!", "Five pairs each. Perfectly matched!"],
+        colors: { start: "#ff4f9a", won: "#ff4f9a", lost: "#8e5bd6", draw: "#2ec4b6" },
+        myTurn: "Your turn! Flip a card.",
+        turn: ["Your turn!", "Over to you!", "Flip a card, superstar!"],
+        ambient: [["SPRINKLES", "Remember where the misses were. They count!"], ["SPRINKLES", "Corners and edges are easy to forget."], ["SPRINKLES", "A good guess beats a lucky one."]]
+      },
+      chipColor: () => mineCol(),
+      status: (g) => {
+        if (g.phase === "over") return g.winner === 0 ? "A tie! Five pairs each." : g.winner === g.me ? g.verdict === "forfeit" ? "They left. You win!" : g.verdict === "cheat" ? "Foul play. You win." : "You win! Great memory!" : g.verdict === "forfeit" ? "You gave up." : "They won this one.";
+        if (g.myTurn) return g.state.flipped.length === 1 ? "Now find its twin!" : "Your turn! Flip a card.";
+        return `${opts.names?.them || "RIVAL"} is thinking\u2026`;
+      },
+      hud(g, cc) {
+        const st = g.state;
+        cc.stat("YOU", st.score[g.me]);
+        cc.stat("RIVAL", st.score[3 - g.me]);
+        cc.stat("PAIRS LEFT", PAIRS - st.score[1] - st.score[2]);
+        cc.stat("STREAK", streak);
+      },
+      layout(k) {
+        const m = 6;
+        s = Math.min((k.W - 2 * m) / COLS2, (k.H - 2 * m) / ROWS2);
+        ox = (k.W - s * COLS2) / 2;
+        oy = (k.H - s * ROWS2) / 2;
+      },
+      onEvent(n, d, k) {
+        if (n !== "move") return;
+        const { fx, mine } = d;
+        k.sfx("flip");
+        if (fx.first) return;
+        const [a, b] = fx.pair;
+        if (fx.match) {
+          k.sfx("match");
+          for (const i4 of [a, b]) {
+            const [x, y] = cardXY(i4);
+            poof.set(i4, k.T);
+            k.spark(x, y, 18, mine ? PINK4 : MINT, 0.9);
+            k.ring(x, y, s * 0.2, s * 0.8, mine ? PINK4 : MINT, 0.5);
+          }
+          if (mine) {
+            streak++;
+            k.say("SPRINKLES", streak > 1 ? `${streak} matches in a row!` : pick4(["A match! Go again!", "Twins found!", "Sweet! You get another go."]), "good");
+          } else {
+            streak = 0;
+            k.say("SPRINKLES", "They found a pair and go again.", "dim");
+          }
+        } else {
+          k.sfx("miss");
+          missCards = [a, b];
+          missUntil = k.T + 1.15;
+          if (mine) {
+            streak = 0;
+            k.say("SPRINKLES", pick4(["Not a match. Remember those!", "So close! Try to remember them."]), "dim");
+          }
+        }
+      },
+      pointer: {
+        move(x, y) {
+          hover = cardAt(x, y);
+        },
+        up(x, y, k) {
+          const i4 = cardAt(x, y);
+          if (i4 < 0 || locked(k.T) || !game.myTurn) return;
+          if (game.play(i4)) hover = -1;
+        },
+        leave() {
+          hover = -1;
+        }
+      },
+      draw(k) {
+        const c = k.cx, st = game.state, T = k.T, mine = game.phase === "playing" && game.myTurn && !locked(T);
+        for (let i4 = 0; i4 < NCARDS; i4++) {
+          const faceUp = st.owner[i4] || st.flipped.includes(i4) || missCards.includes(i4) && T < missUntil, tgt = faceUp ? 1 : 0;
+          fv[i4] += (tgt - fv[i4]) * Math.min(1, k.dt * 11);
+          if (Math.abs(tgt - fv[i4]) < 0.01) fv[i4] = tgt;
+          let [x, y] = cardXY(i4), w = s * 0.88, h = s * 0.88, own = st.owner[i4], pt = poof.get(i4), pop = pt !== void 0 ? Math.max(0, 1 - (T - pt) / 0.5) : 0;
+          const lift = mine && hover === i4 && !faceUp ? s * 0.06 : 0, shakeX = missCards.includes(i4) && T < missUntil && fv[i4] > 0.95 ? Math.sin(T * 40) * s * 0.025 : 0, bob = own ? Math.sin(T * 2 + i4) * s * 0.012 : 0;
+          const sx = Math.max(0.03, Math.abs(Math.cos(Math.PI * fv[i4]))), sc = 1 + pop * 0.25 * Math.sin(pop * 3.1);
+          c.save();
+          c.translate(x + shakeX, y - lift + bob);
+          c.scale(sx * sc, sc);
+          c.fillStyle = "rgba(91,42,107,.22)";
+          k.rrect(-w / 2 + 2, -h / 2 + 4, w, h, s * 0.16);
+          c.fill();
+          if (fv[i4] < 0.5) {
+            const g = c.createRadialGradient(-w * 0.2, -h * 0.25, 2, 0, 0, w * 0.75);
+            g.addColorStop(0, "#ff9fcb");
+            g.addColorStop(1, "#ff4f9a");
+            c.fillStyle = g;
+            k.rrect(-w / 2, -h / 2, w, h, s * 0.16);
+            c.fill();
+            c.save();
+            k.rrect(-w / 2, -h / 2, w, h, s * 0.16);
+            c.clip();
+            c.strokeStyle = "rgba(255,255,255,.55)";
+            c.lineWidth = s * 0.07;
+            c.beginPath();
+            for (let a = 0; a < 14; a += 0.2) c.lineTo(Math.cos(a) * a * s * 0.045, Math.sin(a) * a * s * 0.045);
+            c.stroke();
+            c.restore();
+            c.strokeStyle = "rgba(255,255,255,.9)";
+            c.lineWidth = 2.5;
+            k.rrect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, s * 0.16);
+            c.stroke();
+          } else {
+            const fg = c.createLinearGradient(0, -h / 2, 0, h / 2);
+            fg.addColorStop(0, "#ffffff");
+            fg.addColorStop(1, own ? own === game.me ? "#ffe0ef" : "#d6f7f2" : "#f4ecff");
+            c.fillStyle = fg;
+            k.rrect(-w / 2, -h / 2, w, h, s * 0.16);
+            c.fill();
+            c.save();
+            c.scale(1 / (sx || 1) * Math.min(1, sx * 1 + 0), 1);
+            c.restore();
+            c.save();
+            c.translate(0, 0);
+            (ICONS[st.cards[i4]] || ICONS[0])(c, s * 0.3);
+            c.restore();
+            c.lineWidth = own ? 4 : 2.5;
+            c.strokeStyle = own ? own === game.me ? `rgb(${PINK4})` : `rgb(${MINT})` : "#ffc2df";
+            k.rrect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, s * 0.16);
+            c.stroke();
+            if (own) {
+              c.fillStyle = own === game.me ? `rgb(${PINK4})` : `rgb(${MINT})`;
+              c.beginPath();
+              c.arc(w * 0.32, h * 0.32, s * 0.12, 0, 6.283);
+              c.fill();
+              c.fillStyle = "#fff";
+              c.font = `900 ${s * 0.15}px ${ROUND}`;
+              c.textAlign = "center";
+              c.textBaseline = "middle";
+              c.fillText(own === game.me ? "Y" : "R", w * 0.32, h * 0.32 + 1);
+            }
+          }
+          c.restore();
+        }
+        if (game.phase === "playing" && !game.myTurn) {
+          c.fillStyle = `rgba(${MINT},${0.6 + 0.3 * Math.sin(T * 5)})`;
+          for (let i4 = 0; i4 < 3; i4++) {
+            c.beginPath();
+            c.arc(k.W / 2 + (i4 - 1) * 12, k.H - 3, 2 + Math.sin(T * 6 + i4), 0, 6.283);
+            c.fill();
+          }
+        }
+      }
+    });
+  }
+  var pick4 = (a) => a[Math.floor(Math.random() * a.length)];
+
+  // games/word-duel/words.js
+  var COMMON = `
+abbey abbot abide about above abuse abyss acids acres acted actor acute adapt added admit adopt adore adult
+after again agent agile aging agony agree ahead aided aides aimed aired aisle alarm album alert algae alien
+align alike alive alley allow alloy alone along aloud altar alter amber amend amino among ample angel anger
+angle angry anime ankle annex annoy apple apply arbor areas arena argue arise armed armor arose array arrow
+arson ashes aside asked aspen asset atlas atoms attic audio audit avail avoid await awake award aware awful
+backs bacon badge badly baked baker bands bangs banks barge baron basal based bases basic basil basin basis
+batch baths baton beach beads beams beans beard bears beast beats beers began begin begun being belle bells
+belly below belts bench berry berth bikes bills binge bingo birch birds birth bites black blade blame bland
+blank blast blaze bleak bleed blend bless blind blink bliss blitz block blogs bloke blond blood bloom blown
+blows blues bluff blunt blush board boast boats bobby bogus bolts bombs bonds bones bonus books boost booth
+boots bored borne bound bowel bowls boxer boxes brace brain brake brand brass brave bravo brawl bread break
+breed bribe brick bride brief bring brink broad broke brook broom brown brush brute bucks buddy build built
+bulbs bulls bully bumps bunch bunny burns burnt burst buses buyer cabin cable cache cages cakes calls camel
+cameo camps canal candy canoe canon cards cared cares cargo carol carry carts carve cases caste casts catch
+cater cause caves cease cedar cells cents chain chair chalk champ chant chaos charm chart chase cheap cheat
+check cheek cheer chefs chess chest chick chief child chile chili chill china chips choir choke chord chose
+chuck chunk cider cigar circa cited cites civic civil claim clamp clans clash class claws clean clear clerk
+click cliff climb cling clips cloak clock clone close cloth cloud clown clubs clues coach coast coats cobra
+cocoa coded codes coins colon color colts combo comes comet comfy comic condo cooks coral cores corps costs
+couch cough could count court cover crabs crack craft crane crank crash crate crave crawl crazy cream creed
+creek creep crest crews cried cries crime crisp crook crops cross crowd crown crows crude cruel crush crust
+cubes cubic cured curls curly curry curse curve cycle daddy daily dairy daisy dance dared darts dated dates
+deals dealt death debit debts debut decay decks decor deeds deity delay demon demos denim dense depot depth
+derby deter devil diary diets digit diner dirty disco discs ditch diver dizzy docks dodge doing dolls donor
+doors doses doubt dough downs dozen draft drain drake drama drank drawn draws dread dream dress dried drift
+drill drink drive drone drops drove drown drugs drums drunk dryer ducks dudes dusty dutch dwarf dwell dying
+eager eagle early earns earth eaten eater edged edges edits eight elbow elder elect elite elves empty enact
+ended enemy enjoy enter entry envoy equal equip erase erect error essay ether ethic event every exact exams
+excel exile exist exits extra faced faces facts faded fades fails faint fairy faith falls false famed fancy
+fares farms fatal fatty fault fauna favor fears feast feeds feels fella fence ferry fetch fever fewer fiber
+fibre field fiery fifth fifty fight filed files fills films filth final finch finds fined finer fines fired
+fires firms first fists fixed fixes flags flair flame flank flare flash flats flaws fleet flesh flick flies
+flint flirt float flock flood floor flora flour flown flows fluid flush flute flyer focal focus folds folks
+foods fools force forge forks forms forth forty forum found foxes frame frank fraud freak freed fresh fried
+fries frogs front frost froze fruit fuels fully funds fungi funky funny furry fused fuzzy gains games gangs
+gases gates gauge gears genes genie genre genus ghost giant gifts girls given gives glass globe glory gloss
+glove glued goals goats going goods goose gorge grabs grace grade graft grail grain grams grand grant grape
+graph grasp grass grave gravy great greed greek green greet grief grill grind grips groom gross group grove
+grown grows guard guess guest guide guild guilt guise habit hacks hairs hairy halls hands handy hangs happy
+haram hardy harsh hatch hated hates haunt haven havoc hawks hazel heads heard hears heart heath heats heavy
+hedge heels heirs hello helps hence herbs hides highs hills hints hired hires hitch hobby holds holes holly
+homes honey honor hooks hoops hoped hopes horns horse hosts hotel hound hours house hubby human humid humor
+hurry hurts hydro hyper icing icons ideal ideas idols image imply inbox index indie inlet inner input intro
+irony isles issue items ivory jacks jeans jelly jewel joins joint joker jokes jolly judge juice juicy jumps
+karma keeps kicks kinds kings kitty knees knife knock knots known knows label labor lacks laden lakes lamps
+lance lands lanes lapse large laser lasts later latex laugh layer leads leafs leaks learn lease leash least
+leave ledge legal lemon level lever liars lifts light liked likes limbs limit lined linen liner lines links
+lions lists liter litre lived liver lives loads loans lobby local locks lodge logic logos looks loops loose
+lords loser loses lotus loved lover loves lower loyal lucky lunar lunch lungs lying lyric macro madam mafia
+magic mails mains major maker makes males malls manga mango mania manly manor maple march marks marry marsh
+masks mason match mater mates maths matte maybe mayor meals means meant meats medal media medic meets melts
+memes menus mercy merge merit merry messy metal meter metre metro micro midst might miles milky mills mimic
+minds mined miner mines minor mixed mixer mixes model modem modes moist money monks month moody moose moral
+morse motel motif motor motto mould mound mount mourn mouse mouth moved moves movie muddy mummy mural music
+muted myths nails naive naked named names nanny nasal nasty natal naval necks needs needy nerve nests never
+newer newly nicer niche niece night ninja ninth noble nodes noise noisy norms north noses notch noted notes
+novel nurse nylon oasis occur ocean oddly offer often older olive onion onset opens opera opted optic orbit
+order organ other ought ounce outer overs owing owned owner oxide ozone paced packs paddy pages pains paint
+pairs palms panda panel panic pants paper parks parry parts party pasta paste patch paths patio patty pause
+paved peace peach peaks pearl pedal peers penal pence penny peril perks pests petty phase phone photo piano
+picks piece piers piled piles pills pilot pinch pines piper pipes pitch pivot pixel pizza place plain plane
+plank plans plant plate plays plaza plead pleas plots plugs poems poets point poker polar poles polls ponds
+pools poppy porch pores ports posed poses posts pouch pound power prank press price pride prime print prior
+prism prize probe prone proof props prose proud prove proxy pulls pulse pumps punch pupil puppy purge purse
+quake queen query quest queue quick quiet quite quota quote raced racer races radar radio raids rails rains
+rainy raise rally ranch range ranks rapid rated rates ratio raven razor reach react reads ready realm rebel
+recap refer rehab reign relax relay remix renal renew rents repay reply reset resin rests rhino rhyme rider
+rides ridge rifle right rigid rings rinse riots risen rises risks risky rites rival river roach roads roast
+robin robot rocks rocky rodeo rogue roles rolls roman roofs rooms roots ropes roses rotor rouge rough round
+route rover royal rugby ruins ruled ruler rules rumor rural rusty sacks sadly safer sails saint salad sales
+salon salsa salts salty sands sandy sauce saved saves savvy scale scalp scans scare scarf scars scary scene
+scent scoop scope score scots scout scrap screw scrub seals sears seats seeds seeks seems seize sells sends
+sense serum serve seven sewer shack shade shady shaft shake shaky shale shall shame shape share shark sharp
+shave shear sheds sheep sheer sheet shelf shell shift shine shiny ships shire shirt shock shoes shook shoot
+shops shore short shots shout shove shown shows shuts sided sides siege sight signs silly since sings sinks
+siren sites sixth sixty sized sizes skate skies skill skins skirt skull slack slain slams slang slash slate
+slave sleep slept slice slick slide slips slope slots smack small smart smash smear smell smile smoke snack
+snail snake snaps sneak sniff snoop snowy sober socks soils solar solid solve songs sonic sorry sorts souls
+sound south space spans spare spark speak spear specs speed spell spend spent spice spicy spies spike spill
+spine spins spite split spoil spoke spoon sport spots spray spree spurs squad squat squid stack staff stage
+stain stake stale stalk stall stamp stand stare stark stars start stash state stats stays steak steal steam
+steel steep steer stein stems steps stern stick stiff still sting stink stint stock stoke stole stone stood
+stool stops store storm story stout stove strap straw stray strip stuck study stuff stump stunt style sugar
+suing suite suits sunny super surge sushi swamp swarm swear sweat sweep sweet swell swept swift swine swing
+swipe sword swore sworn swung syrup table taboo tacos tails taken takes tales talks tally tango tanks taped
+tapes tasks taste tasty taxed taxes taxis teach teams tears tease teddy teens teeth tells tempo tends tenor
+tense tenth tents terms terra tests texts thank theft their theme there these thick thief thigh thing think
+third thorn those three threw throw thugs thumb tidal tides tiger tight tiles timed timer times tired tires
+titan title toast today token toned tones tools tooth topic torch torso total touch tough tours towel tower
+towns toxic trace track tract trade trail train trait traps trash tread treat trees trend trial tribe trick
+tried tries trips troll troop trout truce truck truly trunk trust truth tubes tummy tumor tuned tunes turbo
+turns tutor tweet twice twins twist tying typed types tyres uncle under unfit union unite units unity until
+upper upset urban urged urges usage users usher using usual utter vague valid value valve vapor vault vegan
+veins venom venue venus verbs verge verse vibes video views villa vines vinyl viola viral visas visit vista
+vital vivid vocal vodka vogue voice voted voter votes wager wages wagon waist waits wakes wales walks walls
+wants wards warns waste watch water watts waved waves wears weary weave wedge weeds weeks weigh weird wells
+whale wharf wheat wheel where which while white whole whose wider widow width wills winds windy wines wings
+wiped wipes wired wires wiser witch witty wives woman women woods woody words works world worms worry worse
+worst worth would wound woven wraps wrath wreck wrist write wrong wrote yacht yards years yeast yells yield
+young yours youth yummy zebra zones
+`.trim().split(/\s+/);
+  var VALID = `
+aahed aalii aargh aarti abaca abaci aback abacs abaft abaka abamp aband abase abash abask abate abaya abbas
+abbed abbes abbey abbot abcee abeam abear abele abets abhor abide abies abled abler ables ablet ablow abmho
+abode abohm aboil aboma aboon abord abore abort about above abram abray abrim abrin abris absey absit abuna
+abune abuse abuts abuzz abyes abysm abyss acais acari accas accoy acerb acers aceta achar ached aches achoo
+acids acidy acing acini ackee acker acmes acmic acned acnes acock acold acorn acred acres acrid acted actin
+acton actor acute acyls adage adapt adaws adays addax added adder addio addle adeem adept adhan adieu adios
+adits adman admen admin admit admix adobe adobo adopt adore adorn adown adoze adrad adred adsum aduki adult
+adunc adust advew adyta adzed adzes aecia aedes aegis aeons aerie aeros aesir afald afara afars afear affix
+afire aflaj afoot afore afoul afrit afros after again agama agami agape agars agast agate agave agaze agene
+agent agers agger aggie aggri aggro aggry aghas agila agile aging agios agism agist agita aglee aglet agley
+agloo aglow aglus agmas agoge agone agons agony agood agora agree agria agrin agued agues aguna aguti ahead
+aheap ahent ahigh ahind ahing ahint ahold ahull ahuru aidas aided aider aides aidoi aidos aiery aigas aight
+ailed aimed aimer ainee ainga aioli aired airer airns airth airts aisle aitch aitus aiver aizle ajiva ajuga
+ajwan akees akela akene aking akita akkas alaap alack alamo aland alane alang alans alant alapa alaps alarm
+alary alate alays albas albee album alcid alcos aldea alder aldol aleck alecs alefs aleft aleph alert alews
+aleye alfas algae algal algas algid algin algor algum alias alibi alien alifs align alike aline alist alive
+aliya alkie alkos alkyd alkyl allay allee allel alley allis allod allot allow alloy allyl almah almas almeh
+almes almud almug alods aloed aloes aloft aloha aloin alone along aloof aloos aloud alowe alpha altar alter
+altho altos alula alums alure alway amahs amain amass amate amaut amaze amban amber ambit amble ambos ambry
+ameba ameer amend amene amens ament amias amice amici amide amido amids amies amiga amigo amine amino amins
+amirs amiss amity amlas amman ammon ammos amnia amnic amnio amoks amole among amort amour amove amowt amped
+ample amply ampul amrit amuck amuse amyls anana anata ancho ancle ancon andro anear anele anent angas angel
+anger angle anglo angry angst anigh anile anils anima anime animi anion anise anker ankhs ankle ankus anlas
+annal annas annat annex annoy annul anoas anode anole anomy ansae antae antar antas anted antes antic antis
+antra antre antsy anvil anyon aorta apace apage apaid apart apayd apays apeak apeek apers apert apery apgar
+aphid aphis apian aping apiol apish apism apnea apode apods apoop aport appal appay appel apple apply appro
+appui appuy apres apron apses apsis apsos apted apter aptly aquae aquas araba araks arame arars arbas arbor
+arced arcos arcus ardeb ardor ardri aread areae areal arear areas areca aredd arede arefy areic arena arene
+arepa arere arete arets arett argal argan argil argle argol argon argot argue argus arhat arias ariel ariki
+arils ariot arise arish arked arled arles armed armer armet armil armor arnas arnut aroba aroha aroid aroma
+arose arpas arpen arrah arras array arret arris arrow arsis arson artal artel artic artis artsy aruhe arums
+arval arvos aryls asana ascot ascus asdic ashed ashen ashes ashet aside asked asker askew askoi askos aspen
+asper aspic aspis aspro assai assam assay asset assez assot aster astir astun asway aswim asyla ataps ataxy
+atigi atilt atimy atlas atman atmas atocs atoke atoks atoll atoms atomy atone atony atopy atria atrip attap
+attar attic atuas audad audio audit auger aught augur aulas aulic auloi aulos aumil aunes aunts aunty aurae
+aural aurar auras aurei aures auric auris aurum autos auxin avail avale avant avast avels avens avers avert
+avgas avian avine avion avise aviso avize avoid avows avyze await awake award aware awarn awash awato awave
+aways awdls aweel aweto awful awing awmry awned awner awoke awols awork axels axial axile axils axing axiom
+axion axite axled axles axman axmen axoid axone axons ayahs ayelp aygre ayins ayont ayres ayrie azans azide
+azido azine azlon azoic azole azons azote azoth azuki azure azurn azury azygy azyme azyms baaed baals babas
+babel babes babka baboo babul babus bacca bacco baccy bacha bachs backs bacon baddy badge badly baels baffs
+baffy bafts bagel baggy baghs bagie bahts bahus bahut bails bairn baith baits baiza baize bajan bajra bajri
+bajus baked baken baker bakes bakra balas balds baldy baled baler bales balks balky bally balms balmy baloo
+balsa balti balun balus bambi banak banal banco bancs banda bandh bands bandy baned banes bangs bania banjo
+banks banns bants bantu banty banya bapus barbe barbs barby barca barde bardo bards bardy bared barer bares
+barfs barge baric barks barky barms barmy barns barny baron barps barra barre barro barry barye basal basan
+based basen baser bases basho basic basij basil basin basis basks bason basse bassi basso bassy basta baste
+basti basto basts batch bated bates bathe baths batik baton batta batts battu batty bauds bauks baulk baurs
+bavin bawds bawdy bawls bawns bawrs bawty bayed bayes bayle bayou bayts bazar bazoo beach beads beady beaks
+beaky beams beamy beano beans beany beard beare bears beast beath beats beaty beaus beaut beaux bebop becap
+becke becks bedad bedel bedes bedew bedim bedye beech beedi beefs beefy beeps beers beery beets befit befog
+begad began begar begat begem beget begin begot begum begun beige beigy being bekah belah belar belay belch
+belee belga belie belle bells belly belon below belts bemad bemas bemix bemud bench bends bendy benes benet
+benga benis benne benni benny bento bents benty bepat beray beres beret bergs berko berks berme berms berob
+berry berth beryl besat besaw besee beses beset besit besom besot besti bests betas beted betel betes beths
+betid beton betta betty bevel bever bevor bevue bevvy bewet bewig bezel bezes bezil bhais bhaji bhang bhels
+bhoot bhuna bhuts biach biali bialy bibbs bible biccy bicep bices biddy bided bider bides bidet bidis bidon
+bield biers biffo biffs biffy bifid bigae biggs biggy bigha bight bigly bigos bigot bijou biked biker bikes
+bikie bilbo bilby biled biles bilge bilgy bilks bills billy bimah bimas bimbo binal bindi binds biner bines
+binge bingo bings bingy binit binks bints biogs biome biont biota biped bipod birch birds birks birle birls
+biros birrs birse birsy birth bises bisks bisom bison biter bites bitos bitou bitsy bitte bitts bitty bivia
+bivvy bizes bizzo bizzy blabs black blade blads blady blaer blaes blaff blags blahs blain blame blams bland
+blank blare blart blase blash blast blate blats blatt blaud blawn blaws blays blaze bleak blear bleat blebs
+bleed bleep blees blend blent blert bless blest blets bleys blimp blimy blind bling blini blink blins bliny
+blips bliss blist blite blits blitz blive bloat blobs block blocs blogs bloke blond blood blook bloom bloop
+blore blots blown blows blowy blubs blude bludy blued bluer blues bluet bluey bluff bluid blume blunk blunt
+blurb blurs blurt blush blype boabs boaks board boars boart boast boats bobac bobak bobas bobby bobol bocca
+bocce bocci boche bocks boded bodes bodge bodhi bodle boeps boets boeuf boffo boffs bogan bogey boggy bogie
+bogle bogus bohea bohos boils boing boink boite boked bokeh bokes bokos bolar bolas bolds boles bolix bolls
+bolos bolts bolus bomas bombe bombo bombs bonce bonds boned bones boney bongo bongs bonie bonks bonne bonny
+bonus bonza bonze booai booay booby boody booed boofy boogy boohs books booky bools booms boomy boong boons
+boord boors boose boost booth boots booty booze boozy borak boral boras borax borde bords bored boree borel
+borer bores borgo boric borks borms borna borne boron borts borty bortz bosie bosks bosky bosom boson bossy
+bosun botas botch botel botes bothy botte botts botty bouge bough bouks boule boult bound bouns bourd bourg
+bourn bouse bousy bouts bovid bowat bowed bowel bower bowes bowet bowie bowls bowne bowrs bowse boxed boxen
+boxer boxes boxty boyar boyau boyed boyfs boygs boyla boyos boysy bozos braai brace brach brack bract brads
+braes brags braid brail brain brake braks braky brame brand brane brank brans brant brash brass brast brats
+brava brave bravi bravo brawl brawn braws braxy brays braza braze bread break bream brede breds breed breem
+breer brees breid breis breme brens brent brere brers breve brews breys briar bribe brick bride brief brier
+bries brigs briki briks brill brims brine bring brink brins briny brios brise brisk briss brith brits britt
+brize broad broch brock brods brogh brogs broil broke brome bromo bronc brond brood brook brool broom broos
+brose brosy broth brown brows brugh bruin bruit brule brume brung brunt brush brusk brust brute bruts buats
+buaze bubal bubas bubba bubby bubus buchu bucko bucks bucku budas buddy budge budis budos buffa buffe buffi
+buffo buffs buffy bufos bufty buggy bugle buhls buhrs buiks build built buist bukes bulbs bulge bulgy bulks
+bulky bulla bulls bully bulse bumbo bumfs bumph bumps bumpy bunas bunce bunch bunco bunde bundh bunds bundt
+bundu bundy bungs bungy bunia bunje bunjy bunko bunks bunns bunny bunts bunty bunya buoys buppy buran buras
+burbs burds buret burgh burgs burin burka burke burks burls burly burns burnt buroo burps burqa burro burrs
+burry bursa burse burst busby bused buses bushy busks busky bussu busti busts butch buteo butes butle butte
+butts butty butut butyl buxom buyer buzzy bwana bwazi byded bydes byked bykes bylaw byres byrls byssi bytes
+byway caaed cabal cabas cabby caber cabin cable cabob caboc cabre cacao cacas cache cacks cacky cacti caddy
+cadee cades cadet cadge cadgy cadie cadis cadre caeca caese cafes caffs caged cager cages cagey cagot cahow
+caids cains caird cairn cajon cajun caked cakes cakey calfs calid calif calix calks calla calls calms calmy
+calos calpa calps calve calyx caman camas camel cameo cames camis camos campi campo camps campy camus canal
+candy caned caneh caner canes cangs canid canna canns canny canoe canon canso canst canto cants canty capas
+caped caper capes capex caphs capiz caple capon capos capot capul caput carap carat carbo carbs carby cardi
+cards cardy cared carer cares caret carex cargo carks carle carls carns carny carob carol carom caron carpi
+carps carrs carry carse carta carte carts carve carvy casas casco cased cases casks casky caste casts casus
+catch cater cates catty cauda cauks cauld caulk cauls caums caups causa cause cavas caved cavel caver caves
+cavie cavil cawed cawks caxon cease ceaze cebid cecal cecum cedar ceded ceder cedes cedis ceiba ceili ceils
+celeb cella celli cello cells celom celts cense cento cents centu ceorl cepes cerci cered ceres cerge ceria
+ceric cerne ceros certs certy cesse cesta cesti cetes cetyl cezve chace chack chaco chado chads chafe chaff
+chaft chain chair chais chalk chals champ chams chana chang chank chant chaos chape chaps chapt chara chard
+chare chark charm charr chars chart chary chase chasm chats chave chavs chawk chaws chaya chays cheap cheat
+check cheek cheep cheer chefs cheka chela chelp chemo chere chert chess chest cheth chevy chews chewy chiao
+chias chibs chica chich chick chico chics chide chief chiel chiks child chile chili chill chimb chime chimo
+chimp china chine chino chins chips chirk chirl chirm chiro chirp chirr chirt chiru chits chive chivs chivy
+chizz chock choco chocs chode chogs choir choke choko choky chola choli cholo chomp choof chook choom choon
+chops chord chore chose chota chott chout choux chowk chows chubs chuck chufa chuff chugs chump chums chunk
+churl churn churr chuse chute chyle chyme chynd cibol cided cider cides ciels cigar ciggy cilia cills cimar
+cimex cinch cinct cines cions cippi circa circs cires cirls cirri cisco cissy cists cital cited citer cites
+cives civet civic civie civil civvy clach clack clade clads claes clags claim clame clamp clams clang clank
+clans claps clapt claro clart clary clash clasp class clast clats claut clave clavi claws clays clean clear
+cleat cleck cleek cleep clefs cleft clegs cleik clems clepe clept clerk cleve clews click clied clies cliff
+clift climb clime cline cling clink clint clipe clips clipt cloak cloam clock clods cloff clogs cloke clomb
+clomp clone clonk clons cloop cloot clops close clote cloth clots cloud clour clous clout clove clown clows
+cloye cloys cloze clubs cluck clued clues clump clung clunk clype cnida coach coact coala coals coaly coapt
+coarb coast coate coati coats cobbs cobby cobia coble cobra cobza cocas cocci cocco cocky cocoa cocos codas
+codec coded coden coder codes codex codon coeds coffs cogie cogon cogue cohab cohen cohoe cohog cohos coifs
+coign coils coins coirs coits coked cokes colas colby colds coled coles coley colic colin colls colly colog
+colon color colts colza comae comal comas combe combi combo combs comby comer comes comet comfy comic comix
+comma commo comms commy compo comps compt comte comus conch condo coned cones coney confs conga conge congo
+conia conic conin conks conky conne conns conte conto conus convo cooch cooed cooee cooer cooey coofs cooks
+cooky cools cooly coomb cooms coomy coops coopt coost coots cooze copal copay coped copen coper copes coppy
+copra copse copsy coral coram corbe corby cords cored corer cores corey corgi coria corks corky corms corni
+corno corns cornu corny corps corse corso cosec cosed coses coset cosey cosie costa coste costs cotan coted
+cotes coths cotta cotts couch coude cough could count coupe coups courb courd coure cours court couta couth
+coved coven cover coves covet covey covin cowal cowan cowed cower cowks cowls cowps cowry coxae coxal coxed
+coxes coxib coyed coyer coyly coypu cozed cozen cozes cozey cozie craal crabs crack craft crags craic craig
+crake crame cramp crams crane crank crans crape craps crapy crare crash crass crate crave crawl craws crays
+craze crazy creak cream credo creds creed creek creel creep crees creme crems crena crepe creps crept crepy
+cress crest crewe crews crias cribs crick cried crier cries crime crimp crims crine crios cripe crise crisp
+crith crits croak croci crock crocs croft crogs cromb crome crone cronk crony crook crool croon crops crore
+cross crost croup crout crowd crown crows croze cruck crude cruds crudy cruel crues cruet cruft crumb crump
+crunk cruor crura cruse crush crust crusy cruve crwth crypt ctene cubby cubeb cubed cuber cubes cubic cubit
+cuddy cuffo cuffs cuifs cuing cuish cuits cukes culch culet culex culls cully culms culpa culti cults culty
+cumec cumin cundy cunei cupel cupid cuppa cuppy curat curbs curch curds curdy cured curer cures curet curfs
+curia curie curio curli curls curly curns curny currs curry curse cursi curst curve curvy cusec cushy cusks
+cusps cuspy cusso cusum cutch cuter cutes cutey cutie cutin cutis cutto cutty cutup cuvee cwtch cyano cyans
+cyber cycad cycas cycle cyclo cyder cylix cymae cymar cymas cymes cymol cynic cysts cytes cyton czars daals
+dabba daces dacha dacks dadah dadas daddy dados daffs daffy dagga daggy dagos dahls daiko daily daine daint
+dairy daisy daker daled dales dalis dalle dally dalts daman damar dames damme damns damps dampy dance dancy
+dandy dangs danio danks danny dants daraf darbs darcy dared darer dares darga dargs daric daris darks darky
+darns darre darts darzi dashi dashy datal dated dater dates datos datto datum daube daubs dauby dauds dault
+daunt daurs dauts daven davit dawah dawds dawed dawen dawks dawns dawts dayan daych daynt dazed dazer dazes
+deads deair deals dealt deans deare dearn dears deary deash death deave deaws deawy debag debar debby debel
+debes debit debts debud debug debur debus debut debye decad decaf decal decay decko decks decor decos decoy
+decry dedal deeds deedy deely deems deens deeps deere deers deets deeve deevs defat defer deffo defis defog
+degas degum degus deice deids deify deign deils deism deist deity deked dekes dekko delay deled deles delfs
+delft delis dells delly delos delph delta delts delve deman demes demic demit demob demon demos dempt demur
+denar denay denes denet denim denis dense dents deoxy depot depth derat deray derby dered deres derig derma
+derms derns deros derro derry derth dervs desex deshi desks desse deter detox deuce devas devel devil devon
+devot dewan dewar dewax dewed dexes dexie dhaks dhals dhobi dhole dholl dhols dhoti dhows dhuti diact dials
+diane diary diazo dibbs diced dicer dices dicey dicht dicky dicot dicta dicts dicty diddy didie didos didst
+diebs diene diets diffs dight digit dikas diked diker dikes dikey dilli dills dilly dimer dimes dimly dimps
+dinar dined diner dines dinge dingo dings dingy dinic dinky dinna dinos dints diode diols diota dippy dipso
+diram direr dirge dirke dirks dirls dirts dirty disas disci disco discs dishy disks disme dital ditas ditch
+dited dites ditsy ditto ditts ditty ditzy divan divas dived diver dives divis divna divos divot divvy diwan
+dixie dixit diyas dizen dizzy djinn djins doabs doats dobby dobie dobla dobra dobro docht docks docos doddy
+dodge dodgy dodos doeks doers doest doeth doffs doges dogey doggo doggy dogie dogma dohyo doilt doily doing
+doits dojos dolce dolci doled doles dolia dolls dolly dolma dolor dolos dolts domal domed domes domic donah
+donas donee doner donga dongs donko donna donne donny donor donsy donut doobs dooce doody dooks doole dools
+dooly dooms doomy doona doorn doors doozy dopas doped doper dopes dopey dorad dorba dorbs doree dores doric
+doris dorks dorky dorms dormy dorps dorrs dorsa dorse dorts dorty dosed doseh doser doses dotal doted doter
+dotes dotty douar doubt douce doucs dough douks doula douma doums doups doura douse douts doved doven dover
+doves dovie dowar dowds dowdy dowed dowel dower dowie dowle dowls dowly downa downs downy dowps dowry dowse
+dowts doxie doyen doyly dozed dozen dozer dozes drabs drack draco draff draft drags drail drain drake drama
+drams drank drant drape draps drats drave drawl drawn draws drays dread dream drear dreck dreed drees dregs
+dreks drent drere dress drest dreys dribs drice dried drier dries drift drill drily drink drips dript drive
+droid droil droit drole droll drome drone drony droob droog drook drool droop drops dropt dross drouk drove
+drown drows drubs drugs druid drums drunk drupe druse drusy druxy dryad dryer dryly dsobo dsomo duads duals
+duans duars dubbo ducal ducat duces duchy ducks ducky ducts duddy duded dudes duels duets duett duffs dufus
+duing duits dukas duked dukes dukka dules dulia dulls dully dulse dumas dumbo dumbs dumka dumky dummy dumps
+dumpy dunam dunce dunch dunes dungs dungy dunks dunno dunny dunsh dunts duomi duomo duped duper dupes duple
+duply duppy dural duras dured dures durgy durns duroc duros duroy durra durrs durry durst durum durzi dusks
+dusky dusts dusty dutch duvet duxes dwaal dwale dwalm dwams dwang dwarf dwaum dweeb dwell dwelt dwile dwine
+dyads dyers dying dykon dynel dynes dzhos eager eagle eagre eales eaned eards eared earls early earns earst
+earth eased easel easer eases easle easts eaten eater eathe eaved eaves ebbed ebbet ebons ebony ebook ecads
+eched eches echos eclat ecrus edema edged edger edges edict edify edile edits educe educt eejit eerie eeven
+eevns effed egads egers egest eggar egged egger egmas egret ehing eider eidos eight eigne eiked eikon eilds
+eisel eject eking ekkas elain eland elans elate elbow elchi elder eldin elect elegy elemi elfed elfin eliad
+elide elint elite elmen eloge elogy eloin elope elops elpee elsin elude elute elvan elver elves emacs email
+embar embay embed ember embog embow embox embus emcee emeer emend emery emeus emirs emits emmas emmer emmet
+emmew emmys emong emote emove empts empty emule emure emyde emyds enact enarm enate ended ender endew endow
+endue enema enemy enews enfix eniac enjoy enlit enmew ennog ennui enoki enols enorm enows enrol ensew ensky
+ensue enter entia entry enure enurn envoi envoy enzym eorls eosin epact epees ephah ephas ephod ephor epics
+epoch epode epopt epoxy epris equal equid equip erase erbia erect erevs ergon ergos ergot erhus erica erick
+erics ering erned ernes erode erose erred error erses eruct erugo erupt eruvs erven ervil escar escot esile
+eskar esker esnes essay esses ester estoc estop estro etage etape etats etens ethal ether ethic ethos ethyl
+etnas ettin ettle etude etuis etwee etyma eughs euked eupad euros eusol evade evens event evert every evets
+evhoe evict evils evite evohe evoke ewers ewest ewhow ewked exact exalt exams excel exeat execs exeem exeme
+exert exies exile exine exing exist exits exode exons expat expel expos extol extra exude exuls exult exurb
+eyass eyers eying eyots eyras eyres eyrie eyrir fabby fable faced facer faces facet facia facts faddy faded
+fader fades fadge fados faena faery faffs faggy fagin faiks fails faine fains faint fairs fairy faith faked
+faker fakes fakey fakie fakir falaj falls false famed fames fanal fancy fands fanes fanga fango fangs fanks
+fanon fanos fanum faqir farad farce farci farcy fards fared farer fares farle farls farms faros farse farts
+fasci fasti fasts fatal fated fates fatly fatso fatty fatwa faugh fauld fault fauna fauns faurd fauts fauve
+favas favel faver faves favor favus fawns fawny faxed faxes fayed fayer fayne fayre fazed fazes feals feare
+fears feart fease feast feats feaze fecht fecit fecks fedex feebs feeds feels feens feers feese feeze fehme
+feign feint feist felid fella fells felly felon felts felty femal femes femme femmy femur fence fends fendy
+fenis fenks fenny fents feods feoff feral ferer feres feria ferly fermi ferms ferns ferny ferry fesse festa
+fests festy fetal fetas fetch feted fetes fetid fetor fetta fetts fetus fetwa feuar feuds feued fever fewer
+feyed feyer feyly fezes fezzy fiars fiats fiber fibre fibro fices fiche fichu ficin ficos ficus fides fidge
+fidos fiefs field fiend fient fiere fiers fiery fiest fifed fifer fifes fifth fifty fight figos fiked fikes
+filar filch filed filer files filet filii fille fillo fills filly filmi films filmy filos filth filum final
+finca finch finds fined finer fines finis finks finny finos fiord fiqhs fique fired firer fires firie firks
+firms firns firry first firth fiscs fishy fisks fists fisty fitch fitly fitna fitte fitts fiver fives fixed
+fixer fixes fixit fizzy fjeld fjord flabs flack flaff flags flail flair flake flaks flaky flame flamm flams
+flamy flank flans flaps flare flary flash flask flats flava flawn flaws flawy flaxy flays fleam fleas fleck
+fleer flees fleet flegs fleme flesh flews flexo fleys flick flics flied flier flies flimp flims fling flint
+flips flirs flirt flisk flite flits flitt float flobs flock flocs floes flogs flong flood floor flops flora
+flors flory flosh floss flota flote flour flout flown flows flubs flued flues fluey fluff fluid fluke fluky
+flume flump flung flunk fluor flurr flush flute fluty fluyt flyby flyer flype flyte foals foams foamy focal
+focus foehn fogey foggy fogie fogle fogou fohns foids foils foins foist folds foley folia folic folie folio
+folks folky folly fomes fonda fonds fondu fonly fonts foods foody fools foots footy foram foray forbs forby
+force fordo fords forel fores forex forge forgo forks forky forme forms forte forth forts forty forum forza
+forze fossa fosse fouat fouds fouer fouet foule fouls found fount fours fouth fovea fowls fowth foxed foxes
+foxie foyer foyle foyne frabs frack fract frags frail fraim frame franc frank frape fraps frass frate frati
+frats fraud fraus frays freak freed freer frees freet freit fremd frena frere fresh frets friar fribs fried
+frier fries frigs frill frise frisk frist frith frits fritt fritz frize frizz frock froes frogs frond frons
+front frore frorn frory frosh frost froth frown frows frowy froze frugs fruit frump frush frust fryer fubar
+fubby fubsy fucus fuddy fudge fuels fuero fuffs fuffy fugal fuggy fugie fugio fugle fugly fugue fugus fujis
+fulls fully fumed fumer fumes fumet fundi funds fundy fungi fungo fungs funks funky funny fural furan furca
+furls furol furor furrs furry furth furze furzy fused fusee fusel fuses fusil fussy fusts fusty futon fuzed
+fuzee fuzes fuzil fuzzy fyces fyked fykes fyles fyrds fytte gabba gabby gable gaddi gades gadge gadid gadis
+gadje gadjo gadso gaffe gaffs gaged gager gages gaids gaily gains gairs gaita gaits gaitt gajos galah galas
+galax galea gales galls gally galop galut galvo gamas gamay gamba gambe gambo gambs gamed gamer games gamey
+gamic gamin gamma gamme gammy gamps gamut ganch gandy ganef ganev gangs ganja ganof gants gaols gaped gaper
+gapes gapos gappy garbe garbo garbs garda garis garni garre garth garum gases gasps gaspy gassy gasts gated
+gater gates gaths gator gaucy gauds gaudy gauge gauje gault gaums gaumy gaunt gaups gaurs gauss gauze gauzy
+gavel gavot gawcy gawds gawks gawky gawps gawsy gayal gayer gayly gazal gazar gazed gazer gazes gazon gazoo
+geals geans geare gears geats gebur gecko gecks geeks geeky geeps geese geest geist geits gelds gelee gelid
+gelly gelts gemel gemma gemmy gemot genal genas genes genet genic genie genii genip genny genoa genom genre
+genro gents genty genua genus geode geoid gerah gerbe geres gerle germs germy gerne gesse gesso geste gests
+getas getup geums geyan geyer ghast ghats ghaut ghazi ghees ghest ghost ghoul ghyll giant gibed gibel giber
+gibes gibli gibus giddy gifts gigas gighe gigot gigue gilas gilds gilet gills gilly gilpy gilts gimel gimme
+gimps gimpy ginge gings ginks ginny ginzo gipon gippo gippy gipsy girds girls girly girns giron giros girrs
+girsh girth girts gismo gisms gists gites giust gived given giver gives gizmo glace glade glads glady glaik
+glair glams gland glans glare glary glass glaum glaur glaze glazy gleam glean gleba glebe gleby glede gleds
+gleed gleek glees gleet gleis glens glent gleys glial glias glibs glide gliff glift glike glime glims glint
+glisk glits glitz gloam gloat globe globi globs globy glode glogg gloms gloom gloop glops glory gloss glost
+glout glove glows gloze glued gluer glues gluey glugs glume glums gluon glute gluts glyph gnarl gnarr gnars
+gnash gnats gnawn gnaws gnome gnows goads goafs goals goary goats goaty goban gobar gobbi gobbo gobby gobis
+gobos godet godly godso goels goers goest goeth goety gofer goffs gogga gogos goier going gojis golds goldy
+golem goles golfs golly golpe golps gombo gomer gompa gonad gonef goner gongs gonia gonif gonks gonna gonof
+gonys gonzo gooby goods goody gooey goofs goofy googs gooks gooky goold gools gooly goons goony goops goopy
+goors goory goose goosy gopak gopik goral goras gored gores gorge goris gorms gormy gorps gorse gorsy gosht
+gosse goths gotta gouch gouge gouks goura gourd gouts gouty gowan gowds gowfs gowks gowls gowns goxes goyim
+goyle graal grabs grace grade grads graff graft grail grain graip grama grame gramp grams grana grand grans
+grant grape graph grapy grasp grass grate grave gravs gravy grays graze great grebe grebo grece greed greek
+green grees greet grege grego grein grens grese greve grews greys grice gride grids grief griff grift grigs
+grike grill grime grimy grind grins griot gripe grips gript gripy grise grist grisy grith grits grize groan
+groat grody grogs groin groks groma grone groof groom gross grosz grots grouf group grout grove growl grown
+grows grrls grrrl grubs grued gruel grues grufe gruff grume grump grund grunt gryce gryde gryke grype grypt
+guaco guana guano guans guard guars guava gucks gucky gudes guess guest guffs gugas guide guids guild guile
+guilt guimp guiro guise gulag gular gulas gulch gules gulet gulfs gulfy gulls gully gulph gulps gulpy gumbo
+gumma gummy gumps gundy gunge gungy gunks gunky gunny guppy guqin gurge gurls gurly gurns gurry gursh gurus
+gushy gusla gusle gusli gussy gusto gusts gusty gutsy gutta gutty guyed guyle guyot guyse gwine gyals gybed
+gybes gyeld gymps gynae gynie gynny gyoza gyppo gyppy gypsy gyral gyred gyres gyron gyros gyrus gytes gyved
+gyves haafs haars habit hable habus hacek hacks hadal haded hades hadji hadst haems haets haffs hafis hafiz
+hafts haggs hahas haick haika haiks haiku hails haily hains haint hairs hairy haith hajes hajis hajji hakam
+hakas hakea hakes hakim hakus halal haled haler hales halfa halfs halid hallo halls halma halms halon halos
+halse halts halva halve hamal hamba hamed hames hammy hamza hanap hance hanch hands handy hangi hangs hanks
+hanky hansa hanse hants haole haoma hapax haply happy hapus haram hards hardy hared harem hares harim harks
+harls harms harns haros harps harpy harry harsh harts hashy hasks hasps hasta haste hasty hatch hated hater
+hates hatha hauds haufs haugh hauld haulm hauls hault haunt hause haute haven haver haves havoc hawed hawks
+hawms hawse hayed hayer hayey hayle hazan hazed hazel hazer hazes heads heady heald heals heame heaps heapy
+heard heare hears heart heast heath heats heave heavy heben hebes hecht hecks heder hedge hedgy heeds heedy
+heels heeze hefte hefts hefty heids heigh heils heirs heist hejab hejra heled heles helio helix hello hells
+helms helos helot helps helve hemal hemes hemic hemin hemps hempy hence hends henge henna henny henry hents
+hepar herbs herby herds heres herls herma herms herns heron heros herry herse hertz herye hesps hests hetes
+heths heuch heugh hevea hewed hewer hewgh hexad hexed hexer hexes hexyl heyed hiant hicks hided hider hides
+hiems highs hight hijab hijra hiked hiker hikes hikoi hilar hilch hillo hills hilly hilts hilum hilus himbo
+hinau hinds hinge hings hinky hinny hints hiois hiply hippo hippy hired hiree hirer hires hissy hists hitch
+hithe hived hiver hives hizen hoaed hoagy hoard hoars hoary hoast hobby hobos hocks hocus hodad hodja hoers
+hogan hogen hoggs hoghs hohed hoick hoiks hoing hoise hoist hokas hoked hokes hokey hokis hokku hokum holds
+holed holes holey holks holla hollo holly holms holon holts homas homed homer homes homey homie homme homos
+honan honda honds honed honer hones honey hongi hongs honks honky honor hooch hoods hoody hooey hoofs hooka
+hooks hooky hooly hoons hoops hoord hoors hoosh hoots hooty hoove hoped hoper hopes hoppy horah horal horas
+horde horis horme horns horse horst horsy hosed hosel hosen hoser hoses hosey hosta hosts hotch hotel hoten
+hotly hotty houff houfs hough hound houri hours house houts hovea hoved hovel hoven hover hoves howbe howdy
+howes howff howfs howks howls howre howso hoxed hoxes hoyas hoyed hoyle hubby hucks hudna hudud huers huffs
+huffy huger huggy huhus huias hulas hules hulks hulky hullo hulls hully human humas humfs humic humid humor
+humph humps humpy humus hunch hunks hunky hunts hurds hurls hurly hurra hurry hurst hurts hushy husks husky
+husos hussy hutch hutia huzza huzzy hwyls hydra hydro hyena hyens hying hykes hylas hyleg hyles hylic hymen
+hymns hynde hyoid hyped hyper hypes hypha hyphy hypos hyrax hyson hythe iambi iambs ibrik icers iched iches
+ichor icier icily icing icker ickle icons ictal ictic ictus idant ideal ideas idees ident idiom idiot idled
+idler idles idola idols idyll idyls iftar igapo igged igloo iglus ihram ikans ikats ikons ileac ileal ileum
+ileus iliac iliad ilial ilium iller illth image imago imams imari imaum imbar imbed imbue imide imido imids
+imine imino immew immit immix imped impel impis imply impot imshi imshy inane inapt inarm inbox inbye incle
+incog incur incus incut indew index india indie indol indow indri indue inept inerm inert infer infix infos
+infra ingan ingle ingot inion inked inker inkle inlay inlet inned inner innit inorb input inrun inset intel
+inter intil intis intra intro inula inure inurn inust invar inwit iodic iodid iodin ionic iotas ippon irade
+irate irids iring irked iroko irone irons irony isbas ishes isled isles islet isnae issei issue istle itchy
+items ither ivied ivies ivory ixias ixora ixtle izard izars izzat jaaps jabot jacal jacks jacky jaded jades
+jafas jaffa jagas jager jaggs jaggy jagir jagra jails jakes jakey jalap jalop jambe jambo jambs jambu james
+jammy jamon janes janns janny janty japan japed japer japes jarks jarls jarps jarta jarul jasey jaspe jasps
+jatos jauks jaunt jaups javas javel jawan jawed jaxie jazzy jeans jeats jebel jedis jeels jeely jeeps jeers
+jefes jeffs jehad jehus jelab jello jells jelly jembe jemmy jenny jerid jerks jerky jerry jesse jests jesus
+jetes jeton jetty jeune jewed jewel jewie jhala jiaos jibba jibbs jibed jiber jibes jiffs jiffy jiggy jigot
+jihad jills jilts jimmy jimpy jingo jinks jinne jinni jinns jirds jirga jirre jived jiver jives jivey jnana
+jobed jobes jocko jocks jodel joeys johns joins joint joist joked joker jokes jokey jokol joled joles jolls
+jolly jolts jolty jomon jomos jones jongs jonty jooks joram jorum jotas jotty jotun joual jougs jouks joule
+jours joust jowar jowed jowls jowly joyed jubas jubes jucos judas judge judos jugal jugum juice juicy jujus
+juked jukes jukus julep jumar jumbo jumby jumps jumpy junco junks junky junta junto jupes jupon jural jurat
+jurel juror justs jutes jutty juves juvie kaama kabab kabar kabob kacha kacks kades kadis kafir kagos kagus
+kahal kaiak kaids kaies kaifs kaika kaiks kails kaims kaing kains kakas kakis kalam kales kalif kalis kalpa
+kamas kames kamik kamis kamme kanae kanas kandy kaneh kanes kanga kangs kanji kants kanzu kaons kapas kaphs
+kapok kappa kaput karas karat karks karma karns karoo karos karri karst karsy karts karzy kasha kasme katal
+katas katis katti kaugh kauri kauru kaury kaval kavas kawas kawau kawed kayak kayle kayos kazis kazoo kbars
+kebab kebar kebob kecks kedge kedgy keech keefs keeks keels keema keeno keens keeps keets keeve kefir kehua
+keirs kelep kelim kells kelly kelps kelpy kelts kelty kembo kembs kemps kempt kempy kenaf kench kendo kenos
+kente kents kepis kerbs kerel kerfs kerky kerma kerne kerns keros kerry kerve kesar kests ketas ketch ketes
+ketol kevel kevil kexes keyed khadi khafs khaki khans khaph khats khaya khazi kheda kheth khets khoja khors
+khoum khuds kiaat kiang kibbe kibbi kibei kibes kibla kicks kicky kiddo kiddy kidel kidge kiefs kiers kieve
+kievs kight kikoi kiley kilim kills kilns kilos kilps kilts kilty kimbo kinas kinda kinds kindy kines kings
+kinin kinks kinos kiore kiosk kipes kippa kipps kirby kirks kirns kirri kisan kissy kists kited kiter kites
+kithe kiths kitty kitul kivas kiwis klang klaps klett klick klieg kliks klong kloof kluge klutz knack knags
+knaps knarl knars knaur knave knawe knead kneed kneel knees knell knelt knife knish knits knive knobs knock
+knoll knops knosp knots knout knowe known knows knubs knurl knurr knurs knuts koala koans koaps koban kobos
+koels koffs kofta kogal kohas kohen kohls koine kojis kokas koker kokra kokum kolas kolos kombu konbu kondo
+konks kooks kooky koori kopek kophs kopje koppa korai koras korat kores korma koros korun korus koses kotch
+kotos kotow koura kraal krabs kraft krait krang krans kranz kraut kreep kreng krewe krill krona krone kroon
+krubi krunk ksars kudos kudus kudzu kufis kugel kuias kukri kukus kulak kulan kulas kulfi kumys kuris kurre
+kurta kurus kusso kutas kutch kutis kutus kuzus kvass kvell kwela kyack kyaks kyang kyars kyats kybos kydst
+kyles kylie kylin kylix kyloe kynde kynds kypes kyrie kytes kythe laari labda label labis labor labra laced
+lacer laces lacet lacey lacks laded laden lader lades ladle laers laevo lagan lager lahar laich laics laids
+laigh laika laiks laird lairs lairy laith laity laked laker lakes lakhs lakin laksa laldy lalls lamas lambs
+lamby lamed lamer lames lamia lammy lamps lanai lanas lance lanch lande lands lanes lanks lanky lants lapel
+lapin lapis lapje lapse larch lards lardy laree lares large largo laris larks larky larns larum larva lased
+laser lases lassi lasso lassu lasts latah latch lated laten later latex lathe lathi laths lathy latke latte
+lauan lauch lauds laufs laugh laund laura lavas laved laver laves lavra lavvy lawed lawer lawin lawks lawns
+lawny laxer laxes laxly layed layer layin layup lazar lazed lazes lazos lazzi lazzo leach leads leady leafs
+leafy leaks leaky leams leans leant leany leaps leapt leare learn lears leary lease leash least leats leave
+leavy leaze leben leccy ledge ledgy ledum leear leech leeks leeps leers leery leese leets leeze lefte lefts
+lefty legal leger leges legge leggy legit lehrs lehua leirs leish leman lemed lemel lemes lemma lemon lemur
+lends lenes lengs lenis lenos lense lenti lento leone leper lepid lepra lepta lered leres lerps lesbo leses
+lests letch lethe letup leuch leuco leuds leugh levee level lever leves levin levis lewis lexes lexis lezes
+lezza lezzy liana liane liang liard liars liart libel liber libra libri lichi licht licit licks lidar lidos
+liefs liege liens liers lieus lieve lifer lifes lifts ligan liger ligge light ligne liked liken liker likes
+likin lilac lills lilos lilts liman limas limax limba limbi limbo limbs limby limed limen limes limey limit
+limma limns limos limpa limps linac linch linds lindy lined linen liner lines liney linga lingo lings lingy
+linin links linky linns linny linos lints linty linum linux lions lipas lipid lipin lipos lippy liras lirks
+lirot lisks lisle lisps lists litai litas lited liter lites lithe litho liths litre lived liven liver lives
+livid livor livre llama llano loach loads loafs loams loamy loans loast loath loave lobar lobby lobed lobes
+lobos lobus local lochs locks locos locum locus loden lodes lodge loess lofts lofty logan loges loggy logia
+logic logie login logoi logon logos lohan loids loins loipe loirs lokes lolls lolly lolog lomas lomed lomes
+loner longa longe longs looby looed looey loofa loofs looie looks looms loons loony loops loopy loord loose
+loots loped loper lopes loppy loral loran lords lordy lorel lores loric loris lorry losed losel losen loser
+loses lossy lotah lotas lotes lotic lotos lotte lotto lotus loued lough louie louis louma lound louns loupe
+loups loure lours loury louse lousy louts lovat loved lover loves lovey lowan lowed lower lowes lowly lownd
+lowne lowns lowps lowry lowse lowts loxed loxes loyal lozen luach luaus lubed lubes lubra luces lucid lucks
+lucky lucre ludes ludic ludos luffa luffs luged luger luges lulls lulus lumas lumen lumme lummy lumps lumpy
+lunar lunas lunch lunes lunet lunge lungi lungs lunks lunts lupin lupus lurch lured lurer lures lurex lurgi
+lurgy lurid lurks lurry lurve luser lushy lusks lusts lusty lusus lutea luted luter lutes luvvy luxes lweis
+lyams lyard lyart lyase lycea lycee lycra lying lymes lymph lynch lynes lyres lyric lysed lyses lysin lysis
+lysol lyssa lyted lytes lythe lytic lytta maaed maare maars mabes macaw maced macer maces mache machi macho
+machs macks macle macon macro madam madge madid madly madre maerl mafia mafic mages maggs magic magma magot
+magus mahoe mahua mahwa maids maiko maiks maile maill mails maims mains maire mairs maise maist maize major
+makar maker makes makis makos malam malar malas malax males malic malik malis malls malms malmy malts malty
+malva malwa mamas mamba mambo mamee mamey mamie mamma mammy manas manat mandi maned maneh manes manet manga
+mange mango mangs mangy mania manic manis manky manly manna manor manos manse manta manto manty manul manus
+mapau maple maqui marae marah maras march marcs mardy mares marge margs maria marid marka marks marle marls
+marly marms maron maror marri marry marse marsh marts marvy masas mased maser mases mashy masks mason massa
+masse massy masts masty masus matai match mated mater mates matey maths matin matlo matte matts matza matzo
+mauby mauds mauls maund mauri mauts mauve maven mavie mavin mavis mawed mawks mawky mawrs maxed maxes maxim
+maxis mayan mayas maybe mayed mayor mayos mayst mazed mazer mazes mazey mazut mbira meads meals mealy meane
+means meant meany meare mease meath meats meaty mebos mecca mecks medal media medic medii medle meeds meers
+meets meffs meins meint meiny meith mekka melas melba melds melee melic melik mells melon melts melty memes
+memos menad mends mened menes menge mengs mensa mense mensh menta mento menus meous meows merch mercs mercy
+merde mered merel merer meres merge meril meris merit merks merle merls merry merse mesal mesas mesel meses
+meshy mesic mesne meson messy mesto metal meted meter metes metho meths metic metif metis metol metre metro
+meuse meved meves mewed mewls meynt mezes mezze mezzo mhorr miaou miaow miasm miaul micas miche micht micks
+micky micos micra micro middy midge midgy midis midst miens mieve miffs miffy mifty miggs might mihas mihis
+miked mikes mikra milch milds miler miles milia milko milks milky mille mills milor milos milpa milts milty
+miltz mimed mimeo mimer mimes mimic mimsy minae minar minas mince mincy minds mined miner mines minge mings
+mingy minim minis minke minks minny minor minos mints minty minus mired mires mirex mirin mirks mirky mirly
+miros mirth mirvs mirza misch misdo miser mises misgo misos missa missy mists misty mitch miter mites mitis
+mitre mitts mixed mixen mixer mixes mixte mixup mizen mizzy mneme moans moats mobby mobes mobey mobie moble
+mocha mochs mochy mocks modal model modem moder modes modge modii modus moers moggy mogul mohel mohrs mohua
+mohur moils moira moire moist moits mojos mokes mokis mokos molal molar molas molds moldy moles molla molls
+molly molto molts momes momma mommy momus monad monal monas monde mondo moner money mongo mongs monie monks
+monos monte month monty moobs mooch moods moody mooed mooks moola mooli mools mooly moong moons moony moops
+moors moory moose moots moove moped moper mopes mopey moppy mopsy mopus morae moral moras morat moray morel
+mores moria morne morns moron morph morra morro morse morts mosed moses mosey mosks mosso mossy moste mosts
+moted motel moten motes motet motey moths mothy motif motis motor motte motto motts motty motus motza mouch
+moues mould mouls moult mound mount moups mourn mouse moust mousy mouth moved mover moves movie mowas mowed
+mower mowra moxas moxie moyas moyle moyls mozed mozes mozos mpret mucho mucic mucid mucin mucks mucky mucor
+mucro mucus muddy mudge mudir mudra muffs mufti mugga muggs muggy muhly muids muils muirs muist mujik mulch
+mulct muled mules muley mulga mulla mulls mulse mulsh mumms mummy mumps mumsy mumus munch munga munge mungo
+mungs munis munts muntu muons mural muras mured mures murex murid murks murky murls murly murra murre murri
+murrs murry murti murva musar musca mused muser muses muset musha mushy music musit musks musky musos musse
+mussy musth musts musty mutch muted muter mutes mutis muton mutts muxed muxes muzzy mvule myall mylar mynah
+mynas myoid myoma myope myops myopy myrrh mysid mythi myths mythy myxos mzees naams naans nabes nabis nabks
+nabla nabob nache nacho nacre nadas nadir naeve naevi naffs nagas naggy nagor nahal naiad naifs naiks nails
+naira nairu naive naked naker nakfa nalas naled nalla named namer names namma namus nanas nance nancy nandu
+nanna nanny nanua napas naped napes napoo nappa nappe nappy naras narco narcs nards nares naric naris narks
+narky narre nasal nashi nasty natal natch nates natis natty nauch naunt naval navar navel naves navew navvy
+nawab nazes nazir nazis neafe neals neaps nears neath neats nebek nebel necks neddy needs needy neeld neele
+neemb neems neeps neese neeze negus neifs neigh neist neive nelis nelly nemas nemns nempt nenes neons neper
+nepit neral nerds nerdy nerka nerks nerol nerts nertz nerve nervy nests netes netop netts netty neuks neume
+neums nevel never neves nevus newed newel newer newie newly newsy newts nexts nexus ngaio ngana ngati ngoma
+ngwee nicad nicer niche nicht nicks nicol nidal nided nides nidor nidus niece niefs nieve nifes niffs niffy
+nifty niger nighs night nihil nikab nikah nikau nills nimbi nimbs nimps nines ninja ninny ninon ninth nipas
+nippy niqab nirls nirly nisei nisse nisus niter nites nitid niton nitre nitro nitry nitty nival nixed nixer
+nixes nixie nizam nkosi noahs nobby noble nobly nocks nodal noddy nodes nodus noels noggs nohow noils noily
+noint noirs noise noisy noles nolls nolos nomad nomas nomen nomes nomic nomoi nomos nonas nonce nones nonet
+nongs nonis nonny nonyl noobs nooit nooks nooky noons noops noose nopal noria noris norks norma norms north
+nosed noser noses nosey notal notch noted noter notes notum nould noule nouls nouns nouny noups novae novas
+novel novum noway nowed nowls nowts nowty noxal noxes noyau noyed noyes nubby nubia nucha nuddy nuder nudge
+nudzh nuffs nugae nuked nukes nulla nulls numbs numen nunny nurds nurdy nurls nurrs nurse nutso nutsy nutty
+nyaff nyala nying nylon nymph nyssa oaked oaken oaker oakum oared oases oasis oasts oaten oater oaths oaves
+obang obeah obeli obese obeys obias obied obiit obits objet oboes obole oboli obols occam occur ocean ocher
+oches ochre ochry ocker ocrea octad octal octan octas octet octyl oculi odahs odals odder oddly odeon odeum
+odism odist odium odors odour odyle odyls ofays offal offed offer offie oflag often ofter ogams ogeed ogees
+oggin ogham ogive ogled ogler ogles ogmic ogres ohias ohing ohmic ohone oidia oiled oiler oinks oints ojime
+okapi okays okehs okras oktas olden older oldie oleic olein olent oleos oleum olios olive ollas ollav oller
+ollie ology olpae olpes omasa omber ombre ombus omega omens omers omits omlah omovs omrah oncer onces oncet
+oncus onely oners onery onion onium onkus onlay onned onset ontic oobit oohed oomph oonts ooped oorie ooses
+ootid oozed oozes opahs opals opens opepe opera opine oping opium oppos opsin opted opter optic orach oracy
+orals orang orant orate orbed orbit orcas orcin order ordos oread orfes organ orgia orgic orgue oribi oriel
+orixa orles orlon orlop ormer ornis orpin orris ortho orval orzos oscar oshac osier osmic osmol ossia ostia
+otaku otary other ottar otter ottos oubit oucht ouens ought ouija oulks oumas ounce oundy oupas ouped ouphe
+ouphs ourie ousel ousts outby outdo outed outer outgo outre outro ouzel ouzos ovals ovary ovate ovels ovens
+overs overt ovine ovist ovoid ovoli ovolo ovule owche owing owled owler owlet owned owner owres owrie owsen
+oxbow oxers oxeye oxide oxids oxies oxime oxims oxlip oxter oyers ozeki ozone ozzie paals paans pacas paced
+pacer paces pacey pacha packs pacos pacta pacts paddy padis padle padma padre padri paean paedo paeon pagan
+paged pager pages pagle pagod pagri paiks pails pains paint paire pairs paisa paise pakka palas palay palea
+paled paler pales palet palki palla palls pally palms palmy palpi palps palsy pampa panax pance panda pands
+pandy paned panel panes panga pangs panic panim panko panne pansy panto pants paoli paolo papal papas papaw
+paper papes pappi pappy parae paras parch pardi pards pardy pared pareo parer pares pareu parev parge pargo
+paris parka parki parks parky parle parly parol parps parra parrs parry parse parti parts party parve parvo
+paseo pases pasha pashm paspy passe pasta paste pasts pasty patch pated paten pater pates paths patin patio
+patka patly patsy patte patty patus pauas pauls pause pavan paved paven paver paves pavid pavin pavis pawas
+pawaw pawed pawer pawks pawky pawls pawns paxes payed payee payer payor paysd peace peach peage peags peaks
+peaky peals peans peare pearl pears peart pease peats peaty peavy peaze pebas pecan pechs pecke pecks pecky
+pedal pedes pedro peece peeks peels peens peeoy peepe peeps peers peery peeve peggy peghs peins peise peize
+pekan pekes pekin pekoe pelas peles pelfs pells pelma pelon pelta pelts penal pence pends pendu pened penes
+pengo penie penks penna penne penni penny pents peons peony pepla pepos peppy perai perce perch perdu perdy
+perea peres peril peris perks perky perms perns perps perry perse perst perts perve pervs pervy pesky pesos
+pesto pests pesty petal petar peter petit petre petri petti petto petty pewee pewit peyse phage phang phare
+pharm phase pheer phene pheon phese phial phlox phoca phone phono phons phony photo phots phpht phuts phyla
+phyle piani piano pians pibal pical picas piccy picks picky picot picra picul piece piend piers piert pieta
+piets piety piezo piggy pight pigmy piing pikas pikau piked piker pikes pikey pikis pikul pilaf pilao pilar
+pilau pilaw pilch pilea piled pilei piler piles pilis pills pilot pilow pilum pilus pimas pimps pinas pinch
+pined pines piney pingo pings pinko pinks pinky pinna pinny pinon pinot pinta pinto pints pinup pions piony
+pious pioye pioys pipal pipas piped piper pipes pipet pipis pipit pippy pipul pique pirai pirls pirns pirog
+pisco pises pisky pisos piste pitas pitch piths pithy piton pitta piums pivot pixel pixes pixie pized pizes
+pizza plaas place plack plage plaid plain plait plane plank plans plant plaps plash plasm plast plate plats
+platy playa plays plaza plead pleas pleat plebe plebs plena pleon plesh plews plica plied plier plies plims
+pling plink ploat plods plong plonk plook plops plots plotz plouk plows ploys pluck plues pluff plugs plumb
+plume plump plums plumy plunk plush plyer poach poaka poake poboy pocks pocky podal poddy podex podge podgy
+podia poems poeps poesy poets pogey pogge pogos poilu poind point poise pokal poked poker pokes pokey pokie
+polar poled poler poles poley polio polis polje polka polks polls polly polos polts polyp polys pombe pomes
+pommy pomos pomps ponce poncy ponds pones poney ponga pongo pongs pongy ponks ponts ponty ponzu pooch poods
+poohs pooja pooka pooks pools poons poops poori poort poots poove poovy popes poppa poppy popsy porae poral
+porch pored porer pores porge porgy porks porky porta ports porty posed poser poses posey posho posit posse
+posts potae potch poted potes potin potoo potsy potto potts potty pouch pouff poufs pouke pouks poule poulp
+poult pound poupe poupt pours pouts pouty powan power powin pownd powns powny powre poxed poxes poynt poyou
+poyse pozzy praam prads prahu prams prana prang prank praos prase prate prats pratt praty praus prawn prays
+predy preed preen prees preif prems premy prent preon preop preps presa prese press prest preve prexy preys
+prial price pricy pride pried prief prier pries prigs prill prima prime primi primo primp prims primy prink
+print prion prior prise prism priss privy prize proas probe probs prods proem profs progs proin proke prole
+proll promo proms prone prong pronk proof props prore prose proso pross prost prosy proto proud proul prove
+prowl prows proxy proyn prude prune prunt pruta pryer pryse psalm pseud pshaw psion psoae psoai psoas psora
+psych psyop pubco pubic pubis pucan pucer puces pucka pucks puddy pudge pudgy pudic pudor pudsy pudus puers
+puffs puffy puggy pugil puhas pujah pujas pukas puked puker pukes pukey pukka pukus pulao pulas puled puler
+pules pulik pulis pulka pulks pulli pulls pulmo pulps pulpy pulse pulus pumas pumie pumps punas punce punch
+punga pungs punji punka punks punky punny punto punts punty pupae pupal pupas pupil puppy pupus purda pured
+puree purer pures purge purin puris purls purpy purrs purse pursy purty puses pushy pusle putid puton putti
+putto putts putty puzel pyats pyets pygal pygmy pyins pylon pyned pynes pyoid pyots pyral pyran pyres pyrex
+pyric pyros pyxed pyxes pyxie pyxis pzazz qadis qaids qanat qibla qophs qorma quack quads quaff quags quail
+quair quais quake quaky quale qualm quant quare quark quart quash quasi quass quate quats quayd quays qubit
+quean queen queer quell queme quena quern query quest queue queyn queys quich quick quids quiet quiff quill
+quilt quina quine quino quins quint quipo quips quipu quire quirk quirt quist quite quits quoad quods quoif
+quoin quoit quoll quonk quops quota quote quoth qursh quyte rabat rabbi rabic rabid rabis raced racer races
+rache racks racon radar radge radii radio radix radon raffs rafts ragas ragde raged ragee rager rages ragga
+raggs raggy ragis ragus rahed rahui raias raids raiks raile rails raine rains rainy raird raise raita raits
+rajah rajas rajes raked rakee raker rakes rakia rakis rakus rales rally ralph ramal ramee ramen ramet ramie
+ramin ramis rammy ramps ramus ranas rance ranch rands randy ranee ranga range rangi rangy ranid ranis ranke
+ranks rants raphe rapid rappe rared raree rarer rares rarks rased raser rases rasps raspy rasse rasta ratal
+ratan ratas ratch rated ratel rater rates ratha rathe raths ratio ratoo ratos ratty ratus rauns raupo raved
+ravel raven raver raves ravin rawer rawin rawly rawns raxed raxes rayah rayas rayed rayle rayne rayon razed
+razee razer razes razoo razor reach react readd reads ready reaks realm realo reals reame reams reamy reans
+reaps rearm rears reast reata reate reave rebar rebbe rebec rebel rebid rebit rebop rebus rebut rebuy recal
+recap recce recco reccy recit recks recon recta recti recto recur recut redan redds reddy reded redes redia
+redid redip redly redon redos redox redry redub redux redye reech reede reeds reedy reefs reefy reeks reeky
+reels reens reest reeve refed refel refer reffo refit refix refly refry regal regar reges reggo regie regma
+regna regos regur rehab rehem reifs reify reign reiki reiks reink reins reird reist reive rejig rejon reked
+rekes rekey relax relay relet relic relie relit reman remap remen remet remex remit remix renal renay rends
+renew reney renga renig renin renne rente rents reoil repay repeg repel repin repla reply repos repot repps
+repro reran rerig rerun resat resaw resay resee reses reset resew resid resin resit resod resow resto rests
+resty retag retax retch retem retia retie retro retry reuse revel revet revie revue rewan rewax rewed rewet
+rewin rewon rewth rexes rheas rheme rheum rhies rhime rhine rhino rhody rhomb rhone rhumb rhyme rhyne rhyta
+riads rials riant riata ribas ribby ribes riced ricer rices ricey richt ricin ricks rider rides ridge ridgy
+riels riems rieve rifer riffs rifle rifte rifts rifty riggs right rigid rigol rigor riled riles riley rille
+rills rimae rimed rimer rimes rimus rinds rindy rines rings rinks rinse rioja riots riped ripen riper ripes
+ripps risen riser rises rishi risks risky risps risus rites ritts ritzy rival rivas rived rivel riven river
+rives rivet riyal rizas roach roads roams roans roars roary roast roate robed robes robin roble robot rocks
+rocky roded rodeo rodes roger rogue roguy roils roily roins roist rojak rojis roked roker rokes rolag roles
+rolfs rolls romal roman romeo romps ronde rondo roneo rones ronin ronne ronte ronts roods roofs roofy rooks
+rooky rooms roomy roons roops roopy roosa roose roost roots rooty roped roper ropes ropey roque roral rores
+roric rorid rorie rorts rorty rosed roses roset roshi rosin rosit rosti rosts rotal rotan rotas rotch roted
+rotes rotis rotls roton rotor rotos rotte rouen roues rouge rough roule rouls roums round roups roupy rouse
+roust route routh routs roved roven rover roves rowan rowdy rowed rowel rowen rower rowme rownd rowth rowts
+royal royne royst rozet rozit ruana rubai rubby rubel rubes rubin ruble rubus ruche rucks rudas rudds ruddy
+ruder rudes rudie rueda ruers ruffe ruffs rugae rugal rugby ruggy ruing ruins rukhs ruled ruler rules rumal
+rumba rumbo rumen rumes rumly rummy rumor rumpo rumps rumpy runch runds runed runes rungs runic runny runts
+runty rupee rupia rural rurps rurus rusas ruses rushy rusks rusma russe rusts rusty ruths rutin rutty ryals
+rybat ryked rykes rymme rynds ryots ryper saags sabal sabed saber sabes sabha sabin sabir sable sabot sabra
+sabre sacks sacra saddo sades sadhe sadhu sadis sadly sados sadza safed safer safes sagas sager sages saggy
+sagos sagum saheb sahib saice saick saics saids saiga sails saims saine sains saint sairs saist saith sajou
+sakai saker sakes sakia sakis salad salal salep sales salet salic salix salle sally salmi salol salon salop
+salpa salps salsa salse salto salts salty salue salve salvo saman samas samba sambo samek samel samen sames
+samey samfu sammy sampi samps sands sandy saned saner sanes sanga sangh sango sangs sanko sansa santo sants
+saola sapan sapid sapor sappy saran sards sared saree sarge sargo sarin saris sarks sarky sarod saros sarus
+saser sasin sasse sassy satai satay sated satem sates satin satis satyr sauba sauce sauch saucy saugh sauls
+sault sauna saunt saury saute sauts saved saver saves savey savin savor savoy savvy sawah sawed sawer saxes
+sayed sayer sayid sayne sayon sayst sazes scabs scads scaff scags scail scala scald scale scall scalp scaly
+scamp scams scand scans scant scapa scape scapi scare scarf scarp scars scart scary scath scats scatt scaud
+scaup scaur scaws sceat scena scend scene scent schav schmo schul schwa scion sclim scody scoff scogs scold
+scone scoog scoop scoot scopa scope scops score scorn scots scoug scoup scour scout scowl scowp scows scrab
+scrae scrag scram scran scrap scrat scraw scray scree screw scrim scrip scrod scrog scrow scrub scrum scuba
+scudi scudo scuds scuff scuft scugs sculk scull sculp sculs scums scups scurf scurs scuse scuta scute scuts
+scuzz scyes sdayn sdein seals seame seams seamy seans seare sears sease seats seaze sebum secco sechs sects
+sedan seder sedes sedge sedgy sedum seeds seedy seeks seeld seels seely seems seeps seepy seers sefer segar
+segni segno segol segos segue sehri seifs seils seine seirs seise seism seity seize sekos sekts selah seles
+selfs sella selle sells selva semee semes semie semis senas sends senes sengi senna senor sensa sense sensi
+sente senti sents senvy senza sepad sepal sepia sepic sepoy septa septs serac serai seral sered serer seres
+serfs serge seric serif serin serks seron serow serra serre serrs serry serum serve servo sesey sessa setae
+setal seton setts setup seven sever sewan sewar sewed sewel sewen sewer sewin sexed sexer sexes sexto sexts
+seyen shack shade shads shady shaft shags shahs shake shako shakt shaky shale shall shalm shalt shaly shama
+shame shams shand shank shans shape shaps shard share shark sharn sharp shart shash shaul shave shawl shawm
+shawn shaws shaya shays shchi sheaf sheal shear sheas sheds sheel sheen sheep sheer sheet sheik shelf shell
+shend shent sheol sherd shere shets sheva shewn shews shiai shied shiel shier shies shift shill shily shims
+shine shins shiny ships shire shirk shirr shirs shirt shish shiso shist shiur shiva shive shivs shlep shlub
+shmek shoal shoat shock shoed shoer shoes shogi shogs shoji shola shone shook shool shoon shoos shoot shope
+shops shore shorl shorn short shote shots shott shout shove showd shown shows showy shoyu shred shrew shris
+shrow shrub shrug shtik shtum shtup shuck shule shuln shuls shuns shunt shura shush shute shuts shwas shyer
+shyly sials sibbs sibyl sices sicht sicko sicks sidas sided sider sides sidha sidhe sidle siege sield siens
+sient sieth sieur sieve sifts sighs sight sigil sigla sigma signa signs sijos sikas siker sikes silds siled
+silen siler siles silex silks silky sills silly silos silts silty silva simar simas simba simis simps simul
+since sinds sined sines sinew singe sings sinhs sinks sinky sinus siped sipes sippy sired siree siren sires
+sirih siris siroc sirra sirup sisal sises sissy sists sitar sited sites sithe sitka situp situs siver sixer
+sixes sixmo sixte sixth sixty sizar sized sizel sizer sizes skags skail skald skart skate skats skatt skaws
+skean skear skeed skeef skeen skeer skees skegg skegs skein skelf skell skelm skelp skene skens skeos skeps
+skers skets skews skids skied skier skies skiey skiff skill skimo skimp skims skink skins skint skios skips
+skirl skirr skirt skite skits skive skivy sklim skoal skoff skols skool skort skosh skran skrik skuas skugs
+skulk skull skunk skyed skyer skyey skyfs skyre skyrs skyte slabs slack slade slaes slags slaid slain slake
+slams slane slang slank slant slaps slart slash slate slats slaty slave slaws slays slebs sleds sleek sleep
+sleer sleet slept slews sleys slice slick slide slier slily slime slims slimy sling slink slipe slips slipt
+slish slits slive sloan slobs sloes slogs sloid slojd sloom sloop sloot slope slops slopy slorm slosh sloth
+slots slove slows sloyd slubb slubs slued slues sluff slugs sluit slump slums slung slunk slurb slurp slurs
+sluse slush slyer slyly slype smaak smack smaik small smalm smalt smarm smart smash smaze smear smeek smees
+smeik smeke smell smelt smerk smews smile smirk smirr smirs smite smith smits smock smogs smoke smoko smoky
+smolt smoor smoot smore smote smout smowt smugs smurs smush smuts snabs snack snafu snags snail snake snaky
+snaps snare snarf snark snarl snars snary snash snath snaws snead sneak sneap snebs sneck sneds sneed sneer
+snees snell snibs snick snide snies sniff snift snigs snipe snips snipy snirt snits snobs snods snoek snoep
+snogs snoke snood snook snool snoop snoot snore snort snots snout snowk snows snowy snubs snuck snuff snugs
+snush snyes soaks soaps soapy soare soars soave sobas sober socas socko socks socle sodas soddy sodic sodom
+sofar sofas softa softs softy soger soggy sohur soils soily sojas sokah soken sokes sokol solah solan solar
+solas solde soldi soldo solds soled solei soler soles solid solon solos solum solus solve soman somas sonar
+sonce sonde sones songs sonic sonly sonne sonny sonse sonsy sooey sooks soole sools sooms soops soote sooth
+soots sooty sophs sophy sopor soppy sopra soral soras sorbo sorbs sorda sordo sords sored soree sorel sorer
+sores sorex sorgo sorns sorra sorry sorta sorts sorus soths sotol souce souct sough souks souls soums sound
+soups soupy sours souse south souts sowar sowce sowed sower sowff sowfs sowle sowls sowms sownd sowne sowps
+sowse sowth soyas soyle soyuz sozin space spacy spade spado spaed spaer spaes spags spahi spail spain spait
+spake spald spale spall spalt spams spane spang spank spans spard spare spark spars spart spasm spate spats
+spaul spawl spawn spaws spayd spays speak speal spean spear speat speck specs speed speel speer speil speir
+speks speld spelk spell spelt spend spent speos sperm spets speug spews spewy spial spica spice spick spics
+spicy spide spied spiel spier spies spiff spifs spike spiks spiky spile spill spilt spims spina spine spink
+spins spiny spire spirt spiry spite spits spitz spivs splat splay split splog spode spods spoil spoke spoof
+spook spool spoom spoon spoor spoot spore spork sport sposh spots spout sprad sprag sprat spray spred spree
+sprew sprig sprit sprod sprog sprue sprug spuds spued spuer spues spugs spule spume spumy spurn spurs spurt
+sputa spyal spyre squab squad squat squaw squeg squib squid squit squiz stabs stack stade staff stage stags
+stagy staid staig stain stair stake stale stalk stall stamp stand stane stang stank staph staps stare stark
+starn starr stars start stash state stats staun stave staws stays stead steak steal steam stean stear stedd
+stede steds steed steek steel steem steen steep steer steil stein stela stele stell steme stems stend steno
+stens stent steps stept stere stern stets stews stewy stich stick stied sties stiff stilb stile still stilt
+stime stims stimy sting stink stint stipa stipe stire stirk stirp stirs stive stivy stoae stoai stoas stoat
+stobs stock stoep stogy stoic stoit stoke stole stoln stoma stomp stond stone stong stonk stonn stony stood
+stook stool stoop stoor stope stops stopt store stork storm story stoss stots stott stoun stoup stour stout
+stove stown stowp stows strad strae strag strak strap straw stray strep strew stria strig strim strip strop
+strow stroy strum strut stubs stuck stude studs study stuff stull stulm stumm stump stums stung stunk stuns
+stunt stupa stupe sture sturt styed styes style styli stylo styme stymy styre styte suave subah subas subby
+suber subha succi sucre sudds sudor sudsy suede suent suers suets suety sugan sugar sughs sugos suhur suids
+suing suint suite suits sujee sukhs sukuk sulci sulfa sulfo sulks sulky sully sulph sulus sumac summa sumos
+sumph sumps sunis sunks sunna sunns sunny sunup super supes supra surah sural suras surat surds sured surer
+sures surfs surfy surge surgy surly surra suses sushi susus sutor sutra sutta swabs swack swads swage swags
+swail swain swale swaly swami swamp swamy swang swank swans swaps swapt sward sware swarf swarm swart swash
+swath swats swayl sways sweal swear sweat swede sweed sweel sweep sweer swees sweet sweir swell swelt swept
+swerf sweys swies swift swigs swill swims swine swing swink swipe swire swirl swish swiss swith swits swive
+swizz swobs swoln swoon swoop swops swopt sword swore sworn swots swoun swung sybbe sybil syboe sybow sycee
+syces syens syker sykes sylis sylph sylva symar synch syncs synds syned synes synod synth syped sypes syphs
+syrah syren syrup sysop sythe syver taals taata tabby taber tabes tabid tabla table taboo tabor tabun tabus
+tacan taces tacet tache tacho tachs tacit tacks tacky tacos tacts taels taffy tafia taggy tagma tahas tahrs
+taiga taigs taiko tails tains taint taira taish taits tajes takas taken taker takes takhi takin takis talak
+talaq talar talas talcs talcy talea taler tales talks talky talls tally talma talon talpa taluk talus tamal
+tamed tamer tames tamin tamis tammy tamps tanas tanga tangi tango tangs tangy tanhs tanka tanks tanky tanna
+tansy tanti tanto tapas taped tapen taper tapes tapet tapir tapis tappa tapus taras tardo tardy tared tares
+targa targe tarns taroc tarok taros tarot tarps tarre tarry tarsi tarts tarty tasar taser tasks tasse taste
+tasty tatar tater tates taths tatie tatou tatts tatty tatus taube tauld taunt tauon taupe tauts tavah tavas
+taver tawai tawas tawed tawer tawie tawny tawse tawts taxed taxer taxes taxis taxol taxon taxor taxus tayra
+tazza tazze teach teade teads teaed teaks teals teams tears teary tease teats teaze techs techy tecta teddy
+teels teems teend teene teens teeny teers teeth teffs teggs tegua tegus tehrs teiid teils teind teins telae
+telco teles telex telia telic tells telly teloi telos temed temes tempi tempo temps tempt temse tench tends
+tendu tenes tenet tenge tenia tenne tenno tenny tenon tenor tense tenth tents tenty tenue tepal tepas tepee
+tepid tepoy terai teras terce terek teres terfe terfs terga terms terne terns terra terry terse terts tesla
+testa teste tests testy tetes teths tetra tetri teuch teugh tewed tewel tewit texas texes texts thack thagi
+thaim thale thali thana thane thang thank thans tharm thars thaws thawy thebe theca theed theek thees theft
+thegn theic thein their thelf thema theme thens theow there therm these thesp theta thete thews thewy thick
+thief thigh thigs thilk thill thine thing think thins thiol third thirl thoft thole tholi thong thorn thoro
+thorp those thous thowl thrae thraw three threw thrid thrip throb throe throw thrum thuds thugs thuja thumb
+thump thunk thurl thuya thyme thymi thymy tians tiara tiars tibia tical ticca ticed tices tichy ticks ticky
+tidal tiddy tided tides tiers tiffs tifts tiger tiges tight tigon tikas tikes tikis tikka tilak tilde tiled
+tiler tiles tills tilly tilth tilts timbo timed timer times timid timon timps tinas tinct tinds tinea tined
+tines tinge tings tinks tinny tints tinty tipis tippy tipsy tired tires tirls tiros tirrs titan titch titer
+tithe titis title titre titup tiyin tizzy toads toady toast toaze tocks tocky tocos today todde toddy toeas
+toffs toffy tofts tofus togae togas toged toges togue toile toils toing toise toits tokay toked token toker
+tokes tokos tolan tolar tolas toled toles tolls tolly tolts tolus tolyl toman tombs tomes tomia tommy tomos
+tonal tondi tondo toned toner tones toney tonga tongs tonic tonka tonks tonne tonus tools tooms toons tooth
+toots topaz toped topee topek toper topes tophe tophi tophs topic topis topoi topos toppy toque torah toran
+toras torch torcs tores toric torii toros torot torrs torse torsi torsk torso torta torte torts torus tosas
+tosed toses toshy tossy total toted totem toter totes totty touch tough touks touns tours touse tousy touts
+touze touzy towed towel tower towie towns towny towse towsy towts towze towzy toxic toxin toyed toyer toyon
+toyos tozed tozes tozie trabs trace track tract trade trads tragi traik trail train trait tramp trams trank
+tranq trans trant trape traps trapt trash trass trats tratt trave trawl trays tread treat treck treed treen
+trees trefa treif treks trema trend tress trest trets trews treys triac triad trial tribe trice trick tride
+tried trier tries triff trigo trigs trike trild trill trims trine trins triol trior trios tripe trips tripy
+trist trite troad troak troat trock trode trods trogs trois troke troll tromp trona tronc trone tronk trons
+troop trooz trope troth trots trout trove trows troys truce truck trued truer trues trugo trugs trull truly
+trump trunk truss trust truth tryer tryke tryma tryps tryst tsade tsadi tsars tsked tsuba tuans tuart tuath
+tubae tubal tubar tubas tubby tubed tuber tubes tucks tufas tuffe tuffs tufts tufty tugra tuina tuism tuktu
+tules tulip tulle tulpa tumid tummy tumor tumps tumpy tunas tunds tuned tuner tunes tungs tunic tunny tupek
+tupik tuple tuque turbo turds turfs turfy turks turme turms turns turps tusks tusky tutee tutor tutti tutty
+tutus tuxes tuyer twaes twain twals twang twank tways tweak tweed tweel tween tweer tweet twerk twerp twice
+twier twigs twill twilt twine twins twiny twire twirl twirp twist twite twits twixt twoer twyer tyees tyers
+tying tyiyn tykes tyler tymps tynde tyned tynes typal typed types typey typic typos typps typto tyran tyred
+tyres tyros tythe tzars udals udder udons ugali ugged uhlan uhuru ukase ulama ulans ulcer ulema ulmin ulnad
+ulnae ulnar ulnas ulpan ultra ulvas ulyie ulzie umami umbel umber umble umbos umbra umbre umiac umiak umiaq
+ummah ummas ummed umped umpie umpty umrah umras unais unapt unarm unary unaus unbag unban unbar unbed unbid
+unbox uncap unces uncia uncle uncos uncoy uncus uncut undam undee under undid undue undug uneth unfed unfit
+unfix ungag unget ungod ungot ungum unhat unhip unify union unite units unity unjam unked unket unkid unlaw
+unlay unled unlet unlid unlit unman unmet unmew unmix unpay unpeg unpen unpin unred unrid unrig unrip unsay
+unset unsew unsex unsod untax untie until untin unwed unwet unwit unwon unzip upbow upbye updos updry upend
+upjet uplay upled uplit upped upper upran uprun upsee upset upsey uptak upter uptie uraei urali uraos urare
+urari urase urate urban urbia urdee ureal ureas uredo ureic urena urent urged urger urges urial urine urite
+urman urnal urned urped ursae ursid urson urubu urvas usage users usher using usnea usque usual usure usurp
+usury uteri utile utter uveal uveas uvula vacua vaded vades vagal vague vagus vails vaire vairs vairy vakas
+vakil vales valet valid valis valor valse value valve vamps vampy vanda vaned vanes vangs vants vapid vapor
+varan varas vardy varec vares varia varix varna varus varve vasal vases vasts vasty vatic vatus vauch vault
+vaunt vaute vauts vawte veale veals vealy veena veeps veers veery vegan vegas veges vegie vegos vehme veils
+veily veins veiny velar velds veldt veles vells velum venae venal vends veney venge venin venom vents venue
+venus verbs verge verra verry verse verso verst verts vertu verve vespa vesta vests vetch vexed vexer vexes
+vexil vezir vials viand vibes vibex vibey vicar viced vices vichy video viers views viewy vifda vigas vigia
+vigil vigor vilde viler villa villi vills vimen vinal vinas vinca vined viner vines vinew vinic vinos vints
+vinyl viola viold viols viper viral vired vireo vires virga virge virid virls virtu virus visas vised vises
+visie visit visne vison visor vista visto vitae vital vitas vitex vitta vivas vivat vivda viver vives vivid
+vixen vizir vizor vleis vlies vlogs voars vocab vocal voces voddy vodka vodou vodun voema vogie vogue voice
+voids voila voile voips volae volar voled voles volet volks volta volte volti volts volva volve vomer vomit
+voted voter votes vouch vouge voulu vowed vowel vower voxel vozhd vraic vrils vroom vrous vrouw vrows vuggs
+vuggy vughs vughy vulgo vulns vutty vying waacs wacke wacko wacks wacky wadds waddy waded wader wades wadis
+wadts wafer waffs wafts waged wager wages wagga wagon wagyu wahoo waide waifs waift wails wains wairs waist
+waite waits waive wakas waked waken waker wakes wakfs waldo walds waled waler wales walis walks walla walls
+wally walty waltz wamed wames wamus wands waned wanes waney wangs wanle wanly wanna wants wanty wanze waqfs
+warbs warby wards wared wares warez warks warms warns warps warre warst warts warty wases washy wasps waspy
+waste wasts watap watch water watts wauff waugh wauks waulk wauls waurs waved waver waves wavey wawas wawes
+wawls waxed waxen waxer waxes wayed wazir wazoo weald weals weamb weans wears weary weave webby weber wecht
+wedel wedge wedgy weeds weedy weeke weeks weels weems weens weeny weeps weepy weest weete weets wefte wefts
+weids weigh weils weird weirs weise weize wekas welch welds welke welks welkt wells welly welsh welts wembs
+wench wends wenge wenny wents weros wersh wests wetas wetly wexed wexes whack whale whamo whams whang whaps
+whare wharf whata whats whaup whaur wheal whear wheat wheel wheen wheep wheft whelk whelm whelp whens where
+whets whews wheys which whids whiff whift whigs while whilk whims whine whins whiny whios whips whipt whirl
+whirr whirs whish whisk whiss whist white whits whity whizz whole whomp whoof whoop whoot whops whorl whort
+whose whoso whump whups wicca wicks wicky widdy widen wider wides widow width wield wiels wifed wifes wifey
+wifie wifty wigan wigga wiggy wight wikis wilco wilds wiled wiles wilga wilis wilja wills wilts wimps wimpy
+wince winch winds windy wined wines winey winge wings wingy winks winna winns winos winze wiped wiper wipes
+wired wirer wires wirra wised wiser wises wisha wisht wisps wispy wists witan witch wited wites withe withs
+withy witty wived wiver wives wizen wizes woads woald wocks wodge woful woken wokka wolds wolfs wolly wolve
+woman wombs womby women womyn wonga wongi wonks wonky wonts woods woody wooed wooer woofs woofy woold wools
+wooly woons woops woose woosh wootz woozy words wordy works world worms wormy worry worse worst worth worts
+would wound woven wowed wowee woxen wrack wrang wraps wrapt wrast wrate wrath wrawl wreak wreck wrens wrest
+wrick wried wrier wries wring wrist write writs wroke wrong wroot wrote wroth wrung wryer wryly wudus wulls
+wurst wuses wushu wussy wuxia wyled wyles wynds wynns wyted wytes xebec xenia xenic xenon xeric xerox xerus
+xoana xrays xylan xylem xylic xylol xylyl xysti xysts yaars yabas yabba yabby yacca yacht yacka yacks yaffs
+yager yagis yahoo yaird yakka yakow yales yamen yampy yamun yangs yanks yapok yapon yapps yappy yarco yards
+yarer yarfa yarks yarns yarrs yarta yarto yates yauds yauld yaups yawed yawey yawls yawns yawny yawps ybore
+yclad ycled ycond ydrad ydred yeads yeahs yealm yeans yeard yearn years yeast yecch yechs yechy yedes yeeds
+yeggs yelks yells yelms yelps yelts yenta yente yerba yerds yerks yeses yesks yests yesty yetis yetts yeuks
+yeuky yeven yeves yewen yexed yexes yfere yield yiked yikes yills yince yipes yippy yirds yirks yirrs yirth
+yites yitie ylems ylike ylkes ymolt ympes yobbo yocks yodel yodhs yodle yogas yogee yoghs yogic yogin yogis
+yoick yojan yoked yokel yoker yokes yokul yolks yolky yomim yomps yonic yonis yonks yoofs yoops yores yorks
+yorps youks young yourn yours yourt youse youth yowed yowes yowie yowls yrapt yrent yrivd yrneh ysame ytost
+yuans yucas yucca yucch yucko yucks yucky yufts yugas yuked yukes yukky yukos yulan yules yummo yummy yumps
+yupon yuppy yurta yurts yuzus zabra zacks zaire zakat zaman zambo zamia zanja zante zanza zanze zappy zarfs
+zaris zatis zaxes zayin zazen zeals zebec zebra zebub zebus zeins zerda zerks zeros zests zesty zetas zexes
+zezes zhomo zibet ziffs zigan zilas zilch zilla zills zimbi zimbs zinco zincs zincy zineb zines zings zingy
+zinke zinky zippo zippy ziram zitis zizel zizit zlote zloty zoaea zobos zobus zocco zoeae zoeal zoeas zoism
+zoist zombi zonae zonal zonda zoned zoner zones zonks zooea zooey zooid zooks zooms zoons zooty zoppa zoppo
+zoril zoris zorro zouks zowie zulus zupan zupas zurfs zuzim zygal zygon zymes zymic
+`.trim().split(/\s+/);
+
+  // games/word-duel/wordduel.js
+  var LEN = 5;
+  var TRIES = 6;
+  var VALIDSET = new Set(VALID);
+  var isValidWord = (w) => typeof w === "string" && w.length === LEN && VALIDSET.has(w);
+  function score2(guess, secret) {
+    const f = [0, 0, 0, 0, 0], left = {};
+    for (let i4 = 0; i4 < LEN; i4++) {
+      if (guess[i4] === secret[i4]) f[i4] = 2;
+      else left[secret[i4]] = (left[secret[i4]] || 0) + 1;
+    }
+    for (let i4 = 0; i4 < LEN; i4++) if (f[i4] === 0 && left[guess[i4]] > 0) {
+      f[i4] = 1;
+      left[guess[i4]]--;
+    }
+    return f.join("");
+  }
+  var isFb = (f) => typeof f === "string" && /^[012]{5}$/.test(f);
+  var SOLVED = "22222";
+  var K = new Uint32Array([1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993, 2453635748, 2870763221, 3624381080, 310598401, 607225278, 1426881987, 1925078388, 2162078206, 2614888103, 3248222580, 3835390401, 4022224774, 264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986, 2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711, 113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291, 1695183700, 1986661051, 2177026350, 2456956037, 2730485921, 2820302411, 3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344, 430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779, 1955562222, 2024104815, 2227730452, 2361852424, 2428436474, 2756734187, 3204031479, 3329325298]);
+  function sha2562(str) {
+    const b = [];
+    for (let i4 = 0; i4 < str.length; i4++) {
+      const c = str.charCodeAt(i4);
+      if (c < 128) b.push(c);
+      else if (c < 2048) b.push(192 | c >> 6, 128 | c & 63);
+      else b.push(224 | c >> 12, 128 | c >> 6 & 63, 128 | c & 63);
+    }
+    const bits = b.length * 8;
+    b.push(128);
+    while (b.length % 64 !== 56) b.push(0);
+    for (let i4 = 7; i4 >= 0; i4--) b.push(i4 > 3 ? 0 : bits >>> i4 * 8 & 255);
+    const h = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]), w = new Uint32Array(64);
+    const rr = (x, n) => x >>> n | x << 32 - n;
+    for (let o = 0; o < b.length; o += 64) {
+      for (let i4 = 0; i4 < 16; i4++) w[i4] = b[o + i4 * 4] << 24 | b[o + i4 * 4 + 1] << 16 | b[o + i4 * 4 + 2] << 8 | b[o + i4 * 4 + 3];
+      for (let i4 = 16; i4 < 64; i4++) {
+        const s0 = rr(w[i4 - 15], 7) ^ rr(w[i4 - 15], 18) ^ w[i4 - 15] >>> 3, s1 = rr(w[i4 - 2], 17) ^ rr(w[i4 - 2], 19) ^ w[i4 - 2] >>> 10;
+        w[i4] = w[i4 - 16] + s0 + w[i4 - 7] + s1 | 0;
+      }
+      let [a, bb, c, d, e, f, g, hh] = h;
+      for (let i4 = 0; i4 < 64; i4++) {
+        const S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25), ch = e & f ^ ~e & g, t1 = hh + S1 + ch + K[i4] + w[i4] | 0, S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22), mj = a & bb ^ a & c ^ bb & c, t2 = S0 + mj | 0;
+        hh = g;
+        g = f;
+        f = e;
+        e = d + t1 | 0;
+        d = c;
+        c = bb;
+        bb = a;
+        a = t1 + t2 | 0;
+      }
+      h[0] += a;
+      h[1] += bb;
+      h[2] += c;
+      h[3] += d;
+      h[4] += e;
+      h[5] += f;
+      h[6] += g;
+      h[7] += hh;
+    }
+    return Array.from(h, (x) => x.toString(16).padStart(8, "0")).join("");
+  }
+  var commitOf = (secret, salt) => sha2562(secret + ":" + salt);
+  var newSalt2 = () => {
+    let s = "";
+    try {
+      const a = new Uint8Array(16);
+      (globalThis.crypto || {}).getRandomValues(a);
+      for (const x of a) s += x.toString(16).padStart(2, "0");
+    } catch (e) {
+      s = "";
+    }
+    while (s.length < 32) s += Math.floor(Math.random() * 16).toString(16);
+    return s;
+  };
+  var randomSecret = () => COMMON[Math.floor(Math.random() * COMMON.length)];
+  var WordDuel = class _WordDuel {
+    // opts: { host, send, onChange, onEvent, onSave, secret?, salt? }   (secret/salt only for tests; normally random)
+    constructor({ host, send: send2, onChange = () => {
+    }, onEvent = () => {
+    }, onSave = null, secret, salt } = {}) {
+      Object.assign(this, { host: !!host, send: send2 || (() => {
+      }), onChange, onEvent, onSave });
+      this.me = host ? 1 : 2;
+      this.first = 1;
+      this.cfg = {};
+      this.secret = secret || randomSecret();
+      this.salt = salt || newSalt2();
+      this.commit = commitOf(this.secret, this.salt);
+      this.theirCommit = null;
+      this.theirSecret = null;
+      this.theirSalt = null;
+      this.verified = null;
+      this.mine = [];
+      this.theirs = [];
+      this.moves = [];
+      this.round = 0;
+      this.phase = "playing";
+      this.winner = 0;
+      this.verdict = null;
+      this.mySolved = 0;
+      this.theirSolved = 0;
+      this.revealed = null;
+      setTimeout(() => this.nudge(), 0);
+    }
+    get state() {
+      return this;
+    }
+    get ready() {
+      return !!this.theirCommit;
+    }
+    get turn() {
+      return this.myTurn ? this.me : 0;
+    }
+    // true when I may submit a guess right now
+    get myTurn() {
+      const m = this.mine;
+      return this.phase === "playing" && this.ready && m.length < TRIES && !this.mySolvedAt && (m.length === 0 || m[m.length - 1].f !== null);
+    }
+    get mySolvedAt() {
+      const i4 = this.mine.findIndex((g) => g.f === SOLVED);
+      return i4 < 0 ? 0 : i4 + 1;
+    }
+    get theirSolvedAt() {
+      const i4 = this.theirs.findIndex((g) => g.f === SOLVED);
+      return i4 < 0 ? 0 : i4 + 1;
+    }
+    changed() {
+      try {
+        this.onChange(this);
+      } catch (e) {
+      }
+    }
+    ev(n, d) {
+      try {
+        this.onEvent(n, d);
+      } catch (e) {
+      }
+    }
+    out(m) {
+      if (this.onSave) {
+        try {
+          this.onSave(this.toJSON());
+        } catch (e) {
+        }
+      }
+      try {
+        this.send(m);
+      } catch (e) {
+      }
+    }
+    start() {
+      this.ev("start");
+      this.changed();
+    }
+    legalMoves() {
+      return this.myTurn ? VALID.slice() : [];
+    }
+    // Best known colour for every letter I have guessed (for the on-screen keyboard).
+    letterStates() {
+      const s = {};
+      for (const g of this.mine) if (g.f) for (let i4 = 0; i4 < LEN; i4++) {
+        const c = g.w[i4], v = +g.f[i4];
+        if (s[c] === void 0 || v > s[c]) s[c] = v;
+      }
+      return s;
+    }
+    play(w) {
+      if (!this.myTurn || !isValidWord(w)) return false;
+      const n = this.mine.length;
+      this.mine.push({ w, f: null });
+      this.moves.push(w);
+      this.ev("guess", { mine: true, n, w });
+      this.out({ t: "guess", n, w });
+      this.changed();
+      return true;
+    }
+    quit() {
+      if (this.phase !== "playing") return;
+      this.out({ t: "quit" });
+      this.finish(3 - this.me, "forfeit");
+      this.changed();
+    }
+    finish(winner, verdict) {
+      if (this.phase === "over") return;
+      this.phase = "over";
+      this.winner = winner;
+      this.verdict = verdict;
+      this.ev(winner === 0 ? "draw" : winner === this.me ? "won" : "lost", { verdict });
+      if (verdict !== "forfeit") this.out({ t: "rev", s: this.secret, salt: this.salt });
+    }
+    // Settle rounds in order. Only needs my pattern and the rival's guess for the same round.
+    settle() {
+      while (this.phase === "playing") {
+        const r = this.round, a = this.mine[r], b = this.theirs[r];
+        if (!a || a.f === null || !b) return;
+        this.round++;
+        const ms = a.f === SOLVED, ts = b.f === SOLVED;
+        if (ms && ts) return this.finish(0, "fair");
+        if (ms) return this.finish(this.me, "fair");
+        if (ts) return this.finish(3 - this.me, "fair");
+        if (this.round >= TRIES) return this.finish(0, "fair");
+      }
+    }
+    // Check the rival's revealed secret against their commit and every pattern they gave me.
+    verify() {
+      const v = this.revealed;
+      if (!v || this.verified !== null) return;
+      let ok = typeof v.s === "string" && typeof v.salt === "string" && v.salt.length <= 64 && isValidWord(v.s) && commitOf(v.s, v.salt) === this.theirCommit;
+      if (ok) {
+        for (const g of this.mine) if (g.f !== null && score2(g.w, v.s) !== g.f) {
+          ok = false;
+          break;
+        }
+      }
+      this.verified = ok;
+      this.theirSecret = ok ? v.s : null;
+      this.ev("verified", { ok, word: ok ? v.s : null });
+      if (!ok) {
+        if (this.phase === "over" && this.winner === this.me) this.verdict = "cheat";
+        else {
+          this.phase = "playing";
+          this.finish(this.me, "cheat");
+        }
+      }
+      this.changed();
+    }
+    // For the app: call this when the game has been over for a while (say 20 s of nudging) and the rival still has not revealed their word.
+    // Someone who will not prove their patterns forfeits (if I already won it stays a win, marked 'cheat'). Returns true if it changed anything.
+    unrevealed() {
+      if (this.phase !== "over" || this.verified !== null || this.verdict !== "fair") return false;
+      if (this.winner === this.me) this.verdict = "cheat";
+      else {
+        this.phase = "playing";
+        this.finish(this.me, "cheat");
+      }
+      this.changed();
+      return true;
+    }
+    receive(msg) {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.t === "quit") {
+        if (this.phase === "playing") {
+          this.finish(this.me, "forfeit");
+          this.changed();
+        }
+        return;
+      }
+      if (msg.t === "rev") {
+        if (!this.revealed && msg.s !== void 0) {
+          this.revealed = { s: msg.s, salt: msg.salt };
+          this.verify();
+        }
+        return;
+      }
+      if (msg.t === "commit") {
+        if (!this.theirCommit && typeof msg.c === "string" && /^[0-9a-f]{64}$/.test(msg.c)) {
+          this.theirCommit = msg.c;
+          this.ev("ready");
+          this.nudge();
+          this.changed();
+        }
+        return;
+      }
+      if (!this.ready) return;
+      if (msg.t === "guess") {
+        if (!Number.isInteger(msg.n) || msg.n < 0) return;
+        if (msg.n < this.theirs.length) {
+          const g = this.theirs[msg.n];
+          if (g.w === msg.w) this.out({ t: "fb", n: msg.n, f: g.f });
+          else if (this.phase === "playing") {
+            this.finish(this.me, "cheat");
+            this.changed();
+          }
+          return;
+        }
+        if (this.phase !== "playing") return;
+        if (msg.n > this.theirs.length) return;
+        if (!isValidWord(msg.w) || msg.n >= TRIES) {
+          this.finish(this.me, "cheat");
+          this.changed();
+          return;
+        }
+        if (this.theirSolvedAt) return;
+        const f = score2(msg.w, this.secret);
+        this.theirs.push({ w: msg.w, f });
+        this.moves.push(msg.w);
+        this.ev("fb", { mine: false, n: msg.n, f, w: msg.w });
+        this.out({ t: "fb", n: msg.n, f });
+        this.settle();
+        this.changed();
+        return;
+      }
+      if (msg.t === "fb") {
+        const g = this.mine[msg.n];
+        if (!g || g.f !== null) return;
+        if (!isFb(msg.f) || this.theirSecret && score2(g.w, this.theirSecret) !== msg.f) {
+          if (this.phase === "over" && this.winner === this.me) {
+            this.verdict = "cheat";
+          } else {
+            this.phase = "playing";
+            this.finish(this.me, "cheat");
+          }
+          this.changed();
+          return;
+        }
+        g.f = msg.f;
+        this.ev("fb", { mine: true, n: msg.n, f: msg.f, w: g.w });
+        this.settle();
+        this.changed();
+      }
+    }
+    // Re-send everything the rival could be missing. Safe to call as often as you like (on reconnect and every ~8 s while the game is open).
+    nudge() {
+      if (this.verdict === "forfeit") return;
+      this.out({ t: "commit", c: this.commit });
+      this.mine.forEach((g, n) => this.out({ t: "guess", n, w: g.w }));
+      this.theirs.forEach((g, n) => this.out({ t: "fb", n, f: g.f }));
+      if (this.phase === "over") this.out({ t: "rev", s: this.secret, salt: this.salt });
+    }
+    toJSON() {
+      return { host: this.host, secret: this.secret, salt: this.salt, theirCommit: this.theirCommit, mine: this.mine, theirs: this.theirs, round: this.round, phase: this.phase, winner: this.winner, verdict: this.verdict, revealed: this.revealed, verified: this.verified, theirSecret: this.theirSecret };
+    }
+    static restore(o, opts = {}) {
+      const g = new _WordDuel({ ...opts, host: o.host, secret: o.secret, salt: o.salt });
+      g.theirCommit = o.theirCommit;
+      g.mine = o.mine.map((x) => ({ ...x }));
+      g.theirs = o.theirs.map((x) => ({ ...x }));
+      g.round = o.round;
+      g.phase = o.phase;
+      g.winner = o.winner;
+      g.verdict = o.verdict;
+      g.revealed = o.revealed;
+      g.verified = o.verified;
+      g.theirSecret = o.theirSecret;
+      g.moves = [...g.mine.map((x) => x.w), ...g.theirs.map((x) => x.w)];
+      return g;
+    }
+  };
+  var createGame7 = (opts = {}) => new WordDuel(opts);
+  var restoreGame7 = (json, opts = {}) => WordDuel.restore(json, opts);
+  var consistent = (list, mine) => list.filter((c) => mine.every((g) => g.f === null || score2(g.w, c) === g.f));
+  var OPENERS = ["crane", "slate", "irate", "stare", "raise", "arise"];
+  function botPick9(game, level = 2) {
+    const done = game.mine.filter((g) => g.f !== null), used = new Set(game.mine.map((g) => g.w));
+    if (!done.length && level >= 3) return OPENERS[Math.floor(Math.random() * OPENERS.length)];
+    let pool = consistent(COMMON, level === 1 ? done.slice(-1) : done).filter((w) => !used.has(w));
+    if (!pool.length) pool = consistent(VALID, done).filter((w) => !used.has(w));
+    if (!pool.length) pool = COMMON.filter((w) => !used.has(w));
+    if (level >= 3 && pool.length > 2) {
+      const freq = Array.from({ length: LEN }, () => ({}));
+      for (const w of pool) for (let i4 = 0; i4 < LEN; i4++) freq[i4][w[i4]] = (freq[i4][w[i4]] || 0) + 1;
+      let best = -1, pick5 = pool[0];
+      for (const w of pool) {
+        let s = 0;
+        for (let i4 = 0; i4 < LEN; i4++) s += freq[i4][w[i4]];
+        s += new Set(w).size * 2;
+        if (s > best) {
+          best = s;
+          pick5 = w;
+        }
+      }
+      return pick5;
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // games/word-duel/ui.js
+  var FONT = "Impact,'Haettenschweiler','Arial Black','Arial Narrow Bold',system-ui,sans-serif";
+  var INK6 = "#1a1230";
+  var GREEN = "#3ddc84";
+  var YELLOW = "#ffd23f";
+  var GREY = "#8f87b3";
+  var RED = "#ff4d5e";
+  var THEME7 = {
+    fx: "pop",
+    accent: "#ff4d5e",
+    vars: { "--font": FONT, "--ink": INK6, "--panel": "#fff", "--btn": "#ffd23f", "--bw": "3px", "--radius": "10px", "--ls": ".05em", "--fw": "400" },
+    head: (t) => t,
+    comms: "BUZZ SAYS",
+    live: "",
+    css: `.cc.th-pop{color:${INK6};font-family:${FONT}}
+.cc.th-pop .cc-top{border-bottom:4px solid ${INK6}}.cc.th-pop .cc-title{color:${INK6};font-size:22px;letter-spacing:.14em;text-align:center;text-shadow:2px 2px 0 #fff,3px 3px 0 ${RED};font-weight:400}.cc.th-pop .cc-dot{display:none}
+.cc.th-pop .cc-wrap{background:#fff3c4;border:4px solid ${INK6};border-radius:14px;padding:8px;box-shadow:6px 6px 0 ${INK6}}
+.cc.th-pop .cc-c,.cc.th-pop .cc-scan{display:none}
+.cc.th-pop .cc-stat{background:#fff;border:3px solid ${INK6};border-radius:10px;box-shadow:3px 3px 0 ${INK6}}.cc.th-pop .cc-stat b{color:${RED};text-shadow:none;font-size:22px;font-weight:400}.cc.th-pop .cc-stat span{opacity:.8}
+.cc.th-pop .cc-m i{background:rgba(26,18,48,.15);border-radius:3px}.cc.th-pop .cc-m i.on{background:${RED};box-shadow:none}
+.cc.th-pop .cc-comms{background:#fff;border:3px solid ${INK6};border-radius:12px;box-shadow:4px 4px 0 ${INK6};font-size:13px;font-family:system-ui,sans-serif;font-weight:600}.cc.th-pop .cc-comms h4{letter-spacing:.25em;color:${RED};opacity:1;font-family:${FONT};font-weight:400}
+.cc.th-pop .cc-l .t{display:none}.cc.th-pop .cc-l b{color:${RED};font-family:${FONT};font-weight:400}.cc.th-pop .cc-l.good{color:#0b8a4a}.cc.th-pop .cc-l.bad{color:#c2182b}.cc.th-pop .cc-l.alert{color:#a15c00}
+.cc.th-pop .gk-st{color:${INK6};border-color:${INK6};box-shadow:3px 3px 0 ${INK6};font-size:15px}.cc.th-pop .gk-st.me{box-shadow:3px 3px 0 ${INK6},0 0 0 3px ${GREEN}}
+.cc.th-pop .gk button{color:${INK6};border-color:${INK6};box-shadow:3px 3px 0 ${INK6};font-weight:400;font-size:14px}.cc.th-pop .gk button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 ${INK6}}.cc.th-pop .gk-bot .go{background:${GREEN}}`,
+    bg(c, { W: W2, H, T }) {
+      const cx = W2 / 2, cy = H * 0.34, R2 = Math.hypot(W2, H);
+      const g = c.createRadialGradient(cx, cy, 0, cx, cy, R2 * 0.75);
+      g.addColorStop(0, "#ffe45e");
+      g.addColorStop(0.55, "#ff9f1c");
+      g.addColorStop(1, "#ff4d5e");
+      c.fillStyle = g;
+      c.fillRect(0, 0, W2, H);
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(T * 0.05);
+      c.fillStyle = "rgba(255,255,255,.16)";
+      const N5 = 16;
+      for (let i4 = 0; i4 < N5; i4++) {
+        const a = i4 / N5 * 6.283, b = a + 3.1416 / N5;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(Math.cos(a) * R2, Math.sin(a) * R2);
+        c.lineTo(Math.cos(b) * R2, Math.sin(b) * R2);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+      c.fillStyle = "rgba(26,18,48,.13)";
+      const step = 16;
+      for (let y = H * 0.62, r = 0; y < H + step; y += step, r++) for (let x = r % 2 * step / 2; x < W2 + step; x += step) {
+        const rad = clamp((y - H * 0.62) / (H * 0.38) * 5.5, 0.5, 5.5);
+        c.beginPath();
+        c.arc(x, y, rad, 0, 6.283);
+        c.fill();
+      }
+      const st = THEME7._s || (THEME7._s = Array.from({ length: 16 }, () => ({ x: Math.random(), y: Math.random(), s: 22 + Math.random() * 30, v: 0.012 + Math.random() * 0.02, r: Math.random() * 6, rv: (Math.random() - 0.5) * 0.5, l: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random() * 26)] })));
+      for (const b of st) {
+        b.y -= b.v * 0.016;
+        b.r += b.rv * 0.016;
+        if (b.y < -0.12) {
+          b.y = 1.1;
+          b.x = Math.random();
+        }
+        c.save();
+        c.translate(b.x * W2, b.y * H);
+        c.rotate(b.r);
+        c.globalAlpha = 0.3;
+        c.fillStyle = "#fff";
+        c.strokeStyle = INK6;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.roundRect ? c.roundRect(-b.s / 2, -b.s / 2, b.s, b.s, b.s * 0.15) : c.rect(-b.s / 2, -b.s / 2, b.s, b.s);
+        c.fill();
+        c.stroke();
+        c.fillStyle = INK6;
+        c.font = `${b.s * 0.65}px ${FONT}`;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText(b.l, 0, b.s * 0.04);
+        c.restore();
+      }
+    }
+  };
+  var ROWS3 = ["QWERTYUIOP", "ASDFGHJKL", "*ZXCVBNM<"];
+  var FACE = { 0: [GREY, "#fff"], 1: [YELLOW, INK6], 2: [GREEN, INK6] };
+  function mountWord(root, game, opts = {}) {
+    let cur2 = "", popAt = -9, shakeAt = -9, toast = null, pressed = null, keys = [], G = {}, fired = /* @__PURE__ */ new Set();
+    const fbAt = [], theirAt = [], lastKeyAt = {};
+    const canType = () => game.phase === "playing" && game.ready && game.mine.length < TRIES && !game.mySolvedAt;
+    const say = (k, t, kind) => k.say("BUZZ", t, kind);
+    let K2 = null;
+    function tile(c, x, y, s, o) {
+      const sy = o.sy === void 0 ? 1 : o.sy, sc = o.sc || 1;
+      c.save();
+      c.translate(x + s / 2, y + s / 2);
+      c.scale(sc, Math.max(0.02, sy) * sc);
+      const lw = Math.max(1.6, s * 0.07), off = Math.max(2, s * 0.08);
+      if (o.shadow !== false) {
+        c.fillStyle = INK6;
+        K2.rrect(-s / 2 + off, -s / 2 + off, s, s, s * 0.16);
+        c.fill();
+      }
+      c.fillStyle = o.fill || "#fff";
+      K2.rrect(-s / 2, -s / 2, s, s, s * 0.16);
+      c.fill();
+      c.lineWidth = lw;
+      c.strokeStyle = o.stroke || INK6;
+      if (o.dash) c.setLineDash([s * 0.12, s * 0.1]);
+      K2.rrect(-s / 2, -s / 2, s, s, s * 0.16);
+      c.stroke();
+      c.setLineDash([]);
+      if (o.letter) {
+        c.fillStyle = o.ink || INK6;
+        c.font = `${s * 0.66}px ${FONT}`;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText(o.letter.toUpperCase(), 0, s * 0.04);
+      }
+      c.restore();
+    }
+    function pill(c, text, x, y, w, h, fill = "#fff") {
+      c.fillStyle = INK6;
+      K2.rrect(x + 3, y + 3, w, h, h / 2);
+      c.fill();
+      c.fillStyle = fill;
+      K2.rrect(x, y, w, h, h / 2);
+      c.fill();
+      c.lineWidth = 3;
+      c.strokeStyle = INK6;
+      K2.rrect(x, y, w, h, h / 2);
+      c.stroke();
+      c.fillStyle = INK6;
+      c.font = `${h * 0.62}px ${FONT}`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(text, x + w / 2, y + h / 2 + 1);
+    }
+    const showToast = (text) => {
+      toast = { text, until: (K2 ? K2.T : 0) + 1.5 };
+      shakeAt = K2 ? K2.T : 0;
+      K2 && K2.sfx("buzz");
+    };
+    function press(key) {
+      if (!K2 || game.phase !== "playing") return;
+      if (key === "<") {
+        cur2 = cur2.slice(0, -1);
+        K2.sfx("key");
+        return;
+      }
+      if (key === "*") {
+        if (!canType()) return;
+        if (cur2.length < LEN) return showToast("NOT ENOUGH LETTERS");
+        if (!isValidWord(cur2.toLowerCase())) return showToast("NOT IN WORD LIST");
+        if (!game.myTurn) return showToast("HOLD ON, CHECKING\u2026");
+        if (game.play(cur2.toLowerCase())) {
+          cur2 = "";
+        }
+        return;
+      }
+      if (!canType() || cur2.length >= LEN) return;
+      cur2 += key;
+      popAt = K2.T;
+      K2.sfx("key");
+    }
+    const kd = (e) => {
+      if (!root.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      if (e.key === "Enter") {
+        press("*");
+        e.preventDefault();
+      } else if (e.key === "Backspace") {
+        press("<");
+        e.preventDefault();
+      } else if (/^[a-zA-Z]$/.test(e.key)) press(e.key.toUpperCase());
+    };
+    window.addEventListener("keydown", kd);
+    const ui = mountGame(root, game, {
+      ...opts,
+      title: "WORD DUEL",
+      theme: THEME7,
+      aspect: 0.82,
+      overhead: 330,
+      blend: "source-over",
+      bannerFont: FONT,
+      bannerStroke: INK6,
+      bannerGlow: 0,
+      confettiCols: ["61,220,132", "255,210,63", "255,77,94", "255,255,255"],
+      sfx: {
+        key: ({ tone: tone2 }) => tone2(700, 0, 0.03, { type: "square", vol: 0.025 }),
+        buzz: ({ tone: tone2 }) => {
+          tone2(160, 0, 0.12, { type: "sawtooth", vol: 0.05 });
+          tone2(130, 0.1, 0.14, { type: "sawtooth", vol: 0.045 });
+        },
+        flip: ({ tone: tone2 }) => tone2(380, 0, 0.07, { type: "triangle", to: 620, vol: 0.05 }),
+        green: ({ tone: tone2 }) => tone2(880, 0, 0.1, { type: "triangle", to: 1320, vol: 0.05 }),
+        solve: ({ tone: tone2 }) => [523, 659, 784, 1047, 1319].forEach((f, i4) => tone2(f, i4 * 0.07, 0.2, { type: "square", vol: 0.045 }))
+      },
+      texts: {
+        speaker: "BUZZ",
+        intro: "Welcome to WORD DUEL! Crack their secret word before they crack yours.",
+        start: ["WORD DUEL!", "You each have a secret word. Six guesses. Go!"],
+        won: ["YOU WIN!", "You cracked it first. What a brain!"],
+        lost: ["TOO SLOW!", "They got there first. Rematch?"],
+        draw: ["A TIE!", "Dead heat. Nobody blinks."],
+        colors: { start: "#fff", won: GREEN, lost: "#fff", draw: YELLOW },
+        ambient: [["BUZZ", "Yellow letters are in the word, just not there."], ["BUZZ", "Grey letters are out. Use that!"], ["BUZZ", "Their guesses show up on the small board. Watch the greens!"]]
+      },
+      chipColor: () => GREEN,
+      status(g) {
+        if (g.phase === "over") {
+          const w = g.winner === 0 ? "A tie!" : g.winner === g.me ? g.verdict === "forfeit" ? "They left. You win!" : g.verdict === "cheat" ? "Their answers did not add up. You win." : "You cracked it first. You win!" : g.verdict === "forfeit" ? "You gave up." : "They cracked yours first.";
+          return w + (g.verified === true ? "" : g.verdict === "fair" && g.verified === null ? " (checking their word\u2026)" : "");
+        }
+        if (!g.ready) return "Waiting for your rival\u2026";
+        if (g.mySolvedAt) return "Cracked it! Waiting for the rival\u2019s guess " + g.mySolvedAt + "\u2026";
+        if (g.mine.length >= TRIES && g.mine[TRIES - 1].f !== null) return "Out of guesses. Waiting for the rival\u2026";
+        return g.myTurn ? `Guess ${g.mine.length + 1} of ${TRIES}. Type their word!` : "Checking your guess\u2026";
+      },
+      hud(g, cc) {
+        const best = (a) => a.reduce((m, x) => Math.max(m, x.f ? (x.f.match(/2/g) || []).length : 0), 0);
+        cc.stat("GUESS", `${g.mine.length}/${TRIES}`);
+        cc.stat("RIVAL", `${g.theirs.length}/${TRIES}`);
+        cc.stat("MY GREENS", best(g.mine));
+        cc.stat("THEIR GREENS", best(g.theirs));
+      },
+      layout(k) {
+        K2 = k;
+        const W2 = k.W, H = k.H, pad3 = W2 * 0.03;
+        G = {};
+        G.pad = pad3;
+        G.y0 = H * 0.075;
+        G.kh = H * 0.082;
+        G.gk = H * 0.01;
+        const kbH = 3 * G.kh + 2 * G.gk;
+        G.gap = W2 * 0.012;
+        const boardH = H - G.y0 - kbH - H * 0.03 - H * 0.012, wl = W2 * 0.6;
+        G.t = Math.min((wl - 4 * G.gap) / 5, (boardH - 5 * G.gap) / 6);
+        G.x0 = pad3;
+        const bw = 5 * G.t + 4 * G.gap;
+        G.x1 = pad3 + bw + W2 * 0.04;
+        G.gm = 2.5;
+        G.m = (W2 - pad3 - G.x1 - 4 * G.gm) / 5;
+        G.yk = G.y0 + 6 * G.t + 5 * G.gap + H * 0.03;
+        keys = [];
+        const kw = (W2 - 2 * pad3 - 9 * G.gk) / 10;
+        ROWS3.forEach((row2, ri) => {
+          const rowW = ri === 2 ? 10 * kw + 9 * G.gk : row2.length * kw + (row2.length - 1) * G.gk;
+          let x = (W2 - rowW) / 2;
+          const y = G.yk + ri * (G.kh + G.gk);
+          for (const ch of row2) {
+            const w = ri === 2 && (ch === "*" || ch === "<") ? kw * 1.5 : ri === 2 ? (rowW - 2 * kw * 1.5 - 8 * G.gk) / 7 : kw;
+            keys.push({ ch, x, y, w, h: G.kh });
+            x += w + G.gk;
+          }
+        });
+      },
+      onEvent(n, d, k) {
+        if (n === "fb") {
+          if (d.mine) {
+            fbAt[d.n] = k.T;
+            const g = (d.f.match(/2/g) || []).length;
+            if (d.f === "22222") {
+              k.sfx("solve");
+              k.banner("SOLVED!", GREEN, 40);
+              const x = G.x0 + (5 * G.t + 4 * G.gap) / 2, y = G.y0 + d.n * (G.t + G.gap) + G.t / 2;
+              k.spark(x, y, 50, "61,220,132", 1.5);
+              k.ring(x, y, 20, G.t * 4, "61,220,132", 0.7);
+              say(k, `You cracked it in ${d.n + 1}! Now we wait for them.`, "good");
+            } else if (g >= 3) say(k, `${g} greens! So close.`, "good");
+            else if (!/[12]/.test(d.f)) say(k, "Nothing at all! That rules out five letters.", "info");
+          } else {
+            theirAt[d.n] = k.T;
+            k.sfx("flip");
+            const g = (d.f.match(/2/g) || []).length;
+            if (d.f === "22222") say(k, `They cracked your word in ${d.n + 1}!`, "bad");
+            else if (g >= 4) say(k, `Careful! They have ${g} greens.`, "alert");
+          }
+        } else if (n === "verified") say(k, d.ok ? `Their word was ${d.word.toUpperCase()}. Every answer checked out!` : "Their answers did not match their secret word. Caught!", d.ok ? "good" : "alert");
+        else if (n === "ready") say(k, "Both words are locked in. Fair and square!", "info");
+      },
+      pointer: {
+        down(x, y) {
+          pressed = keys.find((q2) => x >= q2.x && x <= q2.x + q2.w && y >= q2.y && y <= q2.y + q2.h) || null;
+        },
+        up(x, y) {
+          const q2 = keys.find((q3) => x >= q3.x && x <= q3.x + q3.w && y >= q3.y && y <= q3.y + q3.h);
+          if (q2 && pressed && q2.ch === pressed.ch) press(q2.ch);
+          pressed = null;
+        },
+        leave() {
+          pressed = null;
+        }
+      },
+      draw(k) {
+        const c = k.cx, T = k.T, g = game, t = G.t, gap = G.gap, W2 = k.W, H = k.H, typing = canType() && g.phase === "playing", ls = g.letterStates(), over = g.phase === "over";
+        const ph = H * 0.05;
+        pill(c, toast && T < toast.until ? toast.text : "YOU", G.x0, G.y0 - ph - H * 0.012, toast && T < toast.until ? 5 * t + 4 * gap : 56, ph, toast && T < toast.until ? YELLOW : "#fff");
+        pill(c, "RIVAL", G.x1, G.y0 - ph - H * 0.012, 5 * G.m + 4 * G.gm, ph, "#fff");
+        for (let r = 0; r < TRIES; r++) {
+          const gs = g.mine[r], isCur = typing && r === g.mine.length, y = G.y0 + r * (t + gap), sh = isCur && T - shakeAt < 0.4 ? Math.sin((T - shakeAt) * 60) * 6 * (1 - (T - shakeAt) / 0.4) : 0;
+          for (let j = 0; j < LEN; j++) {
+            const x = G.x0 + j * (t + gap) + sh;
+            if (gs) {
+              if (gs.f === null) {
+                tile(c, x, y, t, { letter: gs.w[j], sc: 1 + 0.03 * Math.sin(T * 8 + j) });
+                continue;
+              }
+              const start = (fbAt[r] === void 0 ? -99 : fbAt[r]) + j * 0.13, u = clamp((T - start) / 0.5, 0, 1), face = FACE[gs.f[j]];
+              if (u > 0.5 && u < 1 && !fired.has(r + ":" + j)) {
+                fired.add(r + ":" + j);
+                if (gs.f[j] === "2") {
+                  K2.sfx("green");
+                  K2.spark(x + t / 2, y + t / 2, 8, "61,220,132", 0.6);
+                } else K2.sfx("flip");
+              }
+              tile(c, x, y, t, { fill: u < 0.5 ? "#fff" : face[0], ink: u < 0.5 ? INK6 : face[1], letter: gs.w[j], sy: Math.abs(Math.cos(Math.PI * u)), sc: u > 0 && u < 1 ? 1.05 : 1 });
+            } else if (isCur) {
+              const ch = cur2[j];
+              tile(c, x, y, t, { letter: ch || "", fill: ch ? "#fff" : "#fff7d6", dash: !ch, sc: ch && j === cur2.length - 1 ? 1 + 0.18 * Math.max(0, 1 - (T - popAt) / 0.12) : 1, shadow: !!ch });
+            } else tile(c, x, y, t, { fill: "rgba(255,255,255,.5)", shadow: false, stroke: "rgba(26,18,48,.45)" });
+          }
+        }
+        const m = G.m, gm = G.gm;
+        for (let r = 0; r < TRIES; r++) {
+          const gs = g.theirs[r], y = G.y0 + r * (m + gm);
+          for (let j = 0; j < LEN; j++) {
+            const x = G.x1 + j * (m + gm);
+            if (!gs) {
+              tile(c, x, y, m, { fill: "rgba(255,255,255,.5)", shadow: false, stroke: "rgba(26,18,48,.45)" });
+              continue;
+            }
+            const start = (theirAt[r] === void 0 ? -99 : theirAt[r]) + j * 0.06, u = clamp((T - start) / 0.3, 0, 1), face = FACE[gs.f[j]];
+            tile(c, x, y, m, { fill: u < 0.5 ? "#fff" : face[0], ink: u < 0.5 ? INK6 : face[1], letter: over ? gs.w[j] : "", sy: Math.abs(Math.cos(Math.PI * u)), shadow: false });
+          }
+        }
+        const yw = G.y0 + 6 * (m + gm) + H * 0.028;
+        c.fillStyle = INK6;
+        c.font = `${H * 0.026}px ${FONT}`;
+        c.textAlign = "left";
+        c.textBaseline = "middle";
+        c.fillText("YOUR WORD", G.x1, yw);
+        const y1 = yw + H * 0.02;
+        for (let j = 0; j < LEN; j++) tile(c, G.x1 + j * (m + gm), y1, m, { letter: g.secret[j], fill: "#fff7d6", shadow: false });
+        const yv = y1 + m + H * 0.03;
+        c.fillStyle = INK6;
+        c.fillText("THEIR WORD", G.x1, yv);
+        for (let j = 0; j < LEN; j++) {
+          const ok = g.verified === true, bad = g.verified === false;
+          tile(c, G.x1 + j * (m + gm), yv + H * 0.02, m, { letter: ok ? g.theirSecret[j] : bad ? "!" : "?", fill: ok ? GREEN : bad ? RED : "#e9e4ff", ink: bad ? "#fff" : INK6, shadow: false });
+        }
+        c.save();
+        c.globalAlpha = typing ? 1 : 0.5;
+        for (const q2 of keys) {
+          const wide = q2.ch === "*" || q2.ch === "<", st = ls[q2.ch.toLowerCase()], down = pressed && pressed.ch === q2.ch, face = wide ? ["#fff", INK6] : st === void 0 ? ["#fff", INK6] : FACE[st];
+          c.save();
+          c.translate(0, down ? 2 : 0);
+          c.fillStyle = INK6;
+          K2.rrect(q2.x + (down ? 1 : 3), q2.y + (down ? 1 : 3), q2.w, q2.h, 7);
+          c.fill();
+          c.fillStyle = q2.ch === "*" ? GREEN : q2.ch === "<" ? "#ffb3ba" : face[0];
+          K2.rrect(q2.x, q2.y, q2.w, q2.h, 7);
+          c.fill();
+          c.lineWidth = 2.5;
+          c.strokeStyle = INK6;
+          K2.rrect(q2.x, q2.y, q2.w, q2.h, 7);
+          c.stroke();
+          c.fillStyle = q2.ch === "*" || q2.ch === "<" ? INK6 : face[1];
+          c.font = `${wide ? q2.h * 0.36 : q2.h * 0.55}px ${FONT}`;
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(q2.ch === "*" ? "ENTER" : q2.ch === "<" ? "DEL" : q2.ch, q2.x + q2.w / 2, q2.y + q2.h / 2 + 1);
+          c.restore();
+        }
+        c.restore();
+      }
+    });
+    const destroy = ui.destroy;
+    ui.destroy = () => {
+      window.removeEventListener("keydown", kd);
+      destroy();
+    };
+    return ui;
   }
 
   // src/backup.js
@@ -23388,29 +28402,29 @@ zoo`.split("\n");
     setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
   }
   var fileName = (d = /* @__PURE__ */ new Date(), tag = "") => `transmit-backup-${tag ? tag + "-" : ""}${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
-  async function ownedBy(dir, n, tag, myId) {
+  async function ownedBy(dir2, n, tag, myId) {
     const t = tagOfName(n);
     if (t) return t === tag;
     try {
-      const f = await (await dir.getFileHandle(n)).getFile();
+      const f = await (await dir2.getFileHandle(n)).getFile();
       if (peek(new Uint8Array(await f.slice(0, 400).arrayBuffer())) !== "plain") return false;
       return JSON.stringify(JSON.parse(await f.text()).id) === JSON.stringify(myId);
     } catch (e) {
       return false;
     }
   }
-  async function writeToFolder(dir, password, keep = KEEP) {
+  async function writeToFolder(dir2, password, keep = KEEP) {
     const { bytes, counts } = await makeBackup({ password });
-    const tag = acctTag(await metaGet("acct")), name = fileName(/* @__PURE__ */ new Date(), tag), fh = await dir.getFileHandle(name, { create: true });
+    const tag = acctTag(await metaGet("acct")), name = fileName(/* @__PURE__ */ new Date(), tag), fh = await dir2.getFileHandle(name, { create: true });
     const w = await fh.createWritable();
     await w.write(bytes);
     await w.close();
     const names = [], myId = await metaGet("id"), dateOf = (n) => (n.match(/(\d{4}-\d\d-\d\d)\.json$/) || [])[1] || "";
-    for await (const [n] of dir.entries()) if (DATED.test(n) && await ownedBy(dir, n, tag, myId)) names.push(n);
+    for await (const [n] of dir2.entries()) if (DATED.test(n) && await ownedBy(dir2, n, tag, myId)) names.push(n);
     names.sort((x, y) => dateOf(y).localeCompare(dateOf(x)) || (y < x ? -1 : 1));
     for (const n of names.slice(keep)) {
       try {
-        await dir.removeEntry(n);
+        await dir2.removeEntry(n);
       } catch (e) {
       }
     }
@@ -23418,8 +28432,8 @@ zoo`.split("\n");
       for (const n of names.slice(0, keep)) {
         if (n === name) continue;
         try {
-          const t = await (await dir.getFileHandle(n)).getFile();
-          if (peek(new Uint8Array(await t.slice(0, 400).arrayBuffer())) === "plain") await dir.removeEntry(n);
+          const t = await (await dir2.getFileHandle(n)).getFile();
+          if (peek(new Uint8Array(await t.slice(0, 400).arrayBuffer())) === "plain") await dir2.removeEntry(n);
         } catch (e) {
         }
       }
@@ -23433,10 +28447,10 @@ zoo`.split("\n");
     for (let i4 = 0; i4 < str.length; i4++) h = (h << 5) + h + str.charCodeAt(i4) | 0;
     return String(h);
   }
-  async function folderState(dir) {
-    if (!dir) return "none";
+  async function folderState(dir2) {
+    if (!dir2) return "none";
     try {
-      return await dir.queryPermission({ mode: "readwrite" }) === "granted" ? "ok" : "lapsed";
+      return await dir2.queryPermission({ mode: "readwrite" }) === "granted" ? "ok" : "lapsed";
     } catch (e) {
       return "lapsed";
     }
@@ -23449,10 +28463,10 @@ zoo`.split("\n");
     if (age > 3 && folder !== "ok") return { c: "a", t: "LAST BACKUP " + Math.floor(age) + " DAYS AGO" };
     return { c: "g", t: age < 1 / 24 / 6 ? "BACKED UP JUST NOW" : age < 1 ? "BACKED UP TODAY" : "BACKED UP " + Math.floor(age) + " DAYS AGO" };
   }
-  async function findBackups(dir) {
+  async function findBackups(dir2) {
     const out = [];
     let n = 0;
-    for await (const [name, h] of dir.entries()) {
+    for await (const [name, h] of dir2.entries()) {
       if (h.kind !== "file") continue;
       if (++n > 300) break;
       try {
@@ -23517,9 +28531,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     cv.setAttribute("aria-hidden", "true");
     host.prepend(cv);
     const ctx2 = cv.getContext("2d");
-    let W = 0, H = 0, walkers = [], sparks = [], last = 0, raf = 0, running = false, rgb2 = [79, 209, 255], fps = opts.fps || 24, colorAt = 0;
-    const rnd5 = (a, b) => a + Math.random() * (b - a), pick3 = (a) => a[Math.floor(Math.random() * a.length)];
-    const DIRS2 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    let W2 = 0, H = 0, walkers = [], sparks = [], last = 0, raf = 0, running = false, rgb2 = [79, 209, 255], fps = opts.fps || 24, colorAt = 0;
+    const rnd6 = (a, b) => a + Math.random() * (b - a), pick5 = (a) => a[Math.floor(Math.random() * a.length)];
+    const DIRS3 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
     const glow = document.createElement("canvas");
     glow.width = glow.height = 33;
     let glowFor = "";
@@ -23541,20 +28555,20 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     };
     const size = () => {
       const dpr = 1;
-      W = host.clientWidth;
+      W2 = host.clientWidth;
       H = host.clientHeight;
-      cv.width = Math.round(W * dpr);
+      cv.width = Math.round(W2 * dpr);
       cv.height = Math.round(H * dpr);
-      cv.style.width = W + "px";
+      cv.style.width = W2 + "px";
       cv.style.height = H + "px";
       ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     const spawn = () => {
-      const cols = Math.max(2, Math.floor(W / G)), rows = Math.max(2, Math.floor(H / G));
-      const d = pick3(DIRS2);
-      return { x: Math.floor(rnd5(0, cols + 1)) * G, y: Math.floor(rnd5(0, rows + 1)) * G, d, sp: rnd5(90, 190), trail: [], run: 0, age: 0, life: rnd5(3, 7), dying: false };
+      const cols = Math.max(2, Math.floor(W2 / G)), rows = Math.max(2, Math.floor(H / G));
+      const d = pick5(DIRS3);
+      return { x: Math.floor(rnd6(0, cols + 1)) * G, y: Math.floor(rnd6(0, rows + 1)) * G, d, sp: rnd6(90, 190), trail: [], run: 0, age: 0, life: rnd6(3, 7), dying: false };
     };
-    const target = () => W < 600 ? 6 : 10;
+    const target = () => W2 < 600 ? 6 : 10;
     const step = (w, dt) => {
       w.age += dt;
       if (w.age > w.life) w.dying = true;
@@ -23572,11 +28586,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
             w.y = Math.round(w.y / G) * G;
             w.trail.push({ x: w.x, y: w.y });
             if (Math.random() < 0.34) {
-              const i4 = DIRS2.indexOf(w.d);
-              w.d = DIRS2[(i4 + (Math.random() < 0.5 ? 1 : 3)) % 4];
+              const i4 = DIRS3.indexOf(w.d);
+              w.d = DIRS3[(i4 + (Math.random() < 0.5 ? 1 : 3)) % 4];
               if (Math.random() < 0.7) sparks.push({ x: w.x, y: w.y, t: 0 });
             }
-            if (w.x < -G || w.y < -G || w.x > W + G || w.y > H + G) w.dying = true;
+            if (w.x < -G || w.y < -G || w.x > W2 + G || w.y > H + G) w.dying = true;
           }
         }
         if (w.trail.length > 8) w.trail.shift();
@@ -23587,7 +28601,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     };
     const draw = () => {
       makeGlow();
-      ctx2.clearRect(0, 0, W, H);
+      ctx2.clearRect(0, 0, W2, H);
       ctx2.globalCompositeOperation = "lighter";
       ctx2.lineCap = "round";
       ctx2.lineJoin = "round";
@@ -24223,7 +29237,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
         if (b == -1) throw "eof";
         return b;
       };
-      let count = 0;
+      let count3 = 0;
       const unicodeMap2 = {};
       while (true) {
         const b02 = bin.read();
@@ -24234,10 +29248,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
         const k = String.fromCharCode(b02 << 8 | b1);
         const v = b2 << 8 | b3;
         unicodeMap2[k] = v;
-        count += 1;
+        count3 += 1;
       }
-      if (count != numChars) {
-        throw count + " != " + numChars;
+      if (count3 != numChars) {
+        throw count3 + " != " + numChars;
       }
       return unicodeMap2;
     })();
@@ -24479,12 +29493,12 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       ;
       for (let row2 = 0; row2 < moduleCount - 1; row2 += 1) {
         for (let col = 0; col < moduleCount - 1; col += 1) {
-          let count = 0;
-          if (qrcode2.isDark(row2, col)) count += 1;
-          if (qrcode2.isDark(row2 + 1, col)) count += 1;
-          if (qrcode2.isDark(row2, col + 1)) count += 1;
-          if (qrcode2.isDark(row2 + 1, col + 1)) count += 1;
-          if (count == 0 || count == 4) {
+          let count3 = 0;
+          if (qrcode2.isDark(row2, col)) count3 += 1;
+          if (qrcode2.isDark(row2 + 1, col)) count3 += 1;
+          if (qrcode2.isDark(row2, col + 1)) count3 += 1;
+          if (qrcode2.isDark(row2 + 1, col + 1)) count3 += 1;
+          if (count3 == 0 || count3 == 4) {
             lostPoint += 3;
           }
         }
@@ -24830,10 +29844,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       const length = rsBlock.length / 3;
       const list = [];
       for (let i4 = 0; i4 < length; i4 += 1) {
-        const count = rsBlock[i4 * 3 + 0];
+        const count3 = rsBlock[i4 * 3 + 0];
         const totalCount = rsBlock[i4 * 3 + 1];
         const dataCount = rsBlock[i4 * 3 + 2];
-        for (let j = 0; j < count; j += 1) {
+        for (let j = 0; j < count3; j += 1) {
           list.push(qrRSBlock(totalCount, dataCount));
         }
       }
@@ -25332,9 +30346,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxwnrg83" : "dev";
-  var VERSION = true ? "0.18.42" : "";
-  var C = /* @__PURE__ */ new Map();
+  var BUILD = true ? "mxwqr9v6" : "dev";
+  var VERSION = true ? "0.18.43" : "";
+  var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
   var SKINS = [["sonar", "Sonar", "#4fd1ff", "#03060a"], ["phosphor", "Phosphor", "#5dff8f", "#010502"], ["ember", "Ember", "#ff7a2f", "#07090d"], ["helm", "Helm", "#ff9c00", "#000000"], ["mirage", "Mirage", "#e0b070", "#0c0805"], ["blackout", "Blackout", "#ff3b3b", "#050505"], ["frost", "Frost", "#dfe7ee", "#0a0d10"], ["aurora", "Aurora", "#6aa8ff", "#05070d"], ["circuit", "Circuit", "#2ee6ff", "#02060f"], ["cascade", "Cascade", "#19d36a", "#020a05"], ["abyss", "Abyss", "#1ee3cf", "#020a0e"], ["graphite", "Graphite", "#e6edf5", "#0e1013"], ["paper", "Paper", "#1f5fd1", "#eef2f7"]];
@@ -25371,8 +30385,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     dots: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>'
   };
   var msgsOf = (pk) => M2.get(pk) || [];
-  var known = () => [...C.values()].filter((c) => c.status !== "unknown" && c.status !== "blocked");
-  var unknownList = () => [...C.values()].filter((c) => c.status === "unknown");
+  var known = () => [...C2.values()].filter((c) => c.status !== "unknown" && c.status !== "blocked");
+  var unknownList = () => [...C2.values()].filter((c) => c.status === "unknown");
   var isGuide = (c) => c && c.pk === GUIDE_PK;
   var isAI = (c) => c && (c.ai || isGuide(c));
   function dn(c) {
@@ -25382,10 +30396,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return n === n.toLowerCase() ? n[0].toUpperCase() + n.slice(1) : n;
   }
   var isGroup = (c) => !!(c && c.group);
-  var personName = (c, pk) => pk === eng.pk ? "You" : C.get(pk) && C.get(pk).status === "known" ? dn(C.get(pk)) : c && c.names && c.names[pk] || npubOf(pk).slice(5, 11);
-  var COLS2 = ["#6fb7ff", "#7fe3c0", "#ffb86f", "#f58fb0", "#9ad07a", "#e0a3ff", "#7ad0e8", "#f0d36a", "#ff9c8a"];
-  var hash = (s) => [...s].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
-  var av = (c, cls = "") => c.group ? `<div class="av ${cls}" style="background:${COLS2[hash(c.pk) % COLS2.length]}">${ICO.grp}</div>` : isAI(c) ? `<div class="av ${cls} ai">\u2726</div>` : `<div class="av ${cls}" style="background:${COLS2[hash(c.pk) % COLS2.length]}">${esc3((dn(c)[0] || "?").toUpperCase())}</div>`;
+  var personName = (c, pk) => pk === eng.pk ? "You" : C2.get(pk) && C2.get(pk).status === "known" ? dn(C2.get(pk)) : c && c.names && c.names[pk] || npubOf(pk).slice(5, 11);
+  var COLS3 = ["#6fb7ff", "#7fe3c0", "#ffb86f", "#f58fb0", "#9ad07a", "#e0a3ff", "#7ad0e8", "#f0d36a", "#ff9c8a"];
+  var hash3 = (s) => [...s].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
+  var av = (c, cls = "") => c.group ? `<div class="av ${cls}" style="background:${COLS3[hash3(c.pk) % COLS3.length]}">${ICO.grp}</div>` : isAI(c) ? `<div class="av ${cls} ai">\u2726</div>` : `<div class="av ${cls}" style="background:${COLS3[hash3(c.pk) % COLS3.length]}">${esc3((dn(c)[0] || "?").toUpperCase())}</div>`;
   var readMark = (c) => {
     const l = msgsOf(c.pk).slice(-1)[0];
     return l ? Math.max(l.t, c.read || 0) : now3() - 1;
@@ -25394,7 +30408,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var unreadOf = (c) => Math.max(msgsOf(c.pk).filter((m) => vis(m) && m.dir === "in" && m.t > (c.read || 0)).length, c.markedUnread ? 1 : 0);
   var totalUnread = () => known().filter((c) => !c.muted).reduce((a, c) => a + unreadOf(c), 0);
   var dndOn = () => (S.dndUntil || 0) > now3();
-  var quiet = (pk) => dndOn() || !!C.get(pk)?.muted;
+  var quiet = (pk) => dndOn() || !!C2.get(pk)?.muted;
   var lastMsg = (c) => msgsOf(c.pk).filter(vis).slice(-1)[0];
   var prev = (m) => !m ? "No messages yet" : (m.dir === "out" ? "You: " : "") + (m.recalled ? "Message deleted" : m.kind === "voice" ? "Voice message" : m.kind === "page" ? "Page" : m.kind === "img" ? "Photo" + (m.text ? ": " + m.text : "") : m.kind === "file" ? "File: " + m.name : m.text);
   var hhmm = (t) => new Date(t * 1e3).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -25502,16 +30516,40 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     me.send = (m) => setTimeout(() => bot.receive(JSON.parse(JSON.stringify(m))), 120);
     bot.send = (m) => setTimeout(() => me.receive(JSON.parse(JSON.stringify(m))), 120);
   };
+  var firstOf = () => ({ first: Math.random() < 0.5 ? 1 : 2 });
+  var turnGame = (name, blurb, how, mod2, mount, title, extra = firstOf, delay = 800) => ({
+    name,
+    blurb,
+    how,
+    tag: "2 PLAYERS",
+    alert: () => true,
+    mount,
+    title,
+    names: (n) => ({ me: "YOU", them: n }),
+    extra,
+    make: (o, r) => mod2.createGame({ ...o, first: r.first, cfg: r.seed !== void 0 ? { seed: r.seed } : void 0 }),
+    restore: (j, o) => mod2.restoreGame(j, o),
+    practice: () => {
+      const me = mod2.createGame({ host: true, first: 1, cfg: mod2.newSeed ? { seed: mod2.newSeed() } : void 0, send() {
+      } }), bot = mod2.createGame({ host: false, first: 1, cfg: me.cfg, send() {
+      } });
+      link(me, bot);
+      attachBot4(bot, { delay, level: 2, pick: mod2.botPick });
+      return me;
+    }
+  });
   var GAMEDEF = {
     battleship: {
       name: "Battleship",
       blurb: "Hide your fleet. Sink theirs first.",
       tag: "2 PLAYERS",
       alert: (m) => m.t === "shot",
-      Game,
       mount: mountBattleship,
       title: "BATTLESHIP",
       names: (n) => ({ me: "YOUR", them: n }),
+      how: ["Drag your 5 ships into place, then tap Ready.", "Take turns: press, slide to aim, and let go to fire at their sea.", "A hit lets you shoot again. Sink all 5 of their ships to win."],
+      make: (o) => new Game(o),
+      restore: (j, o) => Game.restore(j, o),
       practice: () => {
         const me = new Game({ host: true, send() {
         } }), bot = new Game({ host: false, send() {
@@ -25526,11 +30564,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       blurb: "Line up four discs before they do.",
       tag: "2 PLAYERS",
       alert: () => true,
-      Game: Game2,
       mount: mountConnect4,
       title: "CONNECT 4",
       names: (n) => ({ me: "YOU", them: n }),
-      extra: () => ({ first: Math.random() < 0.5 ? 1 : 2 }),
+      extra: firstOf,
+      how: ["Take turns dropping a disc: slide to a column and let go.", "Discs fall to the lowest empty spot.", "First to get 4 in a row (across, up and down, or diagonal) wins."],
+      make: (o, r) => new Game2({ ...o, first: r.first }),
+      restore: (j, o) => Game2.restore(j, o),
       practice: () => {
         const me = new Game2({ host: true, first: 1, send() {
         } }), bot = new Game2({ host: false, first: 1, send() {
@@ -25545,10 +30585,12 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       blurb: "Bid, bluff, and call them out.",
       tag: "2 PLAYERS",
       alert: (m) => m.t === "b" || m.t === "k",
-      Game: Game3,
       mount: mountLiarsDice,
       title: "LIAR'S DICE",
       names: (n) => ({ me: "YOU", them: n }),
+      how: ["You each secretly roll 5 dice. Only you can see yours.", "Take turns bidding how many dice of one number are on the whole table (1s count as wild).", "Think they are bluffing? Tap LIAR! The loser loses a die. Lose all yours and you are out."],
+      make: (o) => new Game3(o),
+      restore: (j, o) => Game3.restore(j, o),
       practice: () => {
         const me = new Game3({ host: true, send() {
         } }), bot = new Game3({ host: false, send() {
@@ -25558,12 +30600,40 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
         bot.start();
         return me;
       }
+    },
+    tictactoe: { ...turnGame("Tic-Tac-Toe", "The classic. Three in a row wins.", ["Take turns tapping a square to place your X or O.", "Get 3 of yours in a row: across, up and down, or diagonal.", "Board full with no line? It is a draw."], ttt_exports, mountTtt, "TIC-TAC-TOE"), group: "ttt", variant: "Classic" },
+    "ultimate-ttt": { ...turnGame("Tic-Tac-Toe", "Nine boards in one. For when classic is too easy.", ["Nine small boards make one big board.", "The square you pick sends your rival to the matching small board. (Top-right square sends them to the top-right board.)", "Win a small board by getting 3 in a row on it. Win 3 small boards in a row to win the game. Sent to a finished board? Play anywhere."], uttt_exports, mountUttt, "ULTIMATE TIC-TAC-TOE"), group: "ttt", variant: "Advanced" },
+    checkers: turnGame("Checkers", "Jump their pieces. Crown your kings.", ["Move a piece one square diagonally forward.", "Jump over a rival piece to capture it. If you can jump, you must.", "Reach the far side to make a king that moves both ways. Capture or block everything to win."], checkers_exports, mountCheckers, "CHECKERS"),
+    reversi: turnGame("Reversi", "Trap their discs and flip them.", ["Tap a square to place a disc. You must trap a line of their discs between yours.", "Trapped discs flip to your colour.", "When the board is full, most discs wins. No move? Your turn is skipped."], reversi_exports, mountReversi, "REVERSI"),
+    "dots-boxes": turnGame("Dots and Boxes", "Draw lines. Close boxes. Go again.", ["Take turns drawing one line between two dots.", "Draw the 4th side of a box to claim it, then go again.", "When all lines are drawn, most boxes wins."], dotsboxes_exports, mountDotsBoxes, "DOTS AND BOXES"),
+    "memory-match": turnGame("Memory Match", "Flip cards, find the pairs.", ["Take turns flipping two cards.", "A match is yours and you go again. A miss passes the turn.", "Most pairs wins. Remember where things are!"], memory_exports, mountMemory, "MEMORY MATCH", () => ({ ...firstOf(), seed: newSeed() })),
+    "word-duel": {
+      name: "Word Duel",
+      blurb: "Race to guess each other\u2019s secret word.",
+      how: ["You each get a secret 5-letter word.", "Type guesses at their word. Green = right spot, yellow = wrong spot, grey = not in the word.", "You both guess at the same time. First to solve theirs wins."],
+      tag: "2 PLAYERS",
+      alert: () => true,
+      mount: mountWord,
+      title: "WORD DUEL",
+      names: (n) => ({ me: "YOU", them: n }),
+      make: (o) => createGame7(o),
+      restore: (j, o) => restoreGame7(j, o),
+      practice: () => {
+        const me = createGame7({ host: true, send() {
+        } }), bot = createGame7({ host: false, send() {
+        } });
+        link(me, bot);
+        attachBot4(bot, { delay: 6500, level: 2, pick: botPick9 });
+        return me;
+      }
     }
   };
+  var GAMEGROUPS = { ttt: ["tictactoe", "ultimate-ttt"] };
   var GM = /* @__PURE__ */ new Map();
   var gmDef = (r) => GAMEDEF[r.kind] || GAMEDEF.battleship;
+  var gmName = (r) => gmDef(r).name + (gmDef(r).variant ? " (" + gmDef(r).variant + ")" : "");
   var gmSave = async (r) => {
-    await metaSet("gm:" + r.gid, { gid: r.gid, pk: r.pk, kind: r.kind, first: r.first, host: r.host, st: r.st, at: r.at, g: r.game ? r.game.toJSON() : r.g });
+    await metaSet("gm:" + r.gid, { gid: r.gid, pk: r.pk, kind: r.kind, first: r.first, seed: r.seed, host: r.host, st: r.st, at: r.at, g: r.game ? r.game.toJSON() : r.g });
     await metaSet("gmidx", [...GM.keys()]);
   };
   async function gmLoad() {
@@ -25579,13 +30649,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const d = gmDef(r), o = { send: (m) => gmSend(r, m, d.alert(m)), onSave: () => {
       gmSave(r);
     }, onChange: (g) => gmTurn(r, g), onEvent: (n) => gmBuzz(r, n) };
-    r.game = r.g ? d.Game.restore(r.g, o) : new d.Game({ ...o, host: r.host, first: r.first });
+    r.game = r.g ? d.restore(r.g, o) : d.make({ ...o, host: r.host }, r);
     r.wasMine = !!r.game.myTurn;
     return r.game;
   }
   function gmTurn(r, g) {
     const mine = !!g.myTurn;
-    if (mine && !r.wasMine && !r.ui && r.kind !== "battleship" && g.phase !== "over") gmNote(r, "\u{1F3B2} Your turn in " + gmDef(r).name + " against " + dn(C.get(r.pk)), [20, 60, 20]);
+    if (mine && !r.wasMine && !r.ui && r.kind !== "battleship" && g.phase !== "over") gmNote(r, "\u{1F3AE} Your turn in " + gmName(r) + " against " + dn(C2.get(r.pk)), [20, 60, 20]);
     r.wasMine = mine;
   }
   function gmNote(r, text, vib) {
@@ -25605,7 +30675,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   function gmBuzz(r, n) {
     if (r.ui || r.kind !== "battleship") return;
-    const c = C.get(r.pk);
+    const c = C2.get(r.pk);
     if (!c) return;
     if (n === "miss-mine") gmNote(r, "\u2693 Your turn in Battleship against " + dn(c), [20, 60, 20]);
     else if (n === "hit-mine" || n === "sunk-mine") gmNote(r, "\u{1F4A5} " + dn(c) + " hit your ship in Battleship", [60]);
@@ -25619,11 +30689,22 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     metaSet("gmidx", [...GM.keys()]);
     metaSet("gm:" + r.gid, null);
   }
+  var gmBar = (kind, quit) => `<div class="gmbar"><button type="button" class="gmback" data-act="${quit ? "gmquit" : "gmhide"}">\u2039 Chats</button><button type="button" class="gmback gmq" data-act="gmhow" data-kind="${kind}">? How to play</button></div><div class="ghow" id="ghow" hidden></div><div id="gmhost"></div>`;
+  function gmHow(kind) {
+    const el = $("#ghow"), d = GAMEDEF[kind];
+    if (!el || !d) return;
+    if (!el.hidden) {
+      el.hidden = true;
+      return;
+    }
+    el.innerHTML = `<b>${d.name}${d.variant ? " (" + d.variant + ")" : ""}: how to play</b><ol>${d.how.map((x) => `<li>${esc3(x)}</li>`).join("")}</ol><span class="gbtn on" data-act="gmhow" data-kind="${kind}">Got it</span>`;
+    el.hidden = false;
+  }
   function gmOpen(r) {
-    const c = C.get(r.pk), d = gmDef(r);
+    const c = C2.get(r.pk), d = gmDef(r);
     if (!c) return;
     if (!r.game) gmCreate(r);
-    pan('<button type="button" class="gmback" data-act="gmhide">\u2039 Chats</button><div id="gmhost"></div>', false);
+    pan(gmBar(r.kind, false), false);
     $("#pan").classList.add("gamem");
     r.ui = d.mount($("#gmhost"), r.game, {
       names: d.names(dn(c).toUpperCase().slice(0, 12)),
@@ -25653,7 +30734,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     renderList();
     const b = $("#updone");
     if (b) {
-      b.textContent = "\u{1F3AE} Challenge sent. The game opens when " + dn(C.get(pk)) + " accepts.";
+      b.textContent = "\u{1F3AE} Challenge sent. The game opens when " + dn(C2.get(pk)) + " accepts.";
       b.hidden = false;
       setTimeout(() => {
         b.hidden = true;
@@ -25662,7 +30743,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   function gmPractice(kind = "battleship") {
     const d = GAMEDEF[kind], me = d.practice();
-    pan('<button type="button" class="gmback" data-act="gmquit">\u2039 Chats</button><div id="gmhost"></div>', false);
+    pan(gmBar(kind, true), false);
     $("#pan").classList.add("gamem");
     const ui = d.mount($("#gmhost"), me, { names: d.names("COMPUTER"), sound: S.sound !== false, title: "PRACTICE", callsign: (myName || "CAPTAIN").toUpperCase().slice(0, 12), onClose: () => {
       ui.destroy();
@@ -25674,32 +30755,62 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     gmPractice.ui = ui;
   }
   var GAMEARTS = (() => {
+    const wrap = (bg, inner) => `<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><rect width="200" height="80" fill="${bg}"/>${inner}</svg>`;
+    const grid = (x, y, n, cell, col, w = 2) => {
+      let p = "";
+      for (let i4 = 1; i4 < n; i4++) p += `M${x + i4 * cell} ${y}v${n * cell}M${x} ${y + i4 * cell}h${n * cell}`;
+      return `<path d="${p}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+    };
+    const X = (cx, cy, r, col, w = 4) => `<path d="M${cx - r} ${cy - r}L${cx + r} ${cy + r}M${cx + r} ${cy - r}L${cx - r} ${cy + r}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`, O = (cx, cy, r, col, w = 4) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+    const dots = Array.from({ length: 16 }, (_, i4) => `<circle cx="${70 + i4 % 4 * 20}" cy="${10 + Math.floor(i4 / 4) * 20}" r="3" fill="#2a2a2a"/>`).join("");
     return {
-      battleship: '<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="gmg" cx="50%" cy="120%" r="90%"><stop offset="0" stop-color="var(--ac)" stop-opacity=".55"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></radialGradient></defs><rect width="200" height="80" fill="url(#gmg)"/><g fill="none" stroke="var(--ac)" stroke-opacity=".35"><circle cx="100" cy="86" r="30"/><circle cx="100" cy="86" r="52"/><circle cx="100" cy="86" r="74"/></g><path d="M62 52l10-8h44l14 8-8 6H70z" fill="var(--ac)" fill-opacity=".85"/><rect x="88" y="38" width="14" height="6" rx="1" fill="var(--ac)"/><path d="M96 38V28" stroke="var(--ac)" stroke-width="2"/><circle cx="150" cy="30" r="6" fill="none" stroke="#ff6b6b" stroke-width="2"/><circle cx="150" cy="30" r="1.8" fill="#ff6b6b"/></svg>',
-      connect4: '<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><rect width="200" height="80" fill="#0a1230"/><g>' + Array.from({ length: 7 }, (_, c) => Array.from({ length: 4 }, (_2, r) => {
+      battleship: '<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="gmg" cx="50%" cy="120%" r="90%"><stop offset="0" stop-color="var(--ac)" stop-opacity=".55"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></radialGradient></defs><rect width="200" height="80" fill="#06101a"/><rect width="200" height="80" fill="url(#gmg)"/><g fill="none" stroke="var(--ac)" stroke-opacity=".35"><circle cx="100" cy="86" r="30"/><circle cx="100" cy="86" r="52"/><circle cx="100" cy="86" r="74"/></g><path d="M62 52l10-8h44l14 8-8 6H70z" fill="var(--ac)" fill-opacity=".85"/><rect x="88" y="38" width="14" height="6" rx="1" fill="var(--ac)"/><path d="M96 38V28" stroke="var(--ac)" stroke-width="2"/><circle cx="150" cy="30" r="6" fill="none" stroke="#ff6b6b" stroke-width="2"/><circle cx="150" cy="30" r="1.8" fill="#ff6b6b"/></svg>',
+      connect4: wrap("#0a1230", Array.from({ length: 7 }, (_, c) => Array.from({ length: 4 }, (_2, r) => {
         const x = 40 + c * 20, y = 12 + r * 18, col = (c + r) % 3 === 0 ? "#ff5a5a" : (c * 2 + r) % 3 === 1 ? "#ffd24a" : "#0a1230";
         return `<circle cx="${x}" cy="${y}" r="7" fill="${col}" stroke="#2b4cff" stroke-width="2"/>`;
-      }).join("")).join("") + "</g></svg>",
-      liarsdice: '<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><rect width="200" height="80" fill="#1a0b10"/><g fill="#f4efe6" stroke="#7a1f2b" stroke-width="2"><rect x="46" y="18" width="38" height="38" rx="8" transform="rotate(-12 65 37)"/><rect x="112" y="24" width="38" height="38" rx="8" transform="rotate(10 131 43)"/></g><g fill="#7a1f2b"><circle cx="58" cy="30" r="3.4"/><circle cx="72" cy="44" r="3.4"/><circle cx="65" cy="37" r="3.4"/><circle cx="122" cy="34" r="3.4"/><circle cx="140" cy="34" r="3.4"/><circle cx="131" cy="43" r="3.4"/><circle cx="122" cy="52" r="3.4"/><circle cx="140" cy="52" r="3.4"/></g></svg>'
+      }).join("")).join("")),
+      liarsdice: wrap("#1a0b10", '<g fill="#f4efe6" stroke="#7a1f2b" stroke-width="2"><rect x="46" y="18" width="38" height="38" rx="8" transform="rotate(-12 65 37)"/><rect x="112" y="24" width="38" height="38" rx="8" transform="rotate(10 131 43)"/></g><g fill="#7a1f2b"><circle cx="58" cy="30" r="3.4"/><circle cx="72" cy="44" r="3.4"/><circle cx="65" cy="37" r="3.4"/><circle cx="122" cy="34" r="3.4"/><circle cx="140" cy="34" r="3.4"/><circle cx="131" cy="43" r="3.4"/><circle cx="122" cy="52" r="3.4"/><circle cx="140" cy="52" r="3.4"/></g>'),
+      tictactoe: wrap("#efe9dc", grid(70, 8, 3, 21.3, "#1b1b1b", 3) + X(80, 18, 6, "#ff2d87") + O(101, 39, 6, "#13b5ff") + X(122, 60, 6, "#ff2d87") + O(80, 60, 6, "#13b5ff") + X(101, 18, 6, "#ff2d87")),
+      "ultimate-ttt": wrap("#efe9dc", [0, 1, 2].map((i4) => [0, 1, 2].map((j) => grid(64 + i4 * 24, 4 + j * 24, 3, 6, "#1b1b1b55", 1)).join("")).join("") + grid(64, 4, 3, 24, "#1b1b1b", 2.5) + X(76, 16, 7, "#ff2d87", 4) + O(124, 40, 7, "#13b5ff", 4) + X(100, 64, 7, "#ff2d87", 4)),
+      checkers: wrap("#2a1a14", Array.from({ length: 64 }, (_, i4) => {
+        const c = i4 % 8, r = Math.floor(i4 / 8);
+        return (r + c) % 2 ? `<rect x="${60 + c * 10}" y="${r * 10}" width="10" height="10" fill="#7a2a22"/>` : `<rect x="${60 + c * 10}" y="${r * 10}" width="10" height="10" fill="#e8d8b0"/>`;
+      }).join("") + [[1, 1, "#c8281e"], [3, 1, "#c8281e"], [2, 2, "#c8281e"], [4, 5, "#1d1d1d"], [2, 6, "#1d1d1d"], [5, 6, "#1d1d1d"]].map(([c, r, f]) => `<circle cx="${65 + c * 10}" cy="${5 + r * 10}" r="4" fill="${f}" stroke="#fff3" stroke-width="1"/>`).join("")),
+      reversi: wrap("#0e5a3a", grid(60, 0, 8, 10, "#0b3f29", 1) + [[3, 3, "#fff"], [4, 3, "#111"], [3, 4, "#111"], [4, 4, "#fff"], [5, 4, "#111"], [2, 3, "#111"], [3, 5, "#fff"]].map(([c, r, f]) => `<circle cx="${65 + c * 10}" cy="${5 + r * 10}" r="4" fill="${f}"/>`).join("")),
+      "dots-boxes": wrap("#f3ecd6", '<rect x="90" y="30" width="20" height="20" fill="#ff2d87" fill-opacity=".35"/><path d="M70 10h20M90 10h20M70 30h20M110 30h20M70 50h20M90 70h20M70 10v20M90 30v20M110 30v20M130 50v20" stroke="#13b5ff" stroke-width="3" stroke-linecap="round"/><path d="M90 50h20M90 30h20M90 30v20M110 30v20" stroke="#ff2d87" stroke-width="3" stroke-linecap="round"/>' + dots),
+      "memory-match": wrap("#3b1d5e", Array.from({ length: 12 }, (_, i4) => {
+        const x = 62 + i4 % 4 * 20, y = 6 + Math.floor(i4 / 4) * 24, up = i4 === 1 || i4 === 6;
+        return `<rect x="${x}" y="${y}" width="16" height="20" rx="3" fill="${up ? "#fff6d8" : "#ff7ab8"}" stroke="#fff" stroke-opacity=".6"/>` + (up ? `<circle cx="${x + 8}" cy="${y + 10}" r="4" fill="#ff5a5a"/>` : `<path d="M${x + 5} ${y + 6}l6 8M${x + 11} ${y + 6}l-6 8" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>`);
+      }).join("")),
+      "word-duel": wrap("#1d1d2b", ["W", "O", "R", "D", "S"].map((ch, i4) => `<rect x="${52 + i4 * 20}" y="22" width="17" height="22" rx="3" fill="${["#2ea043", "#d2a000", "#3a3a4a", "#2ea043", "#3a3a4a"][i4]}"/><text x="${60.5 + i4 * 20}" y="38" font-size="14" font-weight="800" fill="#fff" text-anchor="middle" font-family="Arial Black,sans-serif">${ch}</text>`).join("") + ["D", "U", "E", "L", "S"].map((ch, i4) => `<rect x="${52 + i4 * 20}" y="48" width="17" height="22" rx="3" fill="${["#3a3a4a", "#2ea043", "#2ea043", "#d2a000", "#2ea043"][i4]}"/>`).join(""))
     };
   })();
+  var gmThumbBox = { battleship: "55 0 90 80", connect4: "60 0 80 80", liarsdice: "36 6 64 64" };
   function panCartridges() {
-    const c = C.get(sel);
+    const c = C2.get(sel);
     if (!c) return;
+    const seen = /* @__PURE__ */ new Set(), keys = Object.keys(GAMEDEF).filter((k) => {
+      const g = GAMEDEF[k].group;
+      if (!g) return true;
+      if (seen.has(g)) return false;
+      seen.add(g);
+      return true;
+    });
     const row2 = (k) => {
       const d = GAMEDEF[k];
-      return `<div class="grow" data-act="gamepick" data-kind="${k}"><span class="gthumb">${GAMEARTS[k].replace('viewBox="0 0 200 80"', 'viewBox="' + { battleship: "55 0 90 80", connect4: "60 0 80 80", liarsdice: "36 6 64 64" }[k] + '"')}</span><span class="gtxt"><b>${d.name}</b><small>${d.blurb}</small></span><span class="gchev">\u203A</span></div>`;
+      return `<div class="grow" data-act="gamepick" data-kind="${k}"><span class="gthumb">${GAMEARTS[k].replace('viewBox="0 0 200 80"', 'viewBox="' + (gmThumbBox[k] || "60 0 80 80") + '"')}</span><span class="gtxt"><b>${d.name}</b><small>${d.blurb}</small></span><span class="gchev">\u203A</span></div>`;
     };
-    pan(`${head("Games")}<p class="warn" style="margin-top:0">Pick a game to play with ${esc3(dn(c))}.</p><div class="glist">${Object.keys(GAMEDEF).map(row2).join("")}</div><p class="gsoon">More games are on the way.</p>`, true);
+    pan(`${head("Games")}<p class="warn" style="margin-top:0">Pick a game to play with ${esc3(dn(c))}.</p><div class="glist">${keys.map(row2).join("")}</div><p class="gsoon">More games are on the way.</p>`, true);
   }
   function panGame(kind) {
-    const c = C.get(sel), d = GAMEDEF[kind];
+    const c = C2.get(sel), d = GAMEDEF[kind];
     if (!c || !d) return panCartridges();
-    pan(`<div class="hd"><span class="gback" data-act="cartopen">\u2039 Games</span><div class="xb" data-act="closepan">${svg("x")}</div></div><div class="gart gbig">${GAMEARTS[kind]}</div><div class="gdet"><h3>${d.name}</h3><p>${d.blurb}</p></div><span class="gbtn on" data-act="gamenew" data-kind="${kind}">Challenge ${esc3(dn(c))}</span><span class="gbtn" data-act="gamebot" data-kind="${kind}">Practice against the computer</span>`, true);
+    const seg = d.group ? `<div class="gseg">${GAMEGROUPS[d.group].map((k) => `<span class="${k === kind ? "on" : ""}" data-act="gamepick" data-kind="${k}">${GAMEDEF[k].variant}</span>`).join("")}</div>` : "";
+    pan(`<div class="hd"><span class="gback" data-act="cartopen">\u2039 Games</span><div class="xb" data-act="closepan">${svg("x")}</div></div><div class="gart gbig">${GAMEARTS[kind]}</div><div class="gdet"><h3>${d.name}</h3><p>${d.blurb}</p></div>${seg}<div class="ghowbox"><b>How to play</b><ol>${d.how.map((x) => `<li>${esc3(x)}</li>`).join("")}</ol></div><span class="gbtn on" data-act="gamenew" data-kind="${kind}">Challenge ${esc3(dn(c))}</span><span class="gbtn" data-act="gamebot" data-kind="${kind}">Practice against the computer</span>`, true);
   }
   function gameCards() {
-    return [...GM.values()].filter((r) => C.get(r.pk) && r.st !== "over").map((r) => {
-      const n = esc3(dn(C.get(r.pk))), g = gmDef(r).name;
+    return [...GM.values()].filter((r) => C2.get(r.pk) && r.st !== "over").map((r) => {
+      const n = esc3(dn(C2.get(r.pk))), g = gmName(r);
       if (r.st === "asked") return `<div class="req"><div class="h"><b>${n} challenges you to ${g}</b><small>GAME</small></div><div class="acts"><span class="pb on" data-act="gmaccept" data-gid="${r.gid}">Play</span><span class="pb g" data-act="gmdecline" data-gid="${r.gid}">Not now</span></div></div>`;
       if (r.st === "invited") return `<div class="req"><div class="h"><b>Waiting for ${n} to accept ${g}</b><small>GAME</small></div><div class="acts"><span class="pb g" data-act="gmdecline" data-gid="${r.gid}">Cancel</span></div></div>`;
       return `<div class="req"><div class="h"><b>${g} with ${n}</b><small>IN PLAY</small></div><div class="acts"><span class="pb on" data-act="gmopen" data-gid="${r.gid}">Back to the game</span></div></div>`;
@@ -25711,13 +30822,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     let r = GM.get(gid);
     if (msg.t === "inv") {
       if (r || !GAMEDEF[msg.game] || Date.now() / 1e3 - (at || 0) > 86400 || seenGm.has(gid)) return;
-      r = { gid, pk, kind: msg.game, first: msg.first === 2 ? 2 : 1, host: false, st: "asked", at };
+      r = { gid, pk, kind: msg.game, first: msg.first === 2 ? 2 : 1, seed: Number.isInteger(msg.seed) ? msg.seed : void 0, host: false, st: "asked", at };
       GM.set(gid, r);
       gmSave(r);
       renderList();
       receive();
-      const gcn = C.get(pk);
-      if (gcn && !$("#pan").classList.contains("on")) pan(`<h3>\u{1F3AE} ${esc3(gmDef(r).name)}</h3><p class="warn" style="color:var(--tx);margin-top:0">${esc3(dn(gcn))} challenges you to a game of ${esc3(gmDef(r).name)}.</p><span class="pb on" data-act="gmaccept" data-gid="${gid}">Play</span><span class="pb g" data-act="gmdecline" data-gid="${gid}">Not now</span>`, true);
+      const gcn = C2.get(pk);
+      if (gcn && !$("#pan").classList.contains("on")) pan(`<h3>\u{1F3AE} ${esc3(gmName(r))}</h3><p class="warn" style="color:var(--tx);margin-top:0">${esc3(dn(gcn))} challenges you to a game of ${esc3(gmName(r))}.</p><span class="pb on" data-act="gmaccept" data-gid="${gid}">Play</span><span class="pb g" data-act="gmdecline" data-gid="${gid}">Not now</span>`, true);
       return;
     }
     if (!r || r.pk !== pk) return;
@@ -25734,7 +30845,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       renderList();
       const b = $("#updone");
       if (b) {
-        b.textContent = dn(C.get(pk)) + " is not up for " + gmDef(r).name + " right now.";
+        b.textContent = dn(C2.get(pk)) + " is not up for " + gmName(r) + " right now.";
         b.hidden = false;
         setTimeout(() => {
           b.hidden = true;
@@ -25766,7 +30877,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function renderTalk() {
     const l = talkPeers(), c = talkCur();
     if (c) TK.pk = c.pk;
-    const idx4 = c ? l.indexOf(c) : 0, sig = [l.map((x) => x.pk).join(), c && c.pk, c && dn(c)].join("|");
+    const idx6 = c ? l.indexOf(c) : 0, sig = [l.map((x) => x.pk).join(), c && c.pk, c && dn(c)].join("|");
     if ($("#dir .radio") && TK.sig === sig) return;
     TK.sig = sig;
     if ($("#req")) $("#req").innerHTML = "";
@@ -25776,9 +30887,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     const holes = Array.from({ length: 56 }, () => "<i></i>").join(""), bars = Array.from({ length: 12 }, () => '<i class="o"></i>').join("");
     $("#dir").innerHTML = `<div class="radio"><div class="rant"></div><div class="rknob"></div><div class="rled"></div>
-   <div class="rscr"><div class="r1"><span>CH ${String(idx4 + 1).padStart(2, "0")} / ${String(l.length).padStart(2, "0")}</span><span id="rsig">READY</span></div><div class="rch">${esc3(dn(c).toUpperCase().slice(0, 12))}</div><div class="rsub" id="rsub"></div><div class="rml" id="rml">${bars}</div></div>
+   <div class="rscr"><div class="r1"><span>CH ${String(idx6 + 1).padStart(2, "0")} / ${String(l.length).padStart(2, "0")}</span><span id="rsig">READY</span></div><div class="rch">${esc3(dn(c).toUpperCase().slice(0, 12))}</div><div class="rsub" id="rsub"></div><div class="rml" id="rml">${bars}</div></div>
    <div class="rgrille">${holes}</div>
-   <div class="rctl"><div class="rdw"><div class="rdial" data-act="talknext" style="--rot:${idx4 * 40 % 360}deg"><b></b></div><span class="rlab">CHANNEL</span></div>
+   <div class="rctl"><div class="rdw"><div class="rdial" data-act="talknext" style="--rot:${idx6 * 40 % 360}deg"><b></b></div><span class="rlab">CHANNEL</span></div>
    <div class="rbtns"><div class="rk" data-act="talkprev">\u25C2 PREV</div><div class="rk" data-act="talknext">NEXT \u25B8</div><div class="rk" data-act="talkchat">OPEN CHAT</div></div></div>
    <div class="rptt" id="rptt">PUSH TO TALK<small>HOLD</small></div></div>`;
     talkPaint();
@@ -25876,7 +30987,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     TK.sig = "";
   }
   eng.addEventListener("talk", (e) => {
-    const d = e.detail, c = C.get(d.pk);
+    const d = e.detail, c = C2.get(d.pk);
     if (!c || c.status !== "known" || TK.tx) return;
     if (!TK.rx || TK.rxId !== d.id) {
       if (d.seq !== 0 && !TK.rx) {
@@ -25970,7 +31081,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function line(m, c) {
     const out = m.dir === "out";
     if (m.kind === "sys") return `<div class="sysline">${esc3(m.text)} \xB7 ${hhmm(m.t)}</div>`;
-    const who = isGroup(c) && !out ? `<b class="who2" style="color:${COLS2[hash(m.from || "") % COLS2.length]}">${esc3(personName(c, m.from))}</b>` : "";
+    const who = isGroup(c) && !out ? `<b class="who2" style="color:${COLS3[hash3(m.from || "") % COLS3.length]}">${esc3(personName(c, m.from))}</b>` : "";
     if (m.kind === "page") return `<div class="sysline pg">${ICO.bell}${out ? "You paged " + esc3(dn(c)) : esc3(dn(c)) + " paged you"} \xB7 ${hhmm(m.t)}</div>`;
     if (m.recalled) return `<div class="m ${out ? "out" : "in"} recalled" data-mid="${esc3(m.id)}"><i>This message was deleted</i><small>${hhmm(m.t)}</small></div>`;
     if (m.kind === "img" || m.kind === "file") {
@@ -26021,7 +31132,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     });
   }
   function renderChat() {
-    const c = C.get(sel), log = $("#log"), head2 = $("#chhead");
+    const c = C2.get(sel), log = $("#log"), head2 = $("#chhead");
     stickBottom = shownPk !== sel || (log.clientHeight > 0 ? log.scrollHeight - log.scrollTop - log.clientHeight < 140 : logAtBottom);
     shownPk = sel;
     if (shownPk && stickBottom) logAtBottom = true;
@@ -26092,11 +31203,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (i4) $("#comp").classList.toggle("has-text", !!i4.value.trim());
   };
   function panPlus() {
-    const gc = C.get(sel), canGame = gc && !gc.group && !isAI(gc);
+    const gc = C2.get(sel), canGame = gc && !gc.group && !isAI(gc);
     pan(`${head("Add to this chat")}${bigopt("plusfile", "Picture or file", "Photos, videos and documents")}${bigopt("plusemo", "Emoji", "Say it with a face")}${canGame ? bigopt("cartopen", "Games", "Battleship and more") : ""}<p class="warn" style="font-size:12px">You can also paste a screenshot (Ctrl+V) or drag a file onto the chat.</p>`, true);
   }
   function syncComposer() {
-    const i4 = $("#inp"), c = C.get(sel);
+    const i4 = $("#inp"), c = C2.get(sel);
     if (i4.disabled === !!c) {
       i4.value = sel && drafts[sel] || "";
     }
@@ -26135,7 +31246,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (sel) drafts[sel] = $("#inp").value;
   }
   async function open(pk) {
-    const c = C.get(pk);
+    const c = C2.get(pk);
     if (!c) return;
     stashDraft();
     clearCtx();
@@ -26170,14 +31281,14 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (c) open(c.pk);
     else error();
   }
-  function cycleChat(dir) {
+  function cycleChat(dir2) {
     const r = results();
     if (!r.length) return;
     const i4 = r.findIndex((c) => c.pk === sel);
-    open(r[(i4 + dir + r.length) % r.length].pk);
+    open(r[(i4 + dir2 + r.length) % r.length].pk);
   }
   async function guideSay(text, silent) {
-    const c = C.get(GUIDE_PK);
+    const c = C2.get(GUIDE_PK);
     if (!c) return;
     const m = { id: "g" + Date.now() + Math.random().toString(36).slice(2, 6), pk: GUIDE_PK, dir: "in", t: now3(), kind: "text", text, local: true };
     await msgAdd(m);
@@ -26193,9 +31304,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     all();
   }
   async function ensureGuide() {
-    if (C.has(GUIDE_PK) || await metaGet("guideMade")) return;
+    if (C2.has(GUIDE_PK) || await metaGet("guideMade")) return;
     const t = now3() - 3, c = { pk: GUIDE_PK, name: "Guide", status: "known", pin: true, ts: t, read: 0, ai: true, guide: true };
-    C.set(c.pk, c);
+    C2.set(c.pk, c);
     await contactPut(c);
     await metaSet("guideMade", true);
     for (let i4 = 0; i4 < WELCOME.length; i4++) {
@@ -26206,7 +31317,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     all();
   }
   async function guideAsk(text) {
-    const c = C.get(GUIDE_PK);
+    const c = C2.get(GUIDE_PK);
     if (!c || !text.trim()) return;
     const m = { id: "gq" + Date.now(), pk: c.pk, dir: "out", t: now3(), kind: "text", text: text.trim(), local: true };
     await msgAdd(m);
@@ -26222,7 +31333,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var rq = {};
   var rqTimer = null;
   function queueReceipt(pk, state, id) {
-    const c = C.get(pk);
+    const c = C2.get(pk);
     if (!c || c.status !== "known" || isGuide(c)) return;
     if (state === "read" && S.receipts === false) return;
     (rq[pk + "|" + state] = rq[pk + "|" + state] || /* @__PURE__ */ new Set()).add(id);
@@ -26247,7 +31358,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     for (const m of msgsOf(pk)) if (m.dir === "in" && vis(m) && !m.rd && !m.recalled && m.kind !== "page") queueReceipt(pk, "read", m.id);
   }
   function onTypingKey() {
-    const c = C.get(sel);
+    const c = C2.get(sel);
     if (!c || isGuide(c) || S.typing === false || !$("#inp").value.trim()) return;
     if (Date.now() - lastTypingSent < 3500) return;
     lastTypingSent = Date.now();
@@ -26262,7 +31373,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       return;
     }
     b.hidden = false;
-    b.innerHTML = `<div><b>${editing ? "Editing your message" : "Replying to " + (m.dir === "out" ? "yourself" : esc3(dn(C.get(m.pk))))}</b><span>${esc3(prev({ ...m, dir: "in" }).slice(0, 100))}</span></div><button type="button" data-act="ctxclear" title="Cancel">\u2715</button>`;
+    b.innerHTML = `<div><b>${editing ? "Editing your message" : "Replying to " + (m.dir === "out" ? "yourself" : esc3(dn(C2.get(m.pk))))}</b><span>${esc3(prev({ ...m, dir: "in" }).slice(0, 100))}</span></div><button type="button" data-act="ctxclear" title="Cancel">\u2715</button>`;
   }
   function clearCtx() {
     replying = null;
@@ -26280,7 +31391,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   async function doReact(id, e) {
     const m = findMsg(id);
     if (!m) return;
-    const c = C.get(m.pk);
+    const c = C2.get(m.pk);
     m.rx = { ...m.rx || {} };
     const next = m.rx[eng.pk] === e ? "" : e;
     if (next) m.rx[eng.pk] = next;
@@ -26294,7 +31405,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const m = findMsg(editing);
     editing = null;
     if (!m || m.dir !== "out") return clearCtx();
-    const c = C.get(m.pk);
+    const c = C2.get(m.pk);
     m.text = v;
     m.editedAt = now3();
     await msgPut(m);
@@ -26320,7 +31431,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   async function delForAll(id) {
     const m = findMsg(id);
     if (!m) return;
-    const c = C.get(m.pk);
+    const c = C2.get(m.pk);
     m.recalled = true;
     m.text = "";
     m.audio = null;
@@ -26337,7 +31448,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function panMsg(id) {
     const m = findMsg(id);
     if (!m) return closePan();
-    const c = C.get(m.pk), own = m.dir === "out", txt = m.kind === "text" && !m.recalled;
+    const c = C2.get(m.pk), own = m.dir === "out", txt = m.kind === "text" && !m.recalled;
     pan(`<h3>Message</h3><div class="addr" style="font-family:var(--msg)">${esc3(prev({ ...m, dir: "in" }).slice(0, 160))}</div>
   ${own && txt ? `<span class="pb" data-act="medit" data-id="${esc3(id)}">Edit</span>` : ""}${txt ? `<span class="pb" data-act="mcopy" data-id="${esc3(id)}">Copy</span><span class="pb" data-act="mfwd" data-id="${esc3(id)}">Forward\u2026</span>` : ""}
   ${m.data ? `<span class="pb" data-act="savefile" data-id="${esc3(id)}">Save ${m.kind === "img" ? "picture" : "file"}</span>` : ""}
@@ -26632,7 +31743,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   var pendingAtt = null;
   async function attach(f) {
-    const c = C.get(sel);
+    const c = C2.get(sel);
     if (!f || !c) return error();
     if (isGuide(c)) return guideSay("Pictures and files are for real people. Add someone, then press Attach or paste a screenshot.");
     if (c.removed) return error();
@@ -26645,7 +31756,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     panAtt();
   }
   function panAtt() {
-    const p = pendingAtt, c = C.get(p.to);
+    const p = pendingAtt, c = C2.get(p.to);
     if (!p || !c) return closePan();
     pan(`<h3>Send to ${esc3(dn(c))}</h3>${p.img ? `<img class="bigimg" src="${p.preview}" alt="">` : `<div class="afile" style="margin:10px 0"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc3(p.name)}</b><small>${kb(p.size)}</small></span></div>`}<div class="warn">${esc3(p.name)} \xB7 ${kb(p.size)}${p.img ? "" : " \xB7 files are saved by the other person, never opened automatically"}</div><label>Add a message (optional)</label><input type="text" id="acap" maxlength="500" autocomplete="off" placeholder="Say something about it"><span class="pb on" data-act="attsend">Send</span><span class="pb g" data-act="attcancel">Cancel</span>`);
     $("#acap").addEventListener("keydown", (e) => {
@@ -26685,7 +31796,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     pan(`<h3>${esc3(m.name)}</h3><img class="bigimg" src="${blobUrl(m)}" alt="${esc3(m.name)}"><div class="warn">${kb(m.size)}${m.text ? " \xB7 " + esc3(m.text) : ""}</div><span class="pb on" data-act="savefile" data-id="${esc3(m.id)}">Save picture</span><span class="pb g" data-act="closepan">Close</span>`);
   }
   async function doSend(opts, pk = sel) {
-    const c = C.get(pk);
+    const c = C2.get(pk);
     if (!c) {
       error();
       return;
@@ -27070,18 +32181,18 @@ ${inviteLink()}`;
     }
     const ownerPk = t.owner ? eng.pk : t.ownerPk, me = eng.pk, mem = fresh2.members || [];
     const rows = mem.map((m) => {
-      const c = C.get(m.k), nm = m.k === me ? myName || "You" : m.n || c && dn(c) || "Someone", role = m.k === ownerPk ? "Team owner" : "Team member";
+      const c = C2.get(m.k), nm = m.k === me ? myName || "You" : m.n || c && dn(c) || "Someone", role = m.k === ownerPk ? "Team owner" : "Team member";
       const st = m.k === me ? '<span class="pill">you</span>' : c && c.status === "known" ? '<span class="pill">connected</span>' : `<span class="pbtn on" data-act="teamadd" data-k="${m.k}" data-n="${esc3(m.n || "")}">Add</span>`;
       return `<div class="tm"><span class="av">${esc3(nm.slice(0, 1).toUpperCase())}</span><span class="t">${esc3(nm)}<small>${role}</small></span>${st}${t.owner && m.k !== me ? `<span class="pbtn" data-act="teamrm" data-k="${m.k}" title="Remove from the team">\u2715</span>` : ""}</div>`;
     }).join("");
-    let owner = "";
+    let owner2 = "";
     if (t.owner) {
       const reqs = (t.reqs || []).map((r) => `<div class="tm"><span class="av">${esc3((r.n || "?").slice(0, 1).toUpperCase())}</span><span class="t">${esc3(r.n || "Someone")}<small>Wants to join</small></span><span class="pbtn on" data-act="teamapprove" data-k="${r.k}">Approve</span><span class="pbtn" data-act="teamdecline" data-k="${r.k}">No</span></div>`).join("");
       const k = (await eng.codes()).filter((x) => x.team && x.team.tid === t.tid).sort((a, b) => b.at - a.at)[0];
-      owner = (reqs ? `<div class="sec">Waiting for your OK</div><div class="grp">${reqs}</div>` : "") + `<div class="sec">Add someone to the team</div><div class="grp"><div class="pcardin">${k ? `<div class="codebox" data-act="codecopy2" data-code="${esc3(fmtCode(k.code))}" style="font-size:26px;padding:14px 8px">${esc3(fmtCode(k.code))}</div><span class="pb on" data-act="teamshare">Send team code</span><p class="warn" style="font-size:11.5px;text-align:center">Good for 24 hours, one person. They enter it, then you approve them here.</p>` : '<p class="warn" style="margin-top:0">Make a team code and send it. They enter it, then you approve them here.</p>'}<span class="pb ${k ? "" : "on"}" data-act="teammake">${k ? "Make a new team code" : "Make a team code"}</span></div></div>`;
+      owner2 = (reqs ? `<div class="sec">Waiting for your OK</div><div class="grp">${reqs}</div>` : "") + `<div class="sec">Add someone to the team</div><div class="grp"><div class="pcardin">${k ? `<div class="codebox" data-act="codecopy2" data-code="${esc3(fmtCode(k.code))}" style="font-size:26px;padding:14px 8px">${esc3(fmtCode(k.code))}</div><span class="pb on" data-act="teamshare">Send team code</span><p class="warn" style="font-size:11.5px;text-align:center">Good for 24 hours, one person. They enter it, then you approve them here.</p>` : '<p class="warn" style="margin-top:0">Make a team code and send it. They enter it, then you approve them here.</p>'}<span class="pb ${k ? "" : "on"}" data-act="teammake">${k ? "Make a new team code" : "Make a team code"}</span></div></div>`;
     }
     const wait = !t.owner && !mem.some((m) => m.k === me) ? '<div class="bkst a"><b>WAITING</b>The team owner has not approved you yet. Pull to refresh in a bit.</div>' : "";
-    pan(`${head(esc3(fresh2.name || "Team"))}${note ? `<div class="msgline">${esc3(note)}</div>` : ""}${wait}<div class="grp">${rows || '<div class="row2 st"><span class="t">No one here yet</span></div>'}</div>${owner}${t.owner ? "" : '<span class="pb g" data-act="teamrefresh">Refresh the list</span><span class="pb g" data-act="teamleave">Leave this team</span>'}<span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
+    pan(`${head(esc3(fresh2.name || "Team"))}${note ? `<div class="msgline">${esc3(note)}</div>` : ""}${wait}<div class="grp">${rows || '<div class="row2 st"><span class="t">No one here yet</span></div>'}</div>${owner2}${t.owner ? "" : '<span class="pb g" data-act="teamrefresh">Refresh the list</span><span class="pb g" data-act="teamleave">Leave this team</span>'}<span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
   }
   var foundCode = null;
   var codeUsedInfo = null;
@@ -27097,8 +32208,8 @@ ${inviteLink()}`;
     const nameAsk = myName ? "" : `<label>Your name (they will see it)</label><input type="text" id="myname" maxlength="40" placeholder="e.g. Alex" autocomplete="off"><span class="pb on" data-act="savenamec">Save name</span><div class="msgline" id="namemsg"></div>`;
     let body;
     if (k) body = `<div class="codebox" id="codeshow" data-act="codecopy">${esc3(fmtCode(k.code))}</div><p class="warn" style="text-align:center">Send it by text, call, or in person.<br>Good for <b>24 hours</b>, or until they use it.</p><span class="pb on" data-act="codeshare">Send my code</span><p class="warn" style="font-size:11.5px;text-align:center">Tap the code to copy it. Sending also includes the link to get Transmit.</p><div class="bkst a" style="margin-top:12px"><b>WAITING</b>Not used yet \xB7 good until ${esc3(new Date(k.exp * 1e3).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</div><div class="msgline" id="codemsg">${esc3(err)}</div><span class="pb g" data-act="codemake">Make a new code</span>`;
-    else if (codeUsedInfo && C.get(codeUsedInfo.pk)) {
-      const u = C.get(codeUsedInfo.pk);
+    else if (codeUsedInfo && C2.get(codeUsedInfo.pk)) {
+      const u = C2.get(codeUsedInfo.pk);
       body = `<div class="codebox" style="opacity:.35">\xB7 \xB7 \xB7 \xB7 - \xB7 \xB7 \xB7 \xB7</div><div class="bkst g" style="margin-top:10px"><b>USED</b>${esc3(dn(u))} used your code. You are connected.</div><span class="pb on" data-act="open" data-pk="${u.pk}">Open chat with ${esc3(dn(u))}</span><span class="pb" data-act="codemake">Get a new code</span><p class="warn" style="font-size:11.5px">A code stops working the moment it is used.</p>`;
     } else body = `<p class="warn" style="text-align:center;margin-top:0">Make a code and send it to someone. They type it in and you are connected.</p><span class="pb on" data-act="codemake">Make a code</span><div class="msgline ${err ? "bad" : ""}" id="codemsg">${esc3(err)}</div>`;
     pan(`${head("Share my code")}${nameAsk}${body}<span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
@@ -27176,8 +32287,8 @@ ${inviteLink()}`;
         return;
       }
     }
-    const old = C.get(info.pk), c = { ...old || {}, pk: info.pk, name: old?.name || nm || "New contact", status: "known", pin: old?.pin || false, ts: old?.ts || 0, read: old?.read || 0, ai: old?.ai || false, theirName: old?.theirName || info.name || "" };
-    C.set(info.pk, c);
+    const old = C2.get(info.pk), c = { ...old || {}, pk: info.pk, name: old?.name || nm || "New contact", status: "known", pin: old?.pin || false, ts: old?.ts || 0, read: old?.read || 0, ai: old?.ai || false, theirName: old?.theirName || info.name || "" };
+    C2.set(info.pk, c);
     await contactPut(c);
     closePan();
     all();
@@ -27248,7 +32359,7 @@ ${inviteLink()}`;
       box.innerHTML = '<div class="bkst r"><b>That is your own invite</b>Send it to someone else.</div>';
       return;
     }
-    box.innerHTML = `<div class="bkst g" style="margin-top:8px"><b>${r.invite ? "INVITE FOUND" : "ADDRESS FOUND"}${r.name ? ": " + esc3(r.name) : ""}</b>${esc3(npubOf(r.pk).slice(0, 22))}\u2026${C.get(r.pk) && C.get(r.pk).status === "known" ? "<br>You already have a chat with them." : ""}</div>`;
+    box.innerHTML = `<div class="bkst g" style="margin-top:8px"><b>${r.invite ? "INVITE FOUND" : "ADDRESS FOUND"}${r.name ? ": " + esc3(r.name) : ""}</b>${esc3(npubOf(r.pk).slice(0, 22))}\u2026${C2.get(r.pk) && C2.get(r.pk).status === "known" ? "<br>You already have a chat with them." : ""}</div>`;
     const an = $("#an");
     if (an && !an.value.trim() && r.name) an.value = r.name;
   }
@@ -27263,8 +32374,8 @@ ${inviteLink()}`;
       $("#an").focus();
       return;
     }
-    const old = C.get(r.pk), c = { ...old || {}, pk: r.pk, name, status: "known", pin: old?.pin || false, ts: old?.ts || 0, read: old?.read || 0, ai: old?.ai || /^claude/i.test(name), theirName: old?.theirName || r.name || "" };
-    C.set(r.pk, c);
+    const old = C2.get(r.pk), c = { ...old || {}, pk: r.pk, name, status: "known", pin: old?.pin || false, ts: old?.ts || 0, read: old?.read || 0, ai: old?.ai || /^claude/i.test(name), theirName: old?.theirName || r.name || "" };
+    C2.set(r.pk, c);
     await contactPut(c);
     closePan();
     all();
@@ -27273,7 +32384,7 @@ ${inviteLink()}`;
   }
   async function panSet(reveal = false) {
     const st = eng.relayStatus(), advOpen = !!document.querySelector("#advd")?.open;
-    const blocked = [...C.values()].filter((c) => c.status === "blocked");
+    const blocked = [...C2.values()].filter((c) => c.status === "blocked");
     const wallOn = S.liveWall !== false && !calmMotion;
     const dndV = dndOn() ? S.dndUntil - now3() > 3600 ? "tomorrow" : 3600 : 0;
     pan(`${head("Settings")}
@@ -27296,7 +32407,7 @@ ${inviteLink()}`;
     bkLed();
   }
   function panChatOpts(pk, msg = "") {
-    const c = C.get(pk);
+    const c = C2.get(pk);
     if (!c) return closePan();
     if (c.group) return panGroup(pk, msg);
     const g = isGuide(c);
@@ -27307,7 +32418,7 @@ ${inviteLink()}`;
   }
   var gAdmin = (c) => !c.removed && (c.admins || []).includes(eng.pk);
   function panGroup(pk, msg = "") {
-    const c = C.get(pk);
+    const c = C2.get(pk);
     if (!c) return closePan();
     const adm = gAdmin(c), tile = (ic, label, act, on2) => `<div class="tile ${on2 ? "on" : ""}" data-act="${act}" data-pk="${pk}">${svg(ic)}${label}</div>`;
     const mem = c.members.map((x) => `<div class="row2 st"><span class="t">${esc3(personName(c, x))}${(c.admins || []).includes(x) ? "<small>Admin</small>" : ""}</span>${adm && x !== eng.pk ? `<span class="pbtn" data-act="grm" data-pk="${pk}" data-m="${x}">Remove</span>` : ""}</div>`).join("");
@@ -27324,7 +32435,7 @@ ${inviteLink()}`;
   <div class="msgline bad" id="gerr">${esc3(err)}</div><span class="pb on" data-act="gcreate">Create group</span><span class="pb g" data-act="closepan">Cancel</span>`, true);
   }
   function panGroupAdd(pk) {
-    const c = C.get(pk), list = known().filter((x) => !isGuide(x) && !x.group && !c.members.includes(x.pk));
+    const c = C2.get(pk), list = known().filter((x) => !isGuide(x) && !x.group && !c.members.includes(x.pk));
     pan(`<h3>Add people</h3>${list.map((x) => `<label class="rl" style="cursor:pointer;gap:10px"><input type="checkbox" class="gpick" value="${x.pk}">${esc3(dn(x))}</label>`).join("") || '<div class="warn">Everyone you know is already in this group.</div>'}<div class="msgline bad" id="gerr"></div><span class="pb on" data-act="gaddgo" data-pk="${pk}">Add</span><span class="pb g" data-act="chatopts" data-pk="${pk}">Back</span>`);
   }
   async function gSay(c, text) {
@@ -27350,7 +32461,7 @@ ${inviteLink()}`;
     }
     const gid = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("");
     const c = { pk: "g:" + gid, group: true, gid, name, members: [eng.pk, ...picks], admins: [eng.pk], creator: eng.pk, v: 1, status: "known", pin: false, ts: now3(), read: now3(), names: {} };
-    C.set(c.pk, c);
+    C2.set(c.pk, c);
     await contactPut(c);
     await gSay(c, `${myName || "Someone"} created the group "${name}"`);
     closePan();
@@ -27367,19 +32478,19 @@ ${inviteLink()}`;
     if (text) await gSay(c, text);
   }
   async function leaveGroup(pk) {
-    const c = C.get(pk);
+    const c = C2.get(pk);
     if (!c) return;
     if (!c.removed) await eng.control(pk, "gleave");
     await removeChat(pk, false);
   }
   function panConfirm(kind, pk) {
-    const c = C.get(pk);
+    const c = C2.get(pk);
     if (!c) return closePan();
     const del = kind === "del";
     pan(`<h3>${del ? "Delete this chat?" : "Block " + esc3(dn(c)) + "?"}</h3><p class="warn" style="color:var(--tx)">${del ? `All messages with ${esc3(dn(c))} are removed from this device. This cannot be undone. Backup files you already saved keep their own copy. If they write to you again, they appear as a new person.` : `${esc3(dn(c))} is removed and can no longer reach you. Their messages are ignored. You can undo this later in Settings, under Blocked people.`}</p><span class="pb on" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="${del ? "delgo" : "blockgo"}" data-pk="${pk}">${del ? "Delete chat" : "Block"}</span><span class="pb g" data-act="chatopts" data-pk="${pk}">Cancel</span>`);
   }
   async function removeChat(pk, block) {
-    const c = C.get(pk);
+    const c = C2.get(pk);
     if (!c) return;
     const tomb = await metaGet("tomb") || {};
     tomb[pk] = now3();
@@ -27394,7 +32505,7 @@ ${inviteLink()}`;
       eng.syncState(c);
     } else {
       await contactDel(pk);
-      C.delete(pk);
+      C2.delete(pk);
     }
     if (sel === pk) sel = null;
     closePan();
@@ -27457,7 +32568,7 @@ ${inviteLink()}`;
     const st = ledState(bkStat, bkFolder);
     let cls = { g: "ok", a: "tap", r: "err" }[st.c], text = { ok: "Backup saved", tap: "Back up now", err: "Backup problem" }[cls], tip = st.t;
     if (!bkStat?.at) {
-      if (![...C.values()].some((c) => c.pk !== GUIDE_PK)) {
+      if (![...C2.values()].some((c) => c.pk !== GUIDE_PK)) {
         cls = "off";
         text = "Backup";
         tip = "Nothing to back up yet";
@@ -27712,7 +32823,7 @@ ${inviteLink()}`;
     }
   });
   async function loadData() {
-    C = new Map((await contactsAll()).map((c) => [c.pk, c]));
+    C2 = new Map((await contactsAll()).map((c) => [c.pk, c]));
     M2 = /* @__PURE__ */ new Map();
     for (const m of await msgsAll()) (M2.get(m.pk) || M2.set(m.pk, []).get(m.pk)).push(m);
     for (const a of M2.values()) a.sort((x, y) => x.t - y.t);
@@ -27723,7 +32834,7 @@ ${inviteLink()}`;
     wired = true;
     eng.addEventListener("msg", (e) => {
       const { msg, contact } = e.detail;
-      C.set(contact.pk, contact);
+      C2.set(contact.pk, contact);
       putMsg(msg);
       if (contact.status === "unknown") {
         if (!dndOn()) {
@@ -27762,7 +32873,7 @@ ${inviteLink()}`;
     });
     eng.addEventListener("selfmsg", (e) => {
       const { msg, contact } = e.detail;
-      C.set(contact.pk, contact);
+      C2.set(contact.pk, contact);
       putMsg(msg);
       all();
     });
@@ -27785,7 +32896,7 @@ ${inviteLink()}`;
     eng.addEventListener("codeused", async (e) => {
       codeUsedInfo = { pk: e.detail.pk, at: Date.now() };
       const c = await contactGet(e.detail.pk);
-      if (c) C.set(c.pk, c);
+      if (c) C2.set(c.pk, c);
       const b = $("#updone");
       if (b && c) {
         b.textContent = e.detail.team ? "\u2713 " + dn(c) + " wants to join your team. Open + > Team to approve." : "\u2713 " + dn(c) + " used your code. You are connected.";
@@ -27803,10 +32914,10 @@ ${inviteLink()}`;
       {
         const cc = await contactGet(pk);
         if (cc) {
-          C.set(pk, cc);
+          C2.set(pk, cc);
           if (cc.status === "blocked") M2.delete(pk);
         } else {
-          C.delete(pk);
+          C2.delete(pk);
           M2.delete(pk);
           if (sel === pk) sel = null;
         }
@@ -28049,10 +33160,10 @@ Then tap + and choose Enter a code.`;
     }
     if (a === "teamadd") {
       const k = t.dataset.k;
-      if (!k || k === eng.pk || C.get(k)?.status === "known") return panTeam();
+      if (!k || k === eng.pk || C2.get(k)?.status === "known") return panTeam();
       const nm = t.dataset.n || "New contact";
       const c = { pk: k, name: nm, status: "known", pin: false, ts: 0, read: 0, ai: false, theirName: nm };
-      C.set(k, c);
+      C2.set(k, c);
       await contactPut(c);
       all();
       doSend({ text: "Hi! I am on your Transmit team." }, k);
@@ -28116,6 +33227,7 @@ Then tap + and choose Enter a code.`;
     }
     if (a === "cartopen") return panCartridges();
     if (a === "gamepick") return panGame(t.dataset.kind);
+    if (a === "gmhow") return gmHow(t.dataset.kind);
     if (a === "gamenew") return gmInvite(sel, t.dataset.kind || "battleship");
     if (a === "gmaccept") {
       const r = GM.get(t.dataset.gid);
@@ -28364,7 +33476,7 @@ Then tap + and choose Enter a code.`;
       return closePan();
     }
     if (a === "gaccept") {
-      const c = C.get(t.dataset.pk);
+      const c = C2.get(t.dataset.pk);
       c.status = "known";
       await contactPut(c);
       eng.syncState(c);
@@ -28373,7 +33485,7 @@ Then tap + and choose Enter a code.`;
     }
     if (a === "gadd") return panGroupAdd(t.dataset.pk);
     if (a === "gaddgo") {
-      const c = C.get(t.dataset.pk), picks = [...document.querySelectorAll(".gpick:checked")].map((x) => x.value);
+      const c = C2.get(t.dataset.pk), picks = [...document.querySelectorAll(".gpick:checked")].map((x) => x.value);
       if (!picks.length) {
         $("#gerr").textContent = "Choose at least one person.";
         return;
@@ -28387,14 +33499,14 @@ Then tap + and choose Enter a code.`;
       return panGroup(c.pk, "Added");
     }
     if (a === "grm") {
-      const c = C.get(t.dataset.pk), x = t.dataset.m;
+      const c = C2.get(t.dataset.pk), x = t.dataset.m;
       const nm = personName(c, x);
       await groupChange(c, c.members.filter((y) => y !== x), `${myName || "Someone"} removed ${nm}`);
       all();
       return panGroup(c.pk, "Removed");
     }
     if (a === "grename") {
-      const c = C.get(t.dataset.pk), v = $("#rn").value.trim();
+      const c = C2.get(t.dataset.pk), v = $("#rn").value.trim();
       if (!v) {
         $("#optmsg").textContent = "Type a name first.";
         return;
@@ -28406,7 +33518,7 @@ Then tap + and choose Enter a code.`;
       return panGroup(c.pk, "Saved");
     }
     if (a === "gleaveask") {
-      const c = C.get(t.dataset.pk);
+      const c = C2.get(t.dataset.pk);
       return pan(`<h3>${c.removed ? "Delete" : "Leave"} this group?</h3><p class="warn" style="color:var(--tx)">${c.removed ? "The messages are removed from this device." : "The other people are told you left, and the messages are removed from this device. Someone has to add you again to rejoin."}</p><span class="pb on" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="gleavego" data-pk="${c.pk}">${c.removed ? "Delete group" : "Leave group"}</span><span class="pb g" data-act="chatopts" data-pk="${c.pk}">Cancel</span>`);
     }
     if (a === "gleavego") return leaveGroup(t.dataset.pk);
@@ -28502,7 +33614,7 @@ Then tap + and choose Enter a code.`;
       return;
     }
     if (a === "optpin" || a === "optmute" || a === "optarch" || a === "optunread") {
-      const c = C.get(t.dataset.pk);
+      const c = C2.get(t.dataset.pk);
       if (a === "optpin") c.pin = !c.pin;
       if (a === "optmute") c.muted = !c.muted;
       if (a === "optarch") c.archived = !c.archived;
@@ -28572,7 +33684,7 @@ Then tap + and choose Enter a code.`;
         document.querySelector("#optmsg").textContent = "Type a name first.";
         return;
       }
-      const c = C.get(pk);
+      const c = C2.get(pk);
       c.name = v;
       c.ai = c.ai || /^claude/i.test(v);
       await contactPut(c);
@@ -28587,14 +33699,14 @@ Then tap + and choose Enter a code.`;
     if (a === "unblock") {
       eng.syncState({ pk: t.dataset.pk, status: "removed" });
       await contactDel(t.dataset.pk);
-      C.delete(t.dataset.pk);
+      C2.delete(t.dataset.pk);
       all();
       return panSet();
     }
     if (a === "page") return sendPage();
     if (a === "pin") {
       e.stopPropagation();
-      const c = C.get(t.dataset.pk);
+      const c = C2.get(t.dataset.pk);
       c.pin = !c.pin;
       await contactPut(c);
       eng.syncState(c);
@@ -28619,7 +33731,7 @@ Then tap + and choose Enter a code.`;
         error();
         return;
       }
-      const c = C.get(pk);
+      const c = C2.get(pk);
       c.name = name;
       c.status = "known";
       c.ai = /^claude/i.test(name);
@@ -28629,7 +33741,7 @@ Then tap + and choose Enter a code.`;
       return open(pk);
     }
     if (a === "block") {
-      const pk = t.dataset.pk, c = C.get(pk);
+      const pk = t.dataset.pk, c = C2.get(pk);
       c.status = "blocked";
       await contactPut(c);
       eng.syncState(c);
@@ -28858,9 +33970,9 @@ Then tap + and choose Enter a code.`;
     $("#cfile").value = "";
     if (!f) return;
     try {
-      const snap = await readBackup(await f.arrayBuffer(), await metaGet("bkpw")), same = await sameAccount(snap);
+      const snap = await readBackup(await f.arrayBuffer(), await metaGet("bkpw")), same2 = await sameAccount(snap);
       const c = (k, fld) => snap.msgs.filter((m) => m.kind === k && m[fld]).length, when = new Date((snap.at || 0) * 1e3).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-      pan(`<h3>This backup is good</h3><div class="bkst g"><b>${snap.check ? "CHECKSUM VERIFIED" : "OPENS FINE (older file, no checksum)"}</b>Saved ${esc3(when)}<br>Account: ${esc3(snap.profile && snap.profile.name || "no name saved")} ${same ? "(this device)" : "(a different account)"}<br>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${c("img", "data")} pictures \xB7 ${c("voice", "audio")} voice memos \xB7 ${c("file", "data")} files</div><p class="warn">Nothing was changed. To use it, press Restore from a file.</p><span class="pb g" data-act="closepan">Close</span>`);
+      pan(`<h3>This backup is good</h3><div class="bkst g"><b>${snap.check ? "CHECKSUM VERIFIED" : "OPENS FINE (older file, no checksum)"}</b>Saved ${esc3(when)}<br>Account: ${esc3(snap.profile && snap.profile.name || "no name saved")} ${same2 ? "(this device)" : "(a different account)"}<br>${snap.contacts.length} chats \xB7 ${snap.msgs.length} messages<br>${c("img", "data")} pictures \xB7 ${c("voice", "audio")} voice memos \xB7 ${c("file", "data")} files</div><p class="warn">Nothing was changed. To use it, press Restore from a file.</p><span class="pb g" data-act="closepan">Close</span>`);
     } catch (e) {
       pan(`<h3>This backup has a problem</h3><div class="bkst r"><b>CANNOT USE IT</b>${esc3(e.message)}</div><span class="pb g" data-act="closepan">Close</span>`);
     }
@@ -28938,7 +34050,7 @@ Then tap + and choose Enter a code.`;
     }
   });
   addEventListener("focus", () => {
-    const c = C.get(sel);
+    const c = C2.get(sel);
     if (c && unreadOf(c)) {
       c.read = readMark(c);
       contactPut(c);
@@ -29039,7 +34151,7 @@ Then tap + and choose Enter a code.`;
     window.TX = { gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
       all();
-    }, C: () => C, M: () => M2, open, S: () => S, ui: { tab: () => tab, sel: () => sel }, bk: { setStat: (o) => {
+    }, C: () => C2, M: () => M2, open, S: () => S, ui: { tab: () => tab, sel: () => sel }, bk: { setStat: (o) => {
       bkStat = o;
       bkLed();
     }, run: bkRun, setDir: (h) => {
