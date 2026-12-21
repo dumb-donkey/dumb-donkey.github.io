@@ -568,7 +568,7 @@ body.talktab .bigt,body.talktab .tabs,body.talktab #markall2{display:none}
 
 /* background streaks stay out of the words in a chat (phone): edges only by default */
 @media (max-width:760px){
-body[data-chatbg="edges"] .app.open .wall{opacity:.9;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 9%,transparent 22%,transparent 78%,#000 91%,#000 100%);mask-image:linear-gradient(90deg,#000 0,#000 9%,transparent 22%,transparent 78%,#000 91%,#000 100%)}
+body[data-chatbg="edges"] .app.open .wall{opacity:.9;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 22px,transparent 34px,transparent calc(100% - 34px),#000 calc(100% - 22px),#000 100%);mask-image:linear-gradient(90deg,#000 0,#000 22px,transparent 34px,transparent calc(100% - 34px),#000 calc(100% - 22px),#000 100%)}
 body[data-chatbg="soft"] .app.open .wall{opacity:.28}
 body[data-chatbg="off"] .app.open .wall{opacity:0}
 }
