@@ -19020,10 +19020,19 @@ zoo`.split("\n");
       const m = { id, pk: toPk, dir: "out", t: tpl.created_at, kind, text: tpl.content, audio: kind === "voice" ? audio : null, mime: mime || null, ms: ms || 0, sent: null, total: RELAYS.length };
       if (reply) m.replyTo = reply;
       await msgAdd(m);
-      const done = Promise.allSettled(this.getPool().publish(RELAYS, wrap)).then((res) => {
+      const pubs = this.getPool().publish(RELAYS, wrap);
+      m.ok = 0;
+      for (const p of pubs) Promise.resolve(p).then(() => {
+        m.ok++;
+        this.dispatchEvent(new CustomEvent("sendprog", { detail: { pk: toPk, id } }));
+      }, () => {
+      });
+      const done = Promise.allSettled(pubs).then((res) => {
         m.sent = res.filter((x) => x.status === "fulfilled").length;
+        delete m.ok;
         if (m.sent > 0 && !m.state) m.state = "sent";
         msgPut(m);
+        this.dispatchEvent(new CustomEvent("sendprog", { detail: { pk: toPk, id } }));
         return m;
       });
       return { m, done };
@@ -30508,8 +30517,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxxj815l" : "dev";
-  var VERSION = true ? "0.18.45" : "";
+  var BUILD = true ? "mxxktg8k" : "dev";
+  var VERSION = true ? "0.18.46" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -31219,11 +31228,12 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function tick(m, c) {
     if (m.dir !== "out" || m.local) return "";
     if (c && c.group) return m.sent === null || m.sent === void 0 ? ` \xB7 <span class="wait">Sending${m.n ? " " + (m.prog || 0) + "/" + m.n : ""}\u2026</span>` : m.sent === 0 ? ' \xB7 <span class="bad">\u2717 Not sent</span>' : ` \xB7 <span title="${m.sent} of ${m.total} members' relays took it">\u2713 Sent</span>`;
-    if (m.sent === null || m.sent === void 0) return ` \xB7 <span class="wait">Sending${m.n ? " " + (m.prog || 0) + "/" + m.n : ""}\u2026</span>`;
-    if (m.sent === 0) return ' \xB7 <span class="bad">\u2717 Not sent</span>';
-    if (m.state === "read") return ' \xB7 <span class="rd" title="They have read it">\u2713\u2713 Read</span>';
-    if (m.state === "delivered") return ' \xB7 <span title="It reached their device">\u2713\u2713 Delivered</span>';
-    return ` \xB7 <span title="${m.sent} of ${m.total || 3} relay servers took it">\u2713 Sent</span>`;
+    const tot = Math.min(6, m.total || 6), dts = (n) => `<span class="dts">${Array.from({ length: tot }, (_, i4) => `<i${i4 < n ? ' class="on"' : ""}></i>`).join("")}</span>`;
+    if (m.sent === null || m.sent === void 0) return `<span class="st wait">Sending${m.n ? " " + (m.prog || 0) + "/" + m.n : ""}</span> ${dts(m.ok || 0)}`;
+    if (m.sent === 0) return '<span class="bad">\u2717 Not sent</span>';
+    if (m.state === "read") return `<span class="st rd" title="They have read it">\u2713\u2713 Read</span> ${dts(tot)}`;
+    if (m.state === "delivered") return `<span class="st" title="It reached their device">\u2713\u2713 Delivered</span> ${dts(m.sent)}`;
+    return `<span class="st" title="${m.sent} of ${m.total || 3} relay servers took it">\u2713 Sent</span> ${dts(m.sent)}`;
   }
   function quoteOf(m, c) {
     if (!m.replyTo) return "";
@@ -31231,28 +31241,40 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (!t || t.gone) return `<div class="quote"><span>Original message not available</span></div>`;
     return `<div class="quote" data-act="jump" data-id="${esc3(t.id)}"><b>${t.dir === "out" ? "You" : esc3(isGroup(c) ? personName(c, t.from) : dn(c))}</b><span>${esc3(prev({ ...t, dir: "in" }).slice(0, 90))}</span></div>`;
   }
+  var rxSeen = /* @__PURE__ */ new Map();
   function rxRow(m) {
-    const rx = m.rx || {}, groups = {};
-    for (const [who, e] of Object.entries(rx)) (groups[e] = groups[e] || []).push(who);
-    const chips = Object.entries(groups).map(([e, who]) => `<button type="button" class="rxc ${who.includes(eng.pk) ? "me" : ""}" data-act="react" data-id="${esc3(m.id)}" data-e="${esc3(e)}">${esc3(e)} ${who.length > 1 ? who.length : ""}</button>`).join("");
+    const rx = m.rx || {}, groups = {}, seen = rxSeen.get(m.id), now22 = /* @__PURE__ */ new Set();
+    for (const [who, e] of Object.entries(rx)) {
+      (groups[e] = groups[e] || []).push(who);
+      now22.add(who + e);
+    }
+    const isNew = (e) => seen && groups[e].some((w) => !seen.has(w + e));
+    rxSeen.set(m.id, now22);
+    const chips = Object.entries(groups).map(([e, who]) => `<button type="button" class="rxc ${who.includes(eng.pk) ? "me" : ""} ${who.some((w) => w !== eng.pk) ? "them" : ""} ${isNew(e) ? "pop" : ""}" data-act="react" data-id="${esc3(m.id)}" data-e="${esc3(e)}">${esc3(e)} ${who.length > 1 ? who.length : ""}</button>`).join("");
     return chips ? `<div class="rx">${chips}</div>` : "";
   }
   function toolbar(m) {
     return `<div class="tb2"><button type="button" data-act="mreact" data-id="${esc3(m.id)}">React</button><button type="button" data-act="mreply" data-id="${esc3(m.id)}">Reply</button>${m.kind === "text" ? `<button type="button" data-act="mcopy" data-id="${esc3(m.id)}">Copy</button>` : ""}<button type="button" data-act="mmore" data-id="${esc3(m.id)}">More</button></div>`;
   }
-  function line(m, c) {
+  var flyAt = /* @__PURE__ */ new Map();
+  function line(m, c, prev2) {
     const out = m.dir === "out";
+    const start = !prev2 || prev2.dir !== m.dir || prev2.kind === "sys" || prev2.kind === "page" || m.t - prev2.t > 180 || isGroup(c) && prev2.from !== m.from;
+    const nm = out ? "YOU" : (isGroup(c) ? personName(c, m.from) : dn(c)).toUpperCase();
+    const lab = start ? `<div class="lab"><b${isGroup(c) && !out ? ` style="color:${COLS3[hash3(m.from || "") % COLS3.length]}"` : ""}>${esc3(nm)}</b><s>${hhmm(m.t)}</s></div>` : "", node = `<i class="nd${start ? "" : " sm"}"></i>`;
+    const big = m.kind === "text" && !m.replyTo && !m.recalled && String(m.text || "").length <= 26 && !/[\n]|https?:/.test(m.text || "");
+    const cls = `${out ? "out" : "in"} ${start ? "rs" : "cont"}${big ? " big" : ""}${(flyAt.get(m.id) || 0) > Date.now() ? " fly" : ""}${!out && m.id === fresh ? " arr" : ""}`;
     if (m.kind === "sys") return `<div class="sysline">${esc3(m.text)} \xB7 ${hhmm(m.t)}</div>`;
-    const who = isGroup(c) && !out ? `<b class="who2" style="color:${COLS3[hash3(m.from || "") % COLS3.length]}">${esc3(personName(c, m.from))}</b>` : "";
+    const who = lab;
     if (m.kind === "page") return `<div class="sysline pg">${ICO.bell}${out ? "You paged " + esc3(dn(c)) : esc3(dn(c)) + " paged you"} \xB7 ${hhmm(m.t)}</div>`;
-    if (m.recalled) return `<div class="m ${out ? "out" : "in"} recalled" data-mid="${esc3(m.id)}"><i>This message was deleted</i><small>${hhmm(m.t)}</small></div>`;
+    if (m.recalled) return `<div class="m ${out ? "out" : "in"} recalled" data-mid="${esc3(m.id)}"><i>This message was deleted</i><small><span class="ts">${hhmm(m.t)}</span></small></div>`;
     if (m.kind === "img" || m.kind === "file") {
       const body = !m.data ? "<i>Not available</i>" : m.kind === "img" ? `<img class="aimg" data-act="viewimg" data-id="${esc3(m.id)}" src="${blobUrl(m)}" alt="${esc3(m.name)}">` : `<div class="afile"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc3(m.name)}</b><small>${kb(m.size)}</small></span><button type="button" class="btn sm" data-act="savefile" data-id="${esc3(m.id)}">Save</button></div>`;
-      return `<div class="m ${out ? "out" : "in"} att" data-mid="${esc3(m.id)}">${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small>${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+      return `<div class="m ${cls} att" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small><span class="ts">${hhmm(m.t)}</span>${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
     }
-    if (m.kind === "voice") return `<div class="m ${out ? "out" : "in"} voice" data-mid="${esc3(m.id)}">${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc3(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+    if (m.kind === "voice") return `<div class="m ${cls} voice" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc3(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
     const dec2 = m.id === fresh && !REDUCED;
-    return `<div class="m ${out ? "out" : "in"}" data-mid="${esc3(m.id)}">${who}${quoteOf(m, c)}<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span><small>${hhmm(m.t)}${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+    return `<div class="m ${cls}" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span><small><span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
   }
   var shownPk = null;
   var stickBottom = true;
@@ -31316,10 +31338,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
         h += `<div class="day">${dl}</div>`;
       }
       if (d && i4 === n - d) h += `<div class="newdiv">${d} new</div>`;
-      h += line(m, c);
+      h += line(m, c, ms[i4 - 1]);
     });
     if (isGuide(c)) h += `<div class="chips">${QUICK.map((x) => `<button type="button" class="chip" data-act="gq" data-q="${esc3(x)}">${esc3(x)}</button>`).join("")}</div>`;
     log.innerHTML = h || '<div class="empty">No messages yet.<br>Type below and press <b>Send</b>.</div>';
+    heatNow();
     if (stickBottom) {
       log.scrollTop = log.scrollHeight;
       stickBurst();
@@ -31338,6 +31361,85 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const ms = msgsOf(c.pk).filter(vis), files = ms.filter((m) => m.kind === "file" && m.data).slice(-6).reverse(), imgs = ms.filter((m) => m.kind === "img" && m.data).slice(-9).reverse();
     const who = c.group ? `${c.members.length} people` : isAI(c) ? "Built-in helper" : npubOf(c.pk).slice(0, 12) + "\u2026" + npubOf(c.pk).slice(-6);
     el.innerHTML = `<div class="ihead">${av(c, "xl")}<b>${esc3(dn(c))}</b><small>${esc3(who)}</small><div class="iact">${c.group || isGuide(c) ? "" : `<button type="button" class="rb" data-act="page" title="Page ${esc3(dn(c))}">${ICO.bell}</button>`}<button type="button" class="rb" data-act="chatopts" data-pk="${c.pk}" title="Options">${ICO.dots}</button></div></div>` + (c.group ? `<h4>People</h4>${c.members.map((x) => `<div class="imem">${av({ pk: x, name: personName(c, x) }, "sm")}<span>${esc3(personName(c, x))}${(c.admins || []).includes(x) ? " \xB7 admin" : ""}</span></div>`).join("")}` : "") + `<h4>Files</h4>${files.map((m) => `<div class="ifile"><span>${ICO.file}</span><b>${esc3(m.name)}<small>${kb(m.size)}</small></b><button type="button" data-act="savefile" data-id="${esc3(m.id)}">Save</button></div>`).join("") || '<small style="color:var(--mu)">None yet</small>'}<h4>Images</h4>${imgs.length ? `<div class="igrid">${imgs.map((m) => `<img src="${blobUrl(m)}" alt="" data-act="viewimg" data-id="${esc3(m.id)}">`).join("")}</div>` : '<small style="color:var(--mu)">None yet</small>'}`;
+  }
+  function heatNow() {
+    const log = $("#log"), chat = $("#chat");
+    if (!log || !sel) return;
+    const t = Math.floor(Date.now() / 1e3), n = msgsOf(sel).filter((x) => t - x.t < 120 && x.kind !== "sys").length;
+    const lvl = n >= 7 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0;
+    if (log.dataset.heat !== String(lvl)) log.dataset.heat = String(lvl);
+    chat.dataset.heat = String(lvl);
+  }
+  setInterval(heatNow, 8e3);
+  eng.addEventListener("sendprog", (e) => {
+    const { pk, id } = e.detail;
+    const m = msgsOf(pk).find((x) => x.id === id);
+    if (!m || sel !== pk) return;
+    const el = document.querySelector(`[data-mid="${CSS.escape(id)}"] small`);
+    const c = C2.get(pk);
+    if (el && m.dir === "out") {
+      el.innerHTML = `<span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}`;
+    }
+  });
+  var rxBar = null;
+  var holdT = 0;
+  var holdXY = null;
+  function hideRx() {
+    if (rxBar) {
+      rxBar.remove();
+      rxBar = null;
+    }
+  }
+  var QUICKRX = ["\u{1F44D}", "\u2764\uFE0F", "\u{1F602}", "\u{1F525}", "\u{1F62E}", "\u{1F622}"];
+  function showRx(mEl) {
+    hideRx();
+    const id = mEl.dataset.mid;
+    if (!id || mEl.classList.contains("recalled")) return;
+    const r = mEl.getBoundingClientRect(), out = mEl.classList.contains("out");
+    rxBar = document.createElement("div");
+    rxBar.className = "rxbar";
+    rxBar.innerHTML = QUICKRX.map((e) => `<button type="button" data-act="react" data-id="${esc3(id)}" data-e="${e}">${e}</button>`).join("") + `<button type="button" class="more" data-act="mmore" data-id="${esc3(id)}">\u22EF</button>`;
+    document.body.appendChild(rxBar);
+    const w = rxBar.offsetWidth, h = rxBar.offsetHeight;
+    let x = out ? r.right - w : r.left, y = r.top - h - 8;
+    if (y < 60) y = r.bottom + 8;
+    x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
+    rxBar.style.left = x + "px";
+    rxBar.style.top = y + "px";
+    try {
+      navigator.vibrate && navigator.vibrate(14);
+    } catch (e) {
+    }
+  }
+  {
+    const lg = $("#log");
+    lg.addEventListener("pointerdown", (e) => {
+      const m = e.target.closest(".m");
+      if (!m || e.target.closest("button,a,img,.vp")) return;
+      holdXY = [e.clientX, e.clientY];
+      clearTimeout(holdT);
+      holdT = setTimeout(() => {
+        holdT = 0;
+        showRx(m);
+      }, 430);
+    });
+    lg.addEventListener("pointermove", (e) => {
+      if (holdT && holdXY && Math.hypot(e.clientX - holdXY[0], e.clientY - holdXY[1]) > 9) {
+        clearTimeout(holdT);
+        holdT = 0;
+      }
+    });
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) lg.addEventListener(ev, () => {
+      clearTimeout(holdT);
+      holdT = 0;
+    });
+    lg.addEventListener("contextmenu", (e) => {
+      if (e.target.closest(".m")) e.preventDefault();
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (rxBar && !e.target.closest(".rxbar")) hideRx();
+    }, true);
+    lg.addEventListener("scroll", hideRx, { passive: true });
   }
   function decode3(el, full) {
     let i4 = 0, tk = 0;
@@ -31560,6 +31662,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     else delete m.rx[eng.pk];
     await msgPut(m);
     closePan();
+    hideRx();
     renderChat();
     if (c && !isGuide(c)) eng.control(c.pk, "react", { id: m.id, emoji: next });
   }
@@ -31969,6 +32072,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       return guideAsk(opts.text || "");
     }
     const { m, done } = await eng.send(c.pk, opts);
+    flyAt.set(m.id, Date.now() + 1500);
     putMsg(m);
     c.ts = m.t;
     c.read = m.t;
@@ -33127,7 +33231,17 @@ ${inviteLink()}`;
       if (arr) for (const mid of (ids || [id]).filter(Boolean)) {
         const f = await msgGet(mid);
         const i4 = arr.findIndex((m) => m.id === mid);
-        if (f && i4 >= 0) arr[i4] = f;
+        if (f && i4 >= 0) {
+          const old = arr[i4].rx || {};
+          if (f.rx && Object.entries(f.rx).some(([w, em]) => w !== eng.pk && old[w] !== em) && !quiet(pk)) {
+            try {
+              navigator.vibrate && navigator.vibrate([24, 40, 24]);
+            } catch (e2) {
+            }
+            bell();
+          }
+          arr[i4] = f;
+        }
       }
       if (sel === pk) {
         renderChat();
@@ -33194,6 +33308,7 @@ ${inviteLink()}`;
   }
   setInterval(rememberWindow, 4e3);
   document.addEventListener("click", async (e) => {
+    if (e.target.closest(".rxbar")) setTimeout(hideRx, 0);
     unlock();
     if (e.target.id === "pan") return closePan();
     const tb = e.target.closest("[data-tb]");
