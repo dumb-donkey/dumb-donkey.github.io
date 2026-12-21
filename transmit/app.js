@@ -23402,8 +23402,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxwlujmf" : "dev";
-  var VERSION = true ? "0.18.39" : "";
+  var BUILD = true ? "mxwml4u7" : "dev";
+  var VERSION = true ? "0.18.40" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -23682,9 +23682,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function panCartridges() {
     const c = C.get(sel);
     if (!c) return;
-    pan(`${head("Games")}<p class="warn" style="margin-top:0">Pick a game. Each one plays right here in Transmit.</p>
-  <div class="grp"><div class="row2"><span class="t">\u2693 Battleship<small>Sink their fleet before they sink yours</small></span></div><div class="pcardin"><span class="pb on" data-act="gamenew">Challenge ${esc3(dn(c))}</span><span class="pb on" data-act="gamebot">Practice against the computer</span></div></div>
-  <span class="pb g" data-act="closepan">Close</span>`, true);
+    const art = '<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="gmg" cx="50%" cy="120%" r="90%"><stop offset="0" stop-color="var(--ac)" stop-opacity=".55"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></radialGradient></defs><rect width="200" height="80" fill="url(#gmg)"/><g fill="none" stroke="var(--ac)" stroke-opacity=".35"><circle cx="100" cy="86" r="30"/><circle cx="100" cy="86" r="52"/><circle cx="100" cy="86" r="74"/><path d="M0 40h200M0 62h200" stroke-opacity=".12"/></g><path d="M62 52l10-8h44l14 8-8 6H70z" fill="var(--ac)" fill-opacity=".85"/><rect x="88" y="38" width="14" height="6" rx="1" fill="var(--ac)"/><path d="M96 38V28" stroke="var(--ac)" stroke-width="2"/><circle cx="150" cy="30" r="6" fill="none" stroke="#ff6b6b" stroke-width="2"/><circle cx="150" cy="30" r="1.8" fill="#ff6b6b"/></svg>';
+    pan(`${head("Games")}<div class="gtile"><div class="gart">${art}<span class="gtag">2 PLAYERS</span></div><div class="gbody"><b>Battleship</b><small>Hide your fleet. Sink theirs first.</small><span class="gbtn on" data-act="gamenew">Challenge ${esc3(dn(c))}</span><span class="gbtn" data-act="gamebot">Practice against the computer</span></div></div><p class="gsoon">More games are on the way.</p>`, true);
   }
   function gameCards() {
     return [...GM.values()].filter((r) => C.get(r.pk) && r.st !== "over").map((r) => {
@@ -24082,7 +24081,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   };
   function panPlus() {
     const gc = C.get(sel), canGame = gc && !gc.group && !isAI(gc);
-    pan(`<h3>Add to this chat</h3><span class="pb on" data-act="plusfile">Picture or file</span><span class="pb" data-act="plusemo">Emoji</span>${canGame ? '<span class="pb" data-act="cartopen">Games</span>' : ""}<div class="warn">You can also paste a screenshot (Ctrl+V) or drag a file onto the chat.</div><span class="pb g" data-act="closepan">Close</span>`);
+    pan(`${head("Add to this chat")}${bigopt("plusfile", "Picture or file", "Photos, videos and documents")}${bigopt("plusemo", "Emoji", "Say it with a face")}${canGame ? bigopt("cartopen", "Games", "Battleship and more") : ""}<p class="warn" style="font-size:12px">You can also paste a screenshot (Ctrl+V) or drag a file onto the chat.</p>`, true);
   }
   function syncComposer() {
     const i4 = $("#inp"), c = C.get(sel);

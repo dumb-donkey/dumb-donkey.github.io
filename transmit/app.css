@@ -505,3 +505,13 @@ body.talktab .bigt,body.talktab .tabs,body.talktab #markall2{display:none}
 .pan.gamem{padding:0;align-items:stretch;background:#02060c}.pan.gamem .pcard{max-width:none;max-height:none;width:100%;height:100%;border-radius:0;border:0;padding:0;background:transparent;box-shadow:none}
 .gmback{display:block;margin:8px 10px 2px;position:relative;z-index:5;background:#0008;border:1px solid var(--bd2);color:var(--tx);border-radius:16px;padding:7px 14px;font-size:13px}
 .pan.gamem .pcard{position:relative}
+
+/* games sheet */
+.gtile{border-radius:22px;overflow:hidden;border:1px solid var(--rim);background:linear-gradient(180deg,color-mix(in srgb,var(--p1) 92%,#fff 8%),var(--p1));box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.gart{position:relative;height:112px;background:#06101a;border-bottom:1px solid var(--rim)}.gart svg{display:block;width:100%;height:100%}
+.gtag{position:absolute;left:14px;top:12px;font:700 10px var(--ui,system-ui);letter-spacing:.18em;padding:5px 9px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid var(--rim);color:var(--tx);backdrop-filter:blur(6px)}
+.gbody{padding:16px 16px 16px}.gbody b{display:block;font-size:21px;letter-spacing:-.2px}.gbody small{display:block;color:var(--mu);font-size:13px;margin:3px 0 16px}
+.gbtn{display:flex;align-items:center;justify-content:center;height:50px;border-radius:25px;margin-top:10px;font-weight:600;font-size:15px;border:1px solid var(--rim);background:rgba(255,255,255,.04);color:var(--tx);cursor:pointer;text-align:center;padding:0 14px}
+.gbtn.on{border:0;color:var(--on,#031018);background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#000));box-shadow:0 8px 24px var(--glow,rgba(79,209,255,.35))}
+.gbtn:active{transform:scale(.98)}.gsoon{text-align:center;color:var(--mu);font-size:12px;margin:14px 0 4px}
+.gart{overflow:hidden;border-radius:22px 22px 0 0}.gart svg{background:#06101a;margin:-1px;width:calc(100% + 2px);height:calc(100% + 2px)}
