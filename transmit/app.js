@@ -23402,8 +23402,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxwh520i" : "dev";
-  var VERSION = true ? "0.18.37" : "";
+  var BUILD = true ? "mxwlg47c" : "dev";
+  var VERSION = true ? "0.18.38" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -23678,6 +23678,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       gmPractice();
     } });
     gmPractice.ui = ui;
+  }
+  function panCartridges() {
+    const c = C.get(sel);
+    if (!c) return;
+    pan(`${head("Cartridges")}<p class="warn" style="margin-top:0">Pick a game. Each one plays right here in Transmit.</p>
+  <div class="grp"><div class="row2"><span class="t">\u2693 Battleship<small>Sink their fleet before they sink yours</small></span></div><div class="pcardin"><span class="pb on" data-act="gamenew">Challenge ${esc3(dn(c))}</span><span class="pb g" data-act="gamebot">Practice against the computer</span></div></div>
+  <span class="pb g" data-act="closepan">Close</span>`, true);
   }
   function gameCards() {
     return [...GM.values()].filter((r) => C.get(r.pk) && r.st !== "over").map((r) => {
@@ -24075,7 +24082,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   };
   function panPlus() {
     const gc = C.get(sel), canGame = gc && !gc.group && !isAI(gc);
-    pan(`<h3>Add to this chat</h3><span class="pb on" data-act="plusfile">Picture or file</span><span class="pb" data-act="plusemo">Emoji</span>${canGame ? '<span class="pb" data-act="gamenew">Play Battleship with ' + esc3(dn(gc)) + '</span><span class="pb g" data-act="gamebot">Practice Battleship (against the computer)</span>' : ""}<div class="warn">You can also paste a screenshot (Ctrl+V) or drag a file onto the chat.</div><span class="pb g" data-act="closepan">Close</span>`);
+    pan(`<h3>Add to this chat</h3><span class="pb on" data-act="plusfile">Picture or file</span><span class="pb" data-act="plusemo">Emoji</span>${canGame ? '<span class="pb" data-act="cartopen">Cartridges (games)</span>' : ""}<div class="warn">You can also paste a screenshot (Ctrl+V) or drag a file onto the chat.</div><span class="pb g" data-act="closepan">Close</span>`);
   }
   function syncComposer() {
     const i4 = $("#inp"), c = C.get(sel);
@@ -24984,7 +24991,7 @@ ${inviteLink()}`;
     pan(`${head("Log out?")}<p class="warn" style="color:var(--tx);margin-top:0">This removes your account and all your chats from <b>this ${here}</b>. Nothing is deleted for the people you talked to.</p><div class="bkst ${has ? st.c : "r"}"><b>${esc3(has ? st.t : "NO BACKUP YET")}</b>${has ? "Last backup " + esc3(new Date(bkStat.at * 1e3).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : "You will not be able to get your chats back."}</div><span class="pb" data-act="outbk">Save a backup now</span><div class="chk" data-act="outchk"><i id="outbox"></i><span>I have a backup (or my 12 words), so I can log back in later.</span></div><span class="pb danger off" id="outgo" data-act="outgo">Log out</span><span class="pb g" data-act="closepan">Cancel</span><div class="msgline bad" id="wipemsg"></div>`, true);
   }
   function panDelete() {
-    pan(`${head("Delete everything?")}<p class="warn" style="color:var(--tx);margin-top:0">This cannot be undone. It erases:</p><ul class="dl"><li>All chats and messages on this ${AND ? "phone" : "device"}</li><li>Your account key, so nobody can ever read your old messages again</li><li>Alerts for this ${AND ? "phone" : "device"} (turned off)</li><li>Invite codes you made but nobody used</li>${AND ? "<li>Backup files Transmit saved in Downloads</li>" : ""}</ul><p class="warn" style="font-size:12px">People you wrote to keep what they already received.${AND ? "" : " Backup files you saved yourself stay where you put them."}</p><input type="text" id="delconf" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="pb danger off" id="delgo" data-act="delgo">Delete everything</span><span class="pb g" data-act="closepan">Cancel</span><div class="msgline bad" id="wipemsg"></div>`, true);
+    pan(`${head("Delete everything?")}<p class="warn" style="color:var(--tx);margin-top:0">This cannot be undone. It erases:</p><ul class="dl"><li>All chats and messages on this ${AND ? "phone" : "device"}</li><li>Your account key, so nobody can ever read your old messages again</li><li>Alerts for this ${AND ? "phone" : "device"} (turned off)</li><li>Invite codes you made but nobody used</li>${AND ? "<li>Backup files Transmit saved in Downloads</li>" : ""}</ul><p class="warn" style="font-size:12px">People you wrote to keep what they already received.${AND ? "" : " Backup files you saved yourself stay where you put them."}</p><input type="text" id="delconf" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="pb danger off" id="delgo" data-act="acctgo">Delete everything</span><span class="pb g" data-act="closepan">Cancel</span><div class="msgline bad" id="wipemsg"></div>`, true);
     $("#delconf").addEventListener("input", () => {
       $("#delgo").classList.toggle("off", $("#delconf").value.trim() !== "DELETE");
     });
@@ -25991,7 +25998,7 @@ Then tap + and choose Enter a code.`;
       if (!outOK) return;
       return wipeDevice(false);
     }
-    if (a === "delgo") {
+    if (a === "acctgo") {
       if ($("#delconf").value.trim() !== "DELETE") return;
       return wipeDevice(true);
     }
@@ -26096,6 +26103,7 @@ Then tap + and choose Enter a code.`;
       await saveSettings();
       return panSet();
     }
+    if (a === "cartopen") return panCartridges();
     if (a === "gamenew") return gmInvite(sel);
     if (a === "gmaccept") {
       const r = GM.get(t.dataset.gid);
