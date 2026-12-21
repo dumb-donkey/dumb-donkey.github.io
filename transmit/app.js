@@ -25332,8 +25332,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxwn9xqc" : "dev";
-  var VERSION = true ? "0.18.41" : "";
+  var BUILD = true ? "mxwnrg83" : "dev";
+  var VERSION = true ? "0.18.42" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -25673,22 +25673,29 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     } });
     gmPractice.ui = ui;
   }
-  function panCartridges() {
-    const c = C.get(sel);
-    if (!c) return;
-    const arts = {
+  var GAMEARTS = (() => {
+    return {
       battleship: '<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="gmg" cx="50%" cy="120%" r="90%"><stop offset="0" stop-color="var(--ac)" stop-opacity=".55"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></radialGradient></defs><rect width="200" height="80" fill="url(#gmg)"/><g fill="none" stroke="var(--ac)" stroke-opacity=".35"><circle cx="100" cy="86" r="30"/><circle cx="100" cy="86" r="52"/><circle cx="100" cy="86" r="74"/></g><path d="M62 52l10-8h44l14 8-8 6H70z" fill="var(--ac)" fill-opacity=".85"/><rect x="88" y="38" width="14" height="6" rx="1" fill="var(--ac)"/><path d="M96 38V28" stroke="var(--ac)" stroke-width="2"/><circle cx="150" cy="30" r="6" fill="none" stroke="#ff6b6b" stroke-width="2"/><circle cx="150" cy="30" r="1.8" fill="#ff6b6b"/></svg>',
-      connect4: '<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><rect width="200" height="80" fill="#0a1230"/><g>' + Array.from({ length: 7 }, (_, c2) => Array.from({ length: 4 }, (_2, r) => {
-        const x = 40 + c2 * 20, y = 12 + r * 18, col = (c2 + r) % 3 === 0 ? "#ff5a5a" : (c2 * 2 + r) % 3 === 1 ? "#ffd24a" : "#0a1230";
+      connect4: '<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><rect width="200" height="80" fill="#0a1230"/><g>' + Array.from({ length: 7 }, (_, c) => Array.from({ length: 4 }, (_2, r) => {
+        const x = 40 + c * 20, y = 12 + r * 18, col = (c + r) % 3 === 0 ? "#ff5a5a" : (c * 2 + r) % 3 === 1 ? "#ffd24a" : "#0a1230";
         return `<circle cx="${x}" cy="${y}" r="7" fill="${col}" stroke="#2b4cff" stroke-width="2"/>`;
       }).join("")).join("") + "</g></svg>",
       liarsdice: '<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMid slice"><rect width="200" height="80" fill="#1a0b10"/><g fill="#f4efe6" stroke="#7a1f2b" stroke-width="2"><rect x="46" y="18" width="38" height="38" rx="8" transform="rotate(-12 65 37)"/><rect x="112" y="24" width="38" height="38" rx="8" transform="rotate(10 131 43)"/></g><g fill="#7a1f2b"><circle cx="58" cy="30" r="3.4"/><circle cx="72" cy="44" r="3.4"/><circle cx="65" cy="37" r="3.4"/><circle cx="122" cy="34" r="3.4"/><circle cx="140" cy="34" r="3.4"/><circle cx="131" cy="43" r="3.4"/><circle cx="122" cy="52" r="3.4"/><circle cx="140" cy="52" r="3.4"/></g></svg>'
     };
-    const tile = (k) => {
+  })();
+  function panCartridges() {
+    const c = C.get(sel);
+    if (!c) return;
+    const row2 = (k) => {
       const d = GAMEDEF[k];
-      return `<div class="gtile"><div class="gart">${arts[k]}<span class="gtag">${d.tag}</span></div><div class="gbody"><b>${d.name}</b><small>${d.blurb}</small><span class="gbtn on" data-act="gamenew" data-kind="${k}">Challenge ${esc3(dn(c))}</span><span class="gbtn" data-act="gamebot" data-kind="${k}">Practice against the computer</span></div></div>`;
+      return `<div class="grow" data-act="gamepick" data-kind="${k}"><span class="gthumb">${GAMEARTS[k].replace('viewBox="0 0 200 80"', 'viewBox="' + { battleship: "55 0 90 80", connect4: "60 0 80 80", liarsdice: "36 6 64 64" }[k] + '"')}</span><span class="gtxt"><b>${d.name}</b><small>${d.blurb}</small></span><span class="gchev">\u203A</span></div>`;
     };
-    pan(`${head("Games")}${Object.keys(GAMEDEF).map(tile).join("")}<p class="gsoon">More games are on the way.</p>`, true);
+    pan(`${head("Games")}<p class="warn" style="margin-top:0">Pick a game to play with ${esc3(dn(c))}.</p><div class="glist">${Object.keys(GAMEDEF).map(row2).join("")}</div><p class="gsoon">More games are on the way.</p>`, true);
+  }
+  function panGame(kind) {
+    const c = C.get(sel), d = GAMEDEF[kind];
+    if (!c || !d) return panCartridges();
+    pan(`<div class="hd"><span class="gback" data-act="cartopen">\u2039 Games</span><div class="xb" data-act="closepan">${svg("x")}</div></div><div class="gart gbig">${GAMEARTS[kind]}</div><div class="gdet"><h3>${d.name}</h3><p>${d.blurb}</p></div><span class="gbtn on" data-act="gamenew" data-kind="${kind}">Challenge ${esc3(dn(c))}</span><span class="gbtn" data-act="gamebot" data-kind="${kind}">Practice against the computer</span>`, true);
   }
   function gameCards() {
     return [...GM.values()].filter((r) => C.get(r.pk) && r.st !== "over").map((r) => {
@@ -28108,6 +28115,7 @@ Then tap + and choose Enter a code.`;
       return panSet();
     }
     if (a === "cartopen") return panCartridges();
+    if (a === "gamepick") return panGame(t.dataset.kind);
     if (a === "gamenew") return gmInvite(sel, t.dataset.kind || "battleship");
     if (a === "gmaccept") {
       const r = GM.get(t.dataset.gid);

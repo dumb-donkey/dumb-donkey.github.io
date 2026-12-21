@@ -515,3 +515,12 @@ body.talktab .bigt,body.talktab .tabs,body.talktab #markall2{display:none}
 .gbtn.on{border:0;color:var(--on,#031018);background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#000));box-shadow:0 8px 24px var(--glow,rgba(79,209,255,.35))}
 .gbtn:active{transform:scale(.98)}.gsoon{text-align:center;color:var(--mu);font-size:12px;margin:14px 0 4px}
 .gart{overflow:hidden;border-radius:22px 22px 0 0}.gart svg{background:#06101a;margin:-1px;width:calc(100% + 2px);height:calc(100% + 2px)}
+
+/* games list + game page */
+.glist{border-radius:20px;overflow:hidden;border:1px solid var(--rim);background:color-mix(in srgb,var(--p1) 92%,#fff 8%)}
+.grow{display:flex;align-items:center;gap:14px;padding:12px 14px;border-top:1px solid var(--rim);cursor:pointer}.grow:first-child{border-top:0}.grow:active{background:rgba(255,255,255,.05)}
+.gthumb{width:64px;height:64px;border-radius:16px;overflow:hidden;flex:none;border:1px solid var(--rim);background:#06101a}.gthumb svg{display:block;width:100%;height:100%}
+.gtxt{flex:1;min-width:0}.gtxt b{display:block;font-size:17px}.gtxt small{display:block;color:var(--mu);font-size:13px;margin-top:2px}.gchev{color:var(--mu);font-size:26px;padding-right:2px}
+.gart.gbig{height:150px;border-radius:20px;border:1px solid var(--rim);margin:4px 0 14px;overflow:hidden}
+.gdet h3{margin:0 0 4px;font-size:24px}.gdet p{margin:0 0 16px;color:var(--mu);font-size:14px}
+.gback{font-weight:600;color:var(--ac);cursor:pointer;padding:6px 2px}
