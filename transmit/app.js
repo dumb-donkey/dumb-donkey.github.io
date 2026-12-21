@@ -18112,6 +18112,24 @@ zoo`.split("\n");
     return bytesToHex(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: 1e5 }, k, 256)));
   };
   var codeHash = (code) => codeKey(code, "transmit-code-v1");
+  var DEV_TTL = 900;
+  var makeDevText = () => {
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    let c = "";
+    for (const x of b) c += CODE_ALPHA[x & 31];
+    return c;
+  };
+  var fmtDev = (c) => String(c).replace(/(.{4})(?=.)/g, "$1-");
+  var validDev = (c) => /^[2-9A-HJ-NP-Z]{16}$/.test(c);
+  var gzip = async (u8) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  var gunzip = async (u8) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  var toB64 = (u8) => {
+    let s = "";
+    for (let i4 = 0; i4 < u8.length; i4 += 32768) s += String.fromCharCode.apply(null, u8.subarray(i4, i4 + 32768));
+    return btoa(s);
+  };
+  var fromB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  var DEV_PIECE = 3e4;
   var codeProof = (code) => codeKey(code, "transmit-use-v1");
   var wrapEvent = (tpl, sk, toPk, alert = false) => {
     const seal = createSeal(createRumor(tpl, sk), sk, toPk), rk = generateSecretKey();
@@ -18850,6 +18868,67 @@ zoo`.split("\n");
     async useCode(info) {
       const tpl = { kind: 14, created_at: now2(), tags: [["p", info.pk], ["codeuse", await codeProof(info.code)], ...await this.profileTags()], content: "" };
       await firstOk(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, info.pk)));
+    }
+    // old device: lock the account (identity, name, settings, chats list, team) with the code and leave it on the relays for 15 minutes
+    async deviceOffer() {
+      const id = await metaGet("id");
+      if (!id) throw new Error("There is no account on this device yet.");
+      const payload = { v: 1, id, profile: await metaGet("profile") || null, settings: await metaGet("settings") || {}, tomb: await metaGet("tomb") || {}, team: await metaGet("team") || null, contacts: (await contactsAll()).filter((c) => c.status !== "unknown") };
+      const code = makeDevText(), h = await codeKey(code, "transmit-dev-v1"), key = await crypto.subtle.importKey("raw", hexToBytes(await codeKey(code, "transmit-devkey-v1")), "AES-GCM", false, ["encrypt"]);
+      const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, await gzip(new TextEncoder().encode(JSON.stringify(payload)))));
+      const all2 = new Uint8Array(iv.length + ct.length);
+      all2.set(iv);
+      all2.set(ct, iv.length);
+      const b = toB64(all2), n = Math.ceil(b.length / DEV_PIECE), t = now2(), exp = t + DEV_TTL;
+      for (let i4 = 0; i4 < n; i4++) {
+        const ev = finalizeEvent({ kind: 30078, created_at: t, tags: [["d", h + "." + i4], ["t", "tx-dev"], ["expiration", String(exp + 60)]], content: JSON.stringify({ n, i: i4, d: b.slice(i4 * DEV_PIECE, (i4 + 1) * DEV_PIECE) }) }, this.sk);
+        if (!await firstOk(this.getPool().publish(RELAYS, ev))) throw new Error("Could not reach the servers. Check your connection and try again.");
+      }
+      await metaSet("devoffer", { h, n, exp });
+      return { code, h, n, exp };
+    }
+    async deviceRevoke() {
+      const o = await metaGet("devoffer");
+      if (!o) return;
+      await metaSet("devoffer", null);
+      for (let i4 = 0; i4 < o.n; i4++) await firstOk(this.getPool().publish(RELAYS, finalizeEvent({ kind: 30078, created_at: now2() + 1, tags: [["d", o.h + "." + i4], ["used", "1"], ["expiration", String(now2() + 3600)]], content: "" }, this.sk)));
+    }
+    // new device: find the notes with the code, unlock them, and hand back the account
+    async deviceClaim(raw) {
+      const code = normCode(raw);
+      if (!validDev(code)) throw new Error("A device code has 16 letters and numbers, like ABCD-EFGH-JKLM-NPQR.");
+      const h = await codeKey(code, "transmit-dev-v1"), pool = this.getPool();
+      const pick5 = (evs, d) => evs.filter((e) => e.tags.some((t) => t[0] === "d" && t[1] === d)).sort((a, b) => b.created_at - a.created_at)[0];
+      const first = pick5(await pool.querySync(RELAYS, { kinds: [30078], "#d": [h + ".0"] }, { maxWait: 7e3 }), h + ".0");
+      if (!first || !first.content) throw new Error(first ? "That code was already stopped. Make a new one on your other device." : "That code was not found. Check it for typos, and make sure it is less than 15 minutes old.");
+      const exp = +(first.tags.find((t) => t[0] === "expiration")?.[1] || 0);
+      if (exp && exp < now2()) throw new Error("That code ran out (they last 15 minutes). Make a new one on your other device.");
+      let head2;
+      try {
+        head2 = JSON.parse(first.content);
+      } catch (e) {
+        throw new Error("That code looks damaged. Make a new one.");
+      }
+      const n = head2.n | 0;
+      if (!(n >= 1 && n <= 40)) throw new Error("That code looks damaged. Make a new one.");
+      const parts = [head2.d];
+      if (n > 1) {
+        const want = Array.from({ length: n - 1 }, (_, i4) => h + "." + (i4 + 1)), evs = await pool.querySync(RELAYS, { kinds: [30078], "#d": want, authors: [first.pubkey] }, { maxWait: 8e3 });
+        for (let i4 = 1; i4 < n; i4++) {
+          const e = pick5(evs, h + "." + i4);
+          if (!e || !e.content) throw new Error("Part of the account did not arrive. Try again.");
+          parts.push(JSON.parse(e.content).d);
+        }
+      }
+      let payload;
+      try {
+        const all2 = fromB64(parts.join("")), key = await crypto.subtle.importKey("raw", hexToBytes(await codeKey(code, "transmit-devkey-v1")), "AES-GCM", false, ["decrypt"]);
+        payload = JSON.parse(new TextDecoder().decode(await gunzip(new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: all2.slice(0, 12) }, key, all2.slice(12))))));
+      } catch (e) {
+        throw new Error("Could not unlock it. Check the code for typos.");
+      }
+      if (!payload || !payload.id || !payload.id.sk || getPublicKey(hexToBytes(payload.id.sk)) !== first.pubkey) throw new Error("That code looks damaged. Make a new one.");
+      return payload;
     }
     async markCodeUsed(h) {
       const ev = finalizeEvent({ kind: 30078, created_at: now2() + 1, tags: [["d", h], ["used", "1"], ["expiration", String(now2() + 3600)]], content: "" }, this.sk);
@@ -30429,8 +30508,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxwss4tr" : "dev";
-  var VERSION = true ? "0.18.44" : "";
+  var BUILD = true ? "mxxj815l" : "dev";
+  var VERSION = true ? "0.18.45" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -31778,7 +31857,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   }
   var kb = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
-  async function toB64(blob) {
+  async function toB642(blob) {
     const a = new Uint8Array(await blob.arrayBuffer());
     let r = "";
     for (let i4 = 0; i4 < a.length; i4 += 8192) r += String.fromCharCode.apply(null, a.subarray(i4, i4 + 8192));
@@ -31793,7 +31872,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const isImg = IMG_TYPES.includes(f.type);
     if (!isImg) {
       if (f.size > ATT_MAX) return { error: `That file is ${kb(f.size)}. Transmit sends files up to ${kb(ATT_MAX)}. For anything bigger, put it on a shared drive and paste the link.` };
-      return { name: f.name || "file", mime: f.type || "application/octet-stream", size: f.size, data: await toB64(f), preview: null };
+      return { name: f.name || "file", mime: f.type || "application/octet-stream", size: f.size, data: await toB642(f), preview: null };
     }
     let name = f.name && f.name !== "image.png" ? f.name : `Screenshot ${stamp()}.png`, blob = f, mime = f.type;
     let bmp;
@@ -31822,7 +31901,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       name = name.replace(/\.[a-z0-9]+$/i, "") + ".jpg";
     }
     if (blob.size > ATT_MAX) return { error: "That picture is too big to send." };
-    return { name, mime, size: blob.size, data: await toB64(blob), preview: URL.createObjectURL(blob), img: true };
+    return { name, mime, size: blob.size, data: await toB642(blob), preview: URL.createObjectURL(blob), img: true };
   }
   var pendingAtt = null;
   async function attach(f) {
@@ -32481,7 +32560,7 @@ ${inviteLink()}`;
   <div class="sec">Privacy</div><div class="grp">${switchRow("eye", "Read receipts", "They see you read their message.", S.receipts !== false, "receipts")}${switchRow("pen", "Typing indicator", "They see when you are typing. When off, you do not see theirs either.", S.typing !== false, "typingset")}${WEB ? "" : `<div class="row2 st"><span class="t">Check for messages when this window is closed</span></div>${segH("sweep", [[0, "Off"], [1, "1 min"], [10, "10 min"], [30, "30 min"]], S.sweepMin)}`}</div>
   ${blocked.length ? `<div class="sec">Blocked people</div><div class="grp">${blocked.map((c) => `<div class="row2 st"><span class="t">${esc3(dn(c))}<small>${esc3(npubOf(c.pk).slice(0, 14))}\u2026</small></span><span class="pbtn" data-act="unblock" data-pk="${c.pk}">Unblock</span></div>`).join("")}</div>` : ""}
   <div class="sec">About</div><div class="grp"><div class="row2 st"><span class="t">Transmit ${esc3(VERSION)}<small>Updates itself when you open it.</small></span></div></div>
-  <div class="sec">Account</div><div class="grp">${rowH("logout", `Log out of this ${AND ? "phone" : "device"}`, "Removes your account and chats from here. You can bring them back from a backup.", "\u203A", 'data-act="logoutask"')}${rowH("trash", "Delete my account\u2026", "Erases everything and turns alerts off.", "\u203A", 'data-act="deleteask"', "danger")}</div>
+  <div class="sec">Account</div><div class="grp">${rowH("dev", "Add another device", "Put your account on a second phone or computer. No file needed.", "\u203A", 'data-act="devadd"')}${rowH("logout", `Log out of this ${AND ? "phone" : "device"}`, "Removes your account and chats from here. You can bring them back from a backup.", "\u203A", 'data-act="logoutask"')}${rowH("trash", "Delete my account\u2026", "Erases everything and turns alerts off.", "\u203A", 'data-act="deleteask"', "danger")}</div>
   <details id="advd" ${reveal || advOpen ? "open" : ""}><summary class="sec" style="cursor:pointer;list-style:none">Advanced \u203A</summary>
   ${WEB ? `<div class="grp"><div class="pcardin">${await alertsCard()}<div class="msgline" id="updmsg"></div></div></div>` : ""}
   <div class="grp" style="margin-top:14px"><div class="pcardin"><div class="sec" style="margin:0 0 8px">Connection</div>${RELAYS.map((u) => `<div class="rl ${st[u] ? "ok" : ""}" data-u="${u}"><i></i>${esc3(u.replace("wss://", ""))}</div>`).join("")}</div>${WEB ? `<div class="row2 st"><span class="ic2">${svg("down")}</span><span class="t">Update now<small>It already updates by itself. Use this only if something looks old.</small></span><span class="pbtn on" data-act="updapp">Update</span></div>` : ""}${WEB && deferredInstall ? rowH("phone", "Install Transmit on this device", "", "", 'data-act="installapp"') : ""}</div>
@@ -32795,10 +32874,50 @@ ${inviteLink()}`;
       const must = step === "installed" || !onb.force && (installNeeded() || onb.must), head2 = `<div class="mark"><img src="icons/icon192.png?v=${BUILD}" alt=""></div><h2>TRANSMIT</h2>`;
       if (must) onb.must = true;
       if (step === "installed") el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Transmit is installed.</p><div class="grp">${rowH("phone", "Open it from your " + (isIOS() ? "Home Screen" : "apps") + " icon", "Close this browser tab. Continue in the Transmit app. It keeps your place.", "", "", "st")}</div></div>`;
-      else el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Private messages. No account. No server of ours.</p><div class="grp">${rowH("lock", "Locked end to end", "Only you and the person you write to can read it", "", "", "st")}${rowH("dev", "Lives on your devices", "Phone and computer stay in step through your backup", "", "", "st")}${rowH("qr", "Join with a scan", "Coworkers scan your code and you are connected", "", "", "st")}</div>${must ? `<div class="grp" style="margin:-10px 0 22px">${rowH("down", "Step 1: install Transmit", "It must be installed to alert you and to stay signed in. It takes one tap.", "", "", "st")}</div><div class="wlb"><span class="pb on" data-act="onbinst">${deferredInstall ? "Install Transmit" : "Show me how"}</span></div>` : `<div class="wlb"><span class="pb on" data-act="onbnew">Create my address</span><span class="pb g" data-act="onbrbk">Restore from a backup</span></div>`}</div>`;
+      else el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Private messages. No account. No server of ours.</p><div class="grp">${rowH("lock", "Locked end to end", "Only you and the person you write to can read it", "", "", "st")}${rowH("dev", "Lives on your devices", "Phone and computer stay in step by themselves", "", "", "st")}${rowH("qr", "Join with a short code", "Send a code, they type it, you are connected", "", "", "st")}</div>${must ? `<div class="grp" style="margin:-10px 0 22px">${rowH("down", "Step 1: install Transmit", "It must be installed to alert you and to stay signed in. It takes one tap.", "", "", "st")}</div><div class="wlb"><span class="pb on" data-act="onbinst">${deferredInstall ? "Install Transmit" : "Show me how"}</span></div>` : `<div class="wlb"><span class="pb on" data-act="onbnew">Create my address</span><span class="pb g" data-act="onbdev">I already use Transmit on another device</span><span class="pb g" data-act="onbrbk">Restore from a backup</span></div>`}</div>`;
     }
     if (step === "howinst") el.innerHTML = `<div class="box2 wl"><div class="mark"><img src="icons/icon192.png?v=${BUILD}" alt=""></div><h2>INSTALL</h2><p class="tag2">One time only. Then open Transmit from its icon.</p><div class="grp">${isIOS() ? rowH("share", "1. Tap the Share button", "The square with an arrow, at the bottom of Safari", "", "", "st") + rowH("down", '2. Tap "Add to Home Screen"', "Scroll down the list to find it", "", "", "st") : rowH("down", "1. Open the browser menu", "The three dots at the top right, or the install icon in the address bar", "", "", "st") + rowH("down", '2. Tap "Install app"', 'Sometimes called "Add to Home screen"', "", "", "st")}${rowH("phone", isIOS() ? "3. Open Transmit from the new icon" : "3. Open Transmit from its new icon", "Use that icon from now on", "", "", "st")}</div><div class="wlb"><span class="pb g" data-act="onbback">Back</span></div><p class="warn" style="text-align:center;font-size:12.5px">Installing does not work on this device? <span style="color:var(--ac);cursor:pointer;text-decoration:underline" data-act="onbforce">Continue in the browser</span> (you will miss alerts).</p></div>`;
+    if (step === "dev") {
+      el.innerHTML = `<div class="box2"><h2>ADD THIS DEVICE</h2><p>On your other device open <b>Settings \u2192 Add another device</b>. It shows a code. Type it here.</p><input type="text" id="devcode" class="codein" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="19" style="width:100%;box-sizing:border-box;font-size:19px!important;letter-spacing:.06em!important"><span class="pb on" data-act="devgo">Connect this device</span><div id="rerr" class="msgline"></div><span class="pb g" data-act="onbback">Back</span></div>`;
+      $("#devcode").addEventListener("input", (e) => {
+        e.target.value = fmtDev(normCode(e.target.value).slice(0, 16));
+      });
+    }
     if (step === "rbk") el.innerHTML = `<div class="box2"><h2>RESTORE</h2><p>${window.showDirectoryPicker ? "Click the folder where your backups are saved. Transmit finds the newest backup by itself and brings everything back." : "Pick your backup file below."}</p>${window.showDirectoryPicker ? '<span class="pb on" data-act="pickfolder">Choose my backup folder</span><div id="found"></div>' : ""}<div id="rprev"></div><details style="margin-top:12px" ${window.showDirectoryPicker ? "" : "open"}><summary style="color:var(--mu);cursor:pointer;font-size:13px">Or pick a single backup file</summary><div id="drop" class="drop">Drop the backup file here</div><input type="file" id="bkf" style="color:var(--tx);margin:8px 0"></details><div id="rsec" style="display:none"><div class="msgline" id="rsecl" style="color:var(--al)"></div><input type="password" id="rw" placeholder="PIN" style="width:100%;background:var(--bg);border:1px solid var(--bd2);color:var(--tx);border-radius:10px;padding:9px 12px;margin-top:4px"><br><span class="pb on" data-act="onbrbkgo">Restore</span></div><div class="msgline bad" id="rerr"></div><span class="pb g" data-act="onbback">Back</span></div>`;
+  }
+  async function finishDevice(payload) {
+    const err = $("#rerr");
+    err.style.color = "var(--ok)";
+    err.textContent = "Connecting\u2026";
+    try {
+      await restoreFresh({ id: payload.id, settings: payload.settings || {}, lastSync: Math.floor(Date.now() / 1e3) - 30 * 86400, at: Math.floor(Date.now() / 1e3), profile: payload.profile, tomb: payload.tomb || {}, guideMade: true, contacts: payload.contacts || [], msgs: [] });
+      if (payload.team) await metaSet("team", payload.team);
+      await eng.load();
+      await gmLoad();
+      S = await getSettings();
+      setSound(S.sound);
+      applySize();
+      applySkin();
+      applyWall();
+      myName = (await metaGet("profile") || {}).name || "";
+      await activated();
+      await bkLoad();
+      openPendingInvite();
+      pan(`<h3>This device is ready</h3><div class="bkst g"><b>YOU ARE SIGNED IN</b>${(payload.contacts || []).length} chats \xB7 ${myName ? "Your name: " + esc3(myName) : "Same account as your other device"}</div><p class="warn" style="color:var(--tx)">New messages now arrive on both devices. Your recent messages are loading in, and older ones can be added from a backup file in Settings.</p><span class="pb on" data-act="closepan">Got it</span>`, true);
+    } catch (e) {
+      err.style.color = "";
+      err.textContent = e.message;
+    }
+  }
+  async function panDevAdd() {
+    pan(`${head("Add another device")}<p class="warn" style="margin-top:0">Making your code\u2026</p>`, true);
+    let o;
+    try {
+      o = await eng.deviceOffer();
+    } catch (e) {
+      return pan(`${head("Add another device")}<p class="warn" style="color:var(--tx);margin-top:0">${esc3(e.message)}</p><span class="pb g" data-act="closepan">Close</span>`, true);
+    }
+    pan(`${head("Add another device")}<p class="warn" style="color:var(--tx);margin-top:0">On your new device, choose <b>I already use Transmit on another device</b> and type this code.</p><div class="codebox" style="font-size:19px;letter-spacing:.06em;padding:16px 6px">${esc3(fmtDev(o.code))}</div><div class="bkst a"><b>KEEP IT PRIVATE</b>This code gives full access to your account. Only type it on your own device. It stops by itself in 15 minutes.</div><span class="pb on" data-act="devdone">Done, stop the code</span>`, true);
   }
   async function activated() {
     $("#onb").classList.remove("on");
@@ -33898,6 +34017,24 @@ Then tap + and choose Enter a code.`;
     }
     if (a === "bkrestore") return $("#rfile").click();
     if (a === "onbrbk") return onb("rbk");
+    if (a === "onbdev") return onb("dev");
+    if (a === "devgo") {
+      const err = $("#rerr");
+      err.style.color = "";
+      err.textContent = "Looking for it\u2026";
+      try {
+        return await finishDevice(await eng.deviceClaim($("#devcode").value));
+      } catch (e2) {
+        err.textContent = e2.message;
+        return;
+      }
+    }
+    if (a === "devadd") return panDevAdd();
+    if (a === "devdone") {
+      await eng.deviceRevoke().catch(() => {
+      });
+      return closePan();
+    }
     if (a === "pickfolder") {
       const err = $("#rerr"), box = $("#found");
       err.textContent = "";
