@@ -23402,8 +23402,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxwlg47c" : "dev";
-  var VERSION = true ? "0.18.38" : "";
+  var BUILD = true ? "mxwlujmf" : "dev";
+  var VERSION = true ? "0.18.39" : "";
   var C = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -23682,8 +23682,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function panCartridges() {
     const c = C.get(sel);
     if (!c) return;
-    pan(`${head("Cartridges")}<p class="warn" style="margin-top:0">Pick a game. Each one plays right here in Transmit.</p>
-  <div class="grp"><div class="row2"><span class="t">\u2693 Battleship<small>Sink their fleet before they sink yours</small></span></div><div class="pcardin"><span class="pb on" data-act="gamenew">Challenge ${esc3(dn(c))}</span><span class="pb g" data-act="gamebot">Practice against the computer</span></div></div>
+    pan(`${head("Games")}<p class="warn" style="margin-top:0">Pick a game. Each one plays right here in Transmit.</p>
+  <div class="grp"><div class="row2"><span class="t">\u2693 Battleship<small>Sink their fleet before they sink yours</small></span></div><div class="pcardin"><span class="pb on" data-act="gamenew">Challenge ${esc3(dn(c))}</span><span class="pb on" data-act="gamebot">Practice against the computer</span></div></div>
   <span class="pb g" data-act="closepan">Close</span>`, true);
   }
   function gameCards() {
@@ -24082,7 +24082,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   };
   function panPlus() {
     const gc = C.get(sel), canGame = gc && !gc.group && !isAI(gc);
-    pan(`<h3>Add to this chat</h3><span class="pb on" data-act="plusfile">Picture or file</span><span class="pb" data-act="plusemo">Emoji</span>${canGame ? '<span class="pb" data-act="cartopen">Cartridges (games)</span>' : ""}<div class="warn">You can also paste a screenshot (Ctrl+V) or drag a file onto the chat.</div><span class="pb g" data-act="closepan">Close</span>`);
+    pan(`<h3>Add to this chat</h3><span class="pb on" data-act="plusfile">Picture or file</span><span class="pb" data-act="plusemo">Emoji</span>${canGame ? '<span class="pb" data-act="cartopen">Games</span>' : ""}<div class="warn">You can also paste a screenshot (Ctrl+V) or drag a file onto the chat.</div><span class="pb g" data-act="closepan">Close</span>`);
   }
   function syncComposer() {
     const i4 = $("#inp"), c = C.get(sel);
