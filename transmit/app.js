@@ -30517,8 +30517,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxxw3sj6" : "dev";
-  var VERSION = true ? "0.18.49" : "";
+  var BUILD = true ? "mxy0rk5j" : "dev";
+  var VERSION = true ? "0.18.50" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -31270,8 +31270,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return `<div class="tb2"><button type="button" data-act="mreact" data-id="${esc3(m.id)}">React</button><button type="button" data-act="mreply" data-id="${esc3(m.id)}">Reply</button>${m.kind === "text" ? `<button type="button" data-act="mcopy" data-id="${esc3(m.id)}">Copy</button>` : ""}<button type="button" data-act="mmore" data-id="${esc3(m.id)}">More</button></div>`;
   }
   var flyAt = /* @__PURE__ */ new Map();
-  function line(m, c, prev2) {
+  function line(m, c, prev2, lastOut) {
     const out = m.dir === "out";
+    const oldc = out && m.id !== lastOut && m.sent > 0 && ["sent", "delivered", "read"].includes(m.state) ? ' class="old"' : "";
     const start = !prev2 || prev2.dir !== m.dir || prev2.kind === "sys" || prev2.kind === "page" || m.t - prev2.t > 180 || isGroup(c) && prev2.from !== m.from;
     const nm = out ? "YOU" : (isGroup(c) ? personName(c, m.from) : dn(c)).toUpperCase();
     const lab = start ? `<div class="lab"><b${isGroup(c) && !out ? ` style="color:${COLS3[hash3(m.from || "") % COLS3.length]}"` : ""}>${esc3(nm)}</b><s>${hhmm(m.t)}</s></div>` : "", node = `<i class="nd${start ? "" : " sm"}"></i>`;
@@ -31280,14 +31281,14 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (m.kind === "sys") return `<div class="sysline">${esc3(m.text)} \xB7 ${hhmm(m.t)}</div>`;
     const who = lab;
     if (m.kind === "page") return `<div class="sysline pg">${ICO.bell}${out ? "You paged " + esc3(dn(c)) : esc3(dn(c)) + " paged you"} \xB7 ${hhmm(m.t)}</div>`;
-    if (m.recalled) return `<div class="m ${out ? "out" : "in"} recalled" data-mid="${esc3(m.id)}"><i>This message was deleted</i><small><span class="ts">${hhmm(m.t)}</span></small></div>`;
+    if (m.recalled) return `<div class="m ${out ? "out" : "in"} recalled" data-mid="${esc3(m.id)}"><i>This message was deleted</i><small${oldc}><span class="ts">${hhmm(m.t)}</span></small></div>`;
     if (m.kind === "img" || m.kind === "file") {
       const body = !m.data ? "<i>Not available</i>" : m.kind === "img" ? `<img class="aimg" data-act="viewimg" data-id="${esc3(m.id)}" src="${blobUrl(m)}" alt="${esc3(m.name)}">` : `<div class="afile"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc3(m.name)}</b><small>${kb(m.size)}</small></span><button type="button" class="btn sm" data-act="savefile" data-id="${esc3(m.id)}">Save</button></div>`;
-      return `<div class="m ${cls} att" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small><span class="ts">${hhmm(m.t)}</span>${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+      return `<div class="m ${cls} att" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
     }
     if (m.kind === "voice") return `<div class="m ${cls} voice" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc3(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
     const lc = m.kind === "text" ? linkCard(m.text) : null, dec2 = m.id === fresh && !REDUCED && !lc;
-    return `<div class="m ${cls}${lc ? " hasl" : ""}" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}${lc && lc.only ? "" : `<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span>`}${lc ? lc.html : ""}<small><span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+    return `<div class="m ${cls}${lc ? " hasl" : ""}" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}${lc && lc.only ? "" : `<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span>`}${lc ? lc.html : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
   }
   var shownPk = null;
   var stickBottom = true;
@@ -31344,6 +31345,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     renderInfo(c);
     const ms = msgsOf(c.pk).filter(vis), n = ms.length, d = dv[c.pk] || 0;
     let h = "", day = "";
+    const lastOutId = (ms.filter((x) => x.dir === "out" && x.kind !== "sys" && x.kind !== "page").pop() || {}).id;
     ms.forEach((m, i4) => {
       const dl = dayLabel(m.t);
       if (dl !== day) {
@@ -31351,7 +31353,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
         h += `<div class="day">${dl}</div>`;
       }
       if (d && i4 === n - d) h += `<div class="newdiv">${d} new</div>`;
-      h += line(m, c, ms[i4 - 1]);
+      h += line(m, c, ms[i4 - 1], lastOutId);
     });
     if (isGuide(c)) h += `<div class="chips">${QUICK.map((x) => `<button type="button" class="chip" data-act="gq" data-q="${esc3(x)}">${esc3(x)}</button>`).join("")}</div>`;
     log.innerHTML = h || '<div class="empty">No messages yet.<br>Type below and press <b>Send</b>.</div>';
@@ -33321,6 +33323,14 @@ ${inviteLink()}`;
     }
   }
   setInterval(rememberWindow, 4e3);
+  document.addEventListener("focusin", (e) => {
+    if (e.target.id === "inp") document.body.classList.add("kb");
+  });
+  document.addEventListener("focusout", (e) => {
+    if (e.target.id === "inp") setTimeout(() => {
+      if (document.activeElement?.id !== "inp") document.body.classList.remove("kb");
+    }, 120);
+  });
   document.addEventListener("click", async (e) => {
     if (e.target.closest(".rxbar")) setTimeout(hideRx, 0);
     unlock();

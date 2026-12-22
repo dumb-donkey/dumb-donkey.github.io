@@ -582,3 +582,14 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 .lcard:active{transform:scale(.98)}
 .lcard,.lc-t,.lc-t b,.lc-t small{text-align:left!important}
 .log .m .lc-t small{display:block!important;justify-content:flex-start!important;margin:2px 0 0!important;color:#8fa0b4!important;font:11.5px "In",sans-serif!important;letter-spacing:0!important;text-transform:none!important;text-align:left!important}
+
+/* more room for the thread */
+.log .m small.old{display:none!important}.log .m.act small.old{display:flex!important}
+@media (max-width:760px){
+body.kb .app.open .ch{height:44px;margin-bottom:2px;padding:0 8px;gap:8px}
+body.kb .app.open .ch .av{width:30px;height:30px;font-size:12px;border-radius:10px}
+body.kb .app.open .ch small{display:none}
+body.kb .app.open .ch h2{font-size:15px}
+body.kb .app.open .ch .rb{width:34px;height:34px}
+body.kb .log .m.rs{margin-top:9px}body.kb .log .m .lab{margin-bottom:2px}
+}
