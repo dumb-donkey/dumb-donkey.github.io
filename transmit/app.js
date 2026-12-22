@@ -18295,10 +18295,11 @@ zoo`.split("\n");
       let c = await contactGet(from);
       if (c && c.status === "blocked") return null;
       if ((await metaGet("tomb") || {})[from] >= r.created_at) return null;
-      const theirName = String(tag("name")?.[1] || "").slice(0, 40);
+      const theirName = String(tag("name")?.[1] || "").slice(0, 40), theirColor = /^[0-9]$/.test(tag("color")?.[1] || "") ? +tag("color")[1] : -1;
       const note = async () => {
-        if (c && theirName && c.theirName !== theirName) {
-          c.theirName = theirName;
+        if (c && (theirName && c.theirName !== theirName || theirColor >= 0 && c.color !== theirColor)) {
+          if (theirName) c.theirName = theirName;
+          if (theirColor >= 0) c.color = theirColor;
           await contactPut(c);
         }
       };
@@ -18312,6 +18313,7 @@ zoo`.split("\n");
           if (!c.name) c.name = theirName;
         }
         if (theirName) c.theirName = theirName;
+        if (theirColor >= 0) c.color = theirColor;
         await contactPut(c);
         try {
           await this.syncState(c);
@@ -18419,6 +18421,7 @@ zoo`.split("\n");
       if (!await msgAdd(m)) return null;
       c.ts = Math.max(c.ts || 0, m.t);
       if (theirName) c.theirName = theirName;
+      if (theirColor >= 0) c.color = theirColor;
       await contactPut(c);
       this.dispatchEvent(new CustomEvent("msg", { detail: { msg: m, contact: c } }));
       return m;
@@ -18574,7 +18577,7 @@ zoo`.split("\n");
       return Promise.all(out);
     }
     async groupTags(g, extra = []) {
-      return [...g.members.map((pk) => ["p", pk]), ["g", g.gid, g.name], ...(await this.profileTags()).filter((t) => t[0] === "name"), ...extra];
+      return [...g.members.map((pk) => ["p", pk]), ["g", g.gid, g.name], ...(await this.profileTags()).filter((t) => t[0] === "name" || t[0] === "color"), ...extra];
     }
     async sendGroup(gpk, { text = "", kind = "text", audio, mime, ms, reply, sys } = {}) {
       const g = await contactGet(gpk);
@@ -18685,6 +18688,13 @@ zoo`.split("\n");
       if (nm && !fromSelf && (gc.names || {})[from] !== nm) {
         gc.names = { ...gc.names || {}, [from]: nm };
         await contactPut(gc);
+      }
+      {
+        const ct = r.tags.find((t) => t[0] === "color");
+        if (ct && /^[0-9]$/.test(ct[1]) && !fromSelf && (gc.cols || {})[from] !== +ct[1]) {
+          gc.cols = { ...gc.cols || {}, [from]: +ct[1] };
+          await contactPut(gc);
+        }
       }
       const ctl = ["edit", "del", "react"].find((n) => tag(n));
       if (ctl) {
@@ -19001,8 +19011,9 @@ zoo`.split("\n");
       await metaSet("team", null);
     }
     async profileTags() {
-      const n = (await metaGet("profile"))?.name;
-      return n ? [["name", String(n).slice(0, 40)]] : [];
+      const n = (await metaGet("profile"))?.name, mc = (await getSettings()).myColor, t = n ? [["name", String(n).slice(0, 40)]] : [];
+      if (Number.isInteger(mc) && mc >= 0 && mc < 10) t.push(["color", String(mc)]);
+      return t;
     }
     async send(toPk, o = {}) {
       if (o.kind === "file") return this.sendAtt(toPk, o);
@@ -30517,8 +30528,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxy3kdws" : "dev";
-  var VERSION = true ? "0.18.51" : "";
+  var BUILD = true ? "mxy59r4l" : "dev";
+  var VERSION = true ? "0.18.52" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30568,6 +30579,22 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   var isGroup = (c) => !!(c && c.group);
   var personName = (c, pk) => pk === eng.pk ? "You" : C2.get(pk) && C2.get(pk).status === "known" ? dn(C2.get(pk)) : c && c.names && c.names[pk] || npubOf(pk).slice(5, 11);
+  var NEON = ["#5fd4ff", "#b9a2ff", "#5dffb0", "#ffab5e", "#ff7ab8", "#ffd75e", "#ff7a7a", "#7aa8ff", "#2ee6c8", "#c8ff5a"];
+  var NEONNAME = ["Cyan", "Violet", "Mint", "Amber", "Pink", "Gold", "Coral", "Sky", "Teal", "Lime"];
+  var hexRgb2 = (h) => [1, 3, 5].map((i4) => parseInt(h.slice(i4, i4 + 2), 16)).join(",");
+  var curCols = /* @__PURE__ */ new Map();
+  function chatColors(c) {
+    const mine = Number.isInteger(S.myColor) && S.myColor >= 0 && S.myColor < 10 ? S.myColor : 0, out = /* @__PURE__ */ new Map([[eng.pk, mine]]), taken = /* @__PURE__ */ new Set([mine]);
+    const people = isGroup(c) ? c.members.filter((x) => x !== eng.pk) : [c.pk];
+    for (const pk of people) {
+      let i4 = isGroup(c) ? (c.cols || {})[pk] : (C2.get(pk) || {}).color;
+      if (!(i4 >= 0 && i4 < 10)) i4 = hash3(pk) % 10;
+      for (let k = 0; k < 10 && taken.has(i4); k++) i4 = (i4 + 1) % 10;
+      taken.add(i4);
+      out.set(pk, i4);
+    }
+    return out;
+  }
   var COLS3 = ["#6fb7ff", "#7fe3c0", "#ffb86f", "#f58fb0", "#9ad07a", "#e0a3ff", "#7ad0e8", "#f0d36a", "#ff9c8a"];
   var hash3 = (s) => [...s].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
   var av = (c, cls = "") => c.group ? `<div class="av ${cls}" style="background:${COLS3[hash3(c.pk) % COLS3.length]}">${ICO.grp}</div>` : isAI(c) ? `<div class="av ${cls} ai">\u2726</div>` : `<div class="av ${cls}" style="background:${COLS3[hash3(c.pk) % COLS3.length]}">${esc3((dn(c)[0] || "?").toUpperCase())}</div>`;
@@ -31275,8 +31302,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const oldc = out && m.id !== lastOut && m.sent > 0 && ["sent", "delivered", "read"].includes(m.state) ? ' class="old"' : "";
     const start = !prev2 || prev2.dir !== m.dir || prev2.kind === "sys" || prev2.kind === "page" || m.t - prev2.t > 180 || isGroup(c) && prev2.from !== m.from;
     const nm = out ? "YOU" : (isGroup(c) ? personName(c, m.from) : dn(c)).toUpperCase();
-    const lab = start ? `<div class="lab"><b${isGroup(c) && !out ? ` style="color:${COLS3[hash3(m.from || "") % COLS3.length]}"` : ""}>${esc3(nm)}</b><s>${hhmm(m.t)}</s></div>` : "", node = `<i class="nd${start ? "" : " sm"}"></i>`;
+    const lab = start ? `<div class="lab"><b>${esc3(nm)}</b><s>${hhmm(m.t)}</s></div>` : "", node = `<i class="nd${start ? "" : " sm"}"></i>`;
     const big = m.kind === "text" && !m.replyTo && !m.recalled && String(m.text || "").length <= 26 && !/[\n]|https?:/.test(m.text || "");
+    const pcol = NEON[curCols.get(out ? eng.pk : isGroup(c) ? m.from : c.pk)] || (out ? NEON[0] : NEON[1]);
     const cls = `${out ? "out" : "in"} ${start ? "rs" : "cont"}${big ? " big" : ""}${(flyAt.get(m.id) || 0) > Date.now() ? " fly" : ""}${!out && m.id === fresh ? " arr" : ""}`;
     if (m.kind === "sys") return `<div class="sysline">${esc3(m.text)} \xB7 ${hhmm(m.t)}</div>`;
     const who = lab;
@@ -31284,11 +31312,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (m.recalled) return `<div class="m ${out ? "out" : "in"} recalled" data-mid="${esc3(m.id)}"><i>This message was deleted</i><small${oldc}><span class="ts">${hhmm(m.t)}</span></small></div>`;
     if (m.kind === "img" || m.kind === "file") {
       const body = !m.data ? "<i>Not available</i>" : m.kind === "img" ? `<img class="aimg" data-act="viewimg" data-id="${esc3(m.id)}" src="${blobUrl(m)}" alt="${esc3(m.name)}">` : `<div class="afile"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc3(m.name)}</b><small>${kb(m.size)}</small></span><button type="button" class="btn sm" data-act="savefile" data-id="${esc3(m.id)}">Save</button></div>`;
-      return `<div class="m ${cls} att" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+      return `<div class="m ${cls} att" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
     }
-    if (m.kind === "voice") return `<div class="m ${cls} voice" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc3(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+    if (m.kind === "voice") return `<div class="m ${cls} voice" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc3(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
     const lc = m.kind === "text" ? linkCard(m.text) : null, dec2 = m.id === fresh && !REDUCED && !lc;
-    return `<div class="m ${cls}${lc ? " hasl" : ""}" data-mid="${esc3(m.id)}">${node}${who}${quoteOf(m, c)}${lc && lc.only ? "" : `<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span>`}${lc ? lc.html : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+    return `<div class="m ${cls}${lc ? " hasl" : ""}" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}${lc && lc.only ? "" : `<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span>`}${lc ? lc.html : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
   }
   var shownPk = null;
   var stickBottom = true;
@@ -31344,6 +31372,12 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc3(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc3(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc3(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
     renderInfo(c);
     const ms = msgsOf(c.pk).filter(vis), n = ms.length, d = dv[c.pk] || 0;
+    curCols = chatColors(c);
+    {
+      const lg = $("#log"), theirs = isGroup(c) ? NEON[1] : NEON[curCols.get(c.pk)], mineC = NEON[curCols.get(eng.pk)];
+      lg.style.setProperty("--rp", hexRgb2(theirs));
+      lg.style.setProperty("--rc", hexRgb2(mineC));
+    }
     let h = "", day = "";
     const lastOutId = (ms.filter((x) => x.dir === "out" && x.kind !== "sys" && x.kind !== "page").pop() || {}).id;
     ms.forEach((m, i4) => {
@@ -32669,7 +32703,7 @@ ${inviteLink()}`;
     const wallOn = S.liveWall !== false && !calmMotion;
     const dndV = dndOn() ? S.dndUntil - now3() > 3600 ? "tomorrow" : 3600 : 0;
     pan(`${head("Settings")}
-  <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc3(myName)}" placeholder="Your name, e.g. Alex" autocomplete="off"><div class="addr">${esc3(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div></div>
+  <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc3(myName)}" placeholder="Your name, e.g. Alex" autocomplete="off"><div class="addr">${esc3(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div><div class="row2 st"><span class="t">Your colour<small>Your name, dot and glow show in this colour to your friends</small></span></div><div class="swrow">${NEON.map((h, i4) => `<span class="sw ${(Number.isInteger(S.myColor) ? S.myColor : 0) === i4 ? "on" : ""}" data-act="mycolor" data-v="${i4}" title="${NEONNAME[i4]}" style="--c:${h}"></span>`).join("")}</div></div>
   <div class="sec">Share Transmit</div><div class="grp"><div class="pcardin"><div class="warn" style="margin-top:0">Know someone who needs Transmit? Send them the link. It works on Android, iPhone and computers.</div><span class="pb on" data-act="sharelink">Invite someone to Transmit</span></div></div>
   <div class="sec">Safety</div><div class="grp"><div class="pcardin"><button type="button" id="bled" class="bkcard bk-off" style="margin:0" data-act="bkopen"><i></i><span><b id="bktext">Backup</b><small id="bkdesc"></small></span><em>Open \u203A</em></button></div>
   ${switchRow("sync", "Keep my other devices in step", "Sends a private copy of what you send to your own account.", S.syncSelf !== false, "syncself")}
@@ -34115,6 +34149,12 @@ Then tap + and choose Enter a code.`;
       await saveSettings();
       for (const e2 of document.querySelectorAll(".skinrow [data-act=skin]")) e2.classList.toggle("on", e2.dataset.v === S.skin);
       return;
+    }
+    if (a === "mycolor") {
+      S.myColor = +t.dataset.v;
+      await saveSettings();
+      if (sel) renderChat();
+      return panSet();
     }
     if (a === "chatbg") {
       S.chatbg = t.dataset.v;

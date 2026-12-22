@@ -600,3 +600,14 @@ body.kb .app.open .comp .cb,body.kb .app.open .comp .cb .ic{width:38px;height:38
 body.kb .app.open .comp .cb svg{width:20px;height:20px}
 body.kb .app.open .comp .box{height:38px}
 }
+
+/* neon colour per person: name, dot and glow; the words stay near-white */
+.log .m{--pc:#b9a2ff}.log .m.out{--pc:#5fd4ff}
+.log .m .lab{color:var(--pc)!important}
+.m.in .nd{border-color:var(--pc)!important;box-shadow:0 0 10px color-mix(in srgb,var(--pc) 55%,transparent)!important}.m.out .nd{background:var(--pc)!important;box-shadow:0 0 12px var(--pc)!important}.m .nd.sm{background:#46515f!important;box-shadow:none!important}
+.log .m .bt{color:color-mix(in srgb,var(--pc) 9%,#f1f5fa)}
+.log .m.big .bt{color:#fff!important;text-shadow:0 0 16px var(--pc),0 0 4px var(--pc)!important}
+.m.fly .nd,.m.arr .nd{--g:var(--pc)}
+.m.out small,.log .m.out small{color:var(--pc)!important}.dts i.on{background:var(--pc)!important;box-shadow:0 0 5px var(--pc)!important}
+.lcard{border-color:color-mix(in srgb,var(--pc) 45%,transparent)!important;box-shadow:inset 3px 0 0 var(--pc),0 0 14px color-mix(in srgb,var(--pc) 16%,transparent)!important}.lc-ic,.lc-go{color:var(--pc)!important}
+.swrow{display:flex;flex-wrap:wrap;gap:12px;padding:6px 16px 16px}.sw{width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent);cursor:pointer;border:2px solid transparent;box-sizing:border-box}.sw.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 16px var(--c)}
