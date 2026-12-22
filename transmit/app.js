@@ -19045,6 +19045,8 @@ zoo`.split("\n");
       m.ok = 0;
       for (const p of pubs) Promise.resolve(p).then(() => {
         m.ok++;
+        m.sent = m.ok;
+        if (!m.state) m.state = "sent";
         this.dispatchEvent(new CustomEvent("sendprog", { detail: { pk: toPk, id } }));
       }, () => {
       });
@@ -30538,8 +30540,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxyv35in" : "dev";
-  var VERSION = true ? "0.18.54" : "";
+  var BUILD = true ? "mxyyohlv" : "dev";
+  var VERSION = true ? "0.18.55" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
