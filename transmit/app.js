@@ -18809,9 +18809,16 @@ zoo`.split("\n");
       await msgAdd(m);
       const syncOn = await this.syncOn(), prof = await this.profileTags();
       const done = (async () => {
-        let worst = Infinity;
-        const have = new Set(peers);
-        for (let k = 0; k < total; k++) {
+        const have = new Set(peers), counts = new Array(total).fill(0), settles = [];
+        let nextK = 0, doneN = 0;
+        const sendTo = async (pk, tpl, k) => {
+          const ps = this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, pk, k === 0));
+          settles.push(Promise.allSettled(ps).then((rs) => {
+            counts[k] = Math.max(counts[k], rs.filter((x) => x.status === "fulfilled").length);
+          }));
+          return firstOk(ps);
+        };
+        const sendPiece = async (k) => {
           const att = ["att", fid, name, m.mime, String(size), String(k), String(total)], extra = [att];
           if (k === 0 && caption) extra.push(["cap", caption]);
           if (k === 0 && voice) extra.push(["ms", String(ms)]);
@@ -18819,19 +18826,22 @@ zoo`.split("\n");
           const tags = group ? await this.groupTags(g, extra) : [["p", toPk], ...prof, ...extra];
           const tpl = { kind: 14, created_at: now2(), tags, content: data.slice(k * ATT_CHUNK, (k + 1) * ATT_CHUNK) };
           if (syncOn) Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
-          let pending = peers, best = 0;
+          let pending = peers;
           for (let attempt = 0; attempt < 4 && pending.length; attempt++) {
             if (attempt) await new Promise((ok) => setTimeout(ok, 900 * attempt));
-            const res = await Promise.all(pending.map((pk) => Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, pk, k === 0))).then((rs) => rs.filter((x) => x.status === "fulfilled").length)));
-            best = Math.max(best, ...res);
+            const res = await Promise.all(pending.map((pk) => sendTo(pk, tpl, k)));
             pending = pending.filter((pk, j) => !res[j]);
           }
           if (pending.length) pending.forEach((pk) => have.delete(pk));
-          worst = Math.min(worst, group ? 1 : best);
-          m.prog = k + 1;
+          m.prog = ++doneN;
           this.dispatchEvent(new CustomEvent("progress", { detail: { id: fid, pk: toPk, prog: m.prog, n: total } }));
-          await new Promise((ok) => setTimeout(ok, 220));
-        }
+          await new Promise((ok) => setTimeout(ok, 120));
+        };
+        await Promise.all(Array.from({ length: 4 }, async () => {
+          while (nextK < total) await sendPiece(nextK++);
+        }));
+        await Promise.race([Promise.allSettled(settles), new Promise((ok) => setTimeout(ok, 15e3))]);
+        const worst = group ? 1 : Math.min(...counts);
         m.sent = group ? have.size : worst;
         m.total = group ? Math.max(1, peers.length) : RELAYS.length;
         delete m.prog;
@@ -30528,8 +30538,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxy59r4l" : "dev";
-  var VERSION = true ? "0.18.52" : "";
+  var BUILD = true ? "mxyue8ed" : "dev";
+  var VERSION = true ? "0.18.53" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
