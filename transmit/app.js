@@ -18078,7 +18078,7 @@ zoo`.split("\n");
   var msgGet = (id) => run("msgs", "readonly", (st) => st.get(id));
 
   // src/engine.js
-  var RELAYS = ["wss://ovh-vps.tail006a20.ts.net:8443", "wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://relay.snort.social", "wss://relay.nostr.net"];
+  var RELAYS = ["wss://ovh-vps.tail006a20.ts.net:8443", "wss://relay.damus.io", "wss://relay.primal.net", "wss://relay.snort.social", "wss://relay.nostr.net"];
   var VOICE_MAX_B64 = 56e3;
   var VOICE_MAX_MS = 15e3;
   var ATT_MAX = 6e5;
@@ -30538,8 +30538,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxyue8ed" : "dev";
-  var VERSION = true ? "0.18.53" : "";
+  var BUILD = true ? "mxyv35in" : "dev";
+  var VERSION = true ? "0.18.54" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
