@@ -30540,8 +30540,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3n0v8w" : "dev";
-  var VERSION = true ? "0.18.57" : "";
+  var BUILD = true ? "my3nhfk9" : "dev";
+  var VERSION = true ? "0.18.58" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30859,12 +30859,26 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     await metaSet("gm:" + r.gid, { gid: r.gid, pk: r.pk, kind: r.kind, first: r.first, seed: r.seed, scored: r.scored, host: r.host, st: r.st, at: r.at, g: r.game ? r.game.toJSON() : r.g });
     await metaSet("gmidx", [...GM.keys()]);
   };
+  async function gmCleanup() {
+    for (const r of [...GM.values()]) {
+      if (r.ui) continue;
+      const over = (r.game ? r.game.phase : r.g && r.g.phase) === "over";
+      if (!over) continue;
+      if (!C2.get(r.pk)) continue;
+      if (!r.game) gmCreate(r);
+      await gmScoreCheck(r);
+      gmGone(r);
+    }
+    renderList();
+  }
   async function gmLoad() {
     for (const g of await metaGet("gmseen") || []) seenGm.add(g);
     for (const gid of await metaGet("gmidx") || []) {
       const o = await metaGet("gm:" + gid);
       if (o && o.st !== "over") GM.set(gid, o);
     }
+    setTimeout(gmCleanup, 2500);
+    setTimeout(gmCleanup, 9e3);
   }
   var gmSend = (r, msg, alert = false) => eng.control(r.pk, "game", { gid: r.gid, msg, alert }).catch(() => {
   });
@@ -30898,9 +30912,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (!r.game || r.scored) return;
     const out = gmOutcome(r.game);
     if (!out) return;
-    r.scored = true;
     const c = C2.get(r.pk);
     if (!c) return;
+    r.scored = true;
     const sc = c.score || (c.score = { w: 0, l: 0, streak: 0, games: {} }), gs = sc.games[r.kind] || (sc.games[r.kind] = { w: 0, l: 0, d: 0 });
     if (out === "win") {
       sc.w++;
@@ -31094,7 +31108,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       const n = esc3(dn(C2.get(r.pk))), g = gmName(r);
       if (r.st === "asked") return `<div class="req"><div class="h"><b>${n} challenges you to ${g}</b><small>GAME</small></div><div class="acts"><span class="pb on" data-act="gmaccept" data-gid="${r.gid}">Play</span><span class="pb g" data-act="gmdecline" data-gid="${r.gid}">Not now</span></div></div>`;
       if (r.st === "invited") return `<div class="req"><div class="h"><b>Waiting for ${n} to accept ${g}</b><small>GAME</small></div><div class="acts"><span class="pb g" data-act="gmdecline" data-gid="${r.gid}">Cancel</span></div></div>`;
-      return `<div class="req"><div class="h"><b>${g} with ${n}</b><small>IN PLAY</small></div><div class="acts"><span class="pb on" data-act="gmopen" data-gid="${r.gid}">Back to the game</span></div></div>`;
+      const fin = (r.game ? r.game.phase : r.g && r.g.phase) === "over";
+      return `<div class="req"><div class="h"><b>${g} with ${n}</b><small>${fin ? "FINISHED" : "IN PLAY"}</small></div><div class="acts"><span class="pb on" data-act="gmopen" data-gid="${r.gid}">${fin ? "See the result" : "Back to the game"}</span></div></div>`;
     }).join("");
   }
   eng.addEventListener("game", (e) => {
@@ -33707,9 +33722,12 @@ Then tap + and choose Enter a code.`;
       return closePan();
     }
     if (a === "gmhide") {
-      for (const r of GM.values()) if (r.ui) {
-        r.ui.destroy();
-        r.ui = null;
+      for (const r of [...GM.values()]) if (r.ui) {
+        if (r.game && r.game.phase === "over") gmGone(r);
+        else {
+          r.ui.destroy();
+          r.ui = null;
+        }
       }
       tab = "all";
       return goHome();
@@ -34547,6 +34565,7 @@ Then tap + and choose Enter a code.`;
     myName = (await metaGet("profile") || {}).name || "";
     if (await eng.load()) {
       await loadData();
+      await gmLoad();
       await eng.start();
       andSync();
       wire();
