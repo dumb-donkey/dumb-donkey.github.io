@@ -30540,8 +30540,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3jvvla" : "dev";
-  var VERSION = true ? "0.18.56" : "";
+  var BUILD = true ? "my3n0v8w" : "dev";
+  var VERSION = true ? "0.18.57" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30856,7 +30856,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var gmDef = (r) => GAMEDEF[r.kind] || GAMEDEF.battleship;
   var gmName = (r) => gmDef(r).name + (gmDef(r).variant ? " (" + gmDef(r).variant + ")" : "");
   var gmSave = async (r) => {
-    await metaSet("gm:" + r.gid, { gid: r.gid, pk: r.pk, kind: r.kind, first: r.first, seed: r.seed, host: r.host, st: r.st, at: r.at, g: r.game ? r.game.toJSON() : r.g });
+    await metaSet("gm:" + r.gid, { gid: r.gid, pk: r.pk, kind: r.kind, first: r.first, seed: r.seed, scored: r.scored, host: r.host, st: r.st, at: r.at, g: r.game ? r.game.toJSON() : r.g });
     await metaSet("gmidx", [...GM.keys()]);
   };
   async function gmLoad() {
@@ -30871,15 +30871,73 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function gmCreate(r) {
     const d = gmDef(r), o = { send: (m) => gmSend(r, m, d.alert(m)), onSave: () => {
       gmSave(r);
-    }, onChange: (g) => gmTurn(r, g), onEvent: (n) => gmBuzz(r, n) };
+    }, onChange: (g) => {
+      gmTurn(r, g);
+      gmScoreCheck(r);
+    }, onEvent: (n) => gmBuzz(r, n) };
     r.game = r.g ? d.restore(r.g, o) : d.make({ ...o, host: r.host }, r);
     r.wasMine = !!r.game.myTurn;
+    setTimeout(() => gmScoreCheck(r), 0);
     return r.game;
   }
   function gmTurn(r, g) {
     const mine = !!g.myTurn;
     if (mine && !r.wasMine && !r.ui && r.kind !== "battleship" && g.phase !== "over") gmNote(r, "\u{1F3AE} Your turn in " + gmName(r) + " against " + dn(C2.get(r.pk)), [20, 60, 20]);
     r.wasMine = mine;
+  }
+  function gmOutcome(g) {
+    if (!g || g.phase !== "over") return null;
+    const w = g.winner;
+    if (w === "me") return "win";
+    if (w === "them") return "loss";
+    if (typeof w === "number") return w === 0 ? "draw" : w === g.me ? "win" : "loss";
+    return null;
+  }
+  var gmNameOf = (k) => GAMEDEF[k] ? GAMEDEF[k].name + (GAMEDEF[k].variant ? " (" + GAMEDEF[k].variant + ")" : "") : k;
+  async function gmScoreCheck(r) {
+    if (!r.game || r.scored) return;
+    const out = gmOutcome(r.game);
+    if (!out) return;
+    r.scored = true;
+    const c = C2.get(r.pk);
+    if (!c) return;
+    const sc = c.score || (c.score = { w: 0, l: 0, streak: 0, games: {} }), gs = sc.games[r.kind] || (sc.games[r.kind] = { w: 0, l: 0, d: 0 });
+    if (out === "win") {
+      sc.w++;
+      gs.w++;
+      sc.streak = sc.streak > 0 ? sc.streak + 1 : 1;
+    } else if (out === "loss") {
+      sc.l++;
+      gs.l++;
+      sc.streak = sc.streak < 0 ? sc.streak - 1 : -1;
+    } else {
+      gs.d++;
+      sc.streak = 0;
+    }
+    await contactPut(c);
+    gmSave(r);
+    const lead = sc.w === sc.l ? "Tied " + sc.w + "-" + sc.l : (sc.w > sc.l ? "You lead " : dn(c) + " leads ") + Math.max(sc.w, sc.l) + "-" + Math.min(sc.w, sc.l);
+    const text = (out === "win" ? "You won " : out === "loss" ? "You lost " : "Draw in ") + gmNameOf(r.kind) + " \xB7 " + lead;
+    putMsg({ id: "gmres-" + r.gid, pk: r.pk, dir: "out", from: eng.pk, t: Math.floor(Date.now() / 1e3), kind: "sys", text, local: true });
+    msgPut(M2.get(r.pk).find((x) => x.id === "gmres-" + r.gid));
+    if (sel === r.pk) renderChat();
+    renderList();
+    const b = $("#updone");
+    if (b) {
+      b.textContent = "\u{1F3C6} " + text;
+      b.hidden = false;
+      setTimeout(() => {
+        b.hidden = true;
+      }, 5e3);
+    }
+  }
+  function panScore(pk) {
+    const c = C2.get(pk), sc = c && c.score;
+    if (!sc) return;
+    const NAME = esc3(dn(c)).toUpperCase();
+    const rows = Object.entries(sc.games).filter(([k, v]) => GAMEDEF[k] && v.w + v.l + v.d).map(([k, v]) => `<div class="sc"><span>${esc3(gmNameOf(k))}</span><span class="sn"><span style="color:var(--ac)">${v.w}</span> \u2013 <span style="color:#b9a2ff">${v.l}</span></span></div>`).join("");
+    const st = sc.streak >= 2 ? `YOU HAVE WON ${sc.streak} IN A ROW` : sc.streak <= -2 ? `${NAME} HAS WON ${-sc.streak} IN A ROW` : "";
+    pan(`<div class="sub2" style="margin-top:6px">YOU  VS  ${NAME}</div><div class="big2">${sc.w} \u2013 ${sc.l}</div><div class="sub2" style="margin-bottom:8px">${st}</div>${rows}<span class="gbtn on" data-act="scoregame" style="margin-top:16px">Challenge ${esc3(dn(c))} to a game</span>`, true);
   }
   function gmNote(r, text, vib) {
     try {
@@ -31381,7 +31439,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       log.scrollTop = 0;
       return;
     }
-    head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc3(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc3(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc3(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
+    head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc3(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc3(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${!isGroup(c) && c.score && c.score.w + c.score.l > 0 ? `<button type="button" class="scorechip" data-act="scoreopen" data-pk="${c.pk}">${c.score.w} \u2013 ${c.score.l}</button>` : ""}${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc3(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
     renderInfo(c);
     const ms = msgsOf(c.pk).filter(vis), n = ms.length, d = dv[c.pk] || 0;
     curCols = chatColors(c);
@@ -32215,13 +32273,14 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     doSend({ kind: "voice", audio: out.audio, mime: out.mime, ms: out.ms });
   }
   function pan(h, sheet = false) {
+    $("#pan").classList.remove("gamem");
     $("#pan").innerHTML = `<div class="pcard">${sheet ? '<div class="grab"></div>' : ""}${h}</div>`;
     $("#pan").classList.toggle("sheetm", !!sheet);
     $("#pan").classList.add("on");
   }
   function closePan() {
     scanStop();
-    $("#pan").classList.remove("on", "sheetm");
+    $("#pan").classList.remove("on", "sheetm", "gamem");
   }
   var IC = { logout: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9", x: "M6 6l12 12M18 6L6 18", bell: "M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20h4", moon: "M20 14A8 8 0 1110 4a6 6 0 0010 10z", link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1", eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6", pen: "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3", phone: "M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2", pin: "M12 17v5M8 3h8l-1 7 3 4H6l3-4z", mute: "M5 9v6h4l5 4V5L9 9zM18 9l4 6M22 9l-4 6", arch: "M3 5h18v4H3zM5 9v10h14V9M10 13h4", unread: "M4 6h16v12H4zM4 7l8 6 8-6", block: "M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", copy: "M9 9h11v11H9zM5 15V5h10", key: "M15 8a4 4 0 11-3 6.6L4 22v-3h3v-3h3l2.4-2.4", share: "M12 15V3M7 8l5-5 5 5M5 14v6h14v-6", down: "M12 4v12M7 11l5 5 5-5M5 20h14", sync: "M20 8a8 8 0 00-14-2M4 4v4h4M4 16a8 8 0 0014 2M20 20v-4h-4", chip: "M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4", type: "M5 5h14M12 5v14M9 19h6", lock: "M5 11h14v9H5zM8 11V8a4 4 0 018 0v3", dev: "M3 5h12v9H3zM7 18h4M19 8h-1v10h1z", qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v6h-6", sig: "M3 13.5L17 6.5 13.2 19 11.2 14zM15.5 3a8.5 8.5 0 015.5 5.5" };
   var svg = (k) => `<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
@@ -33612,6 +33671,8 @@ Then tap + and choose Enter a code.`;
       await saveSettings();
       return panSet();
     }
+    if (a === "scoreopen") return panScore(t.dataset.pk);
+    if (a === "scoregame") return panCartridges();
     if (a === "cartopen") return panCartridges();
     if (a === "gamepick") return panGame(t.dataset.kind);
     if (a === "gmhow") return gmHow(t.dataset.kind);

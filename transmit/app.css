@@ -611,3 +611,9 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 .m.out small,.log .m.out small{color:var(--pc)!important}.dts i.on{background:var(--pc)!important;box-shadow:0 0 5px var(--pc)!important}
 .lcard{border-color:color-mix(in srgb,var(--pc) 45%,transparent)!important;box-shadow:inset 3px 0 0 var(--pc),0 0 14px color-mix(in srgb,var(--pc) 16%,transparent)!important}.lc-ic,.lc-go{color:var(--pc)!important}
 .swrow{display:flex;flex-wrap:wrap;gap:12px;padding:6px 16px 16px}.sw{width:34px;height:34px;border-radius:50%;background:var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent);cursor:pointer;border:2px solid transparent;box-sizing:border-box}.sw.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 16px var(--c)}
+
+/* scoreboard */
+.scorechip{flex:none;margin:0 2px;padding:5px 11px;border-radius:14px;border:1px solid rgba(95,212,255,.45);background:rgba(95,212,255,.1);color:#bff0ff;font:600 12.5px "In",sans-serif;letter-spacing:.08em;box-shadow:0 0 12px rgba(95,212,255,.25);cursor:pointer}
+.sub2{text-align:center;color:#8fa0b4;font:500 11px "In",sans-serif;letter-spacing:.2em}.big2{font:700 44px "In",sans-serif;text-align:center;letter-spacing:.06em;color:#fff;text-shadow:0 0 18px var(--ac);margin:6px 0 0}
+.sc{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid rgba(190,215,235,.1);font:500 15px "In",sans-serif;color:var(--tx)}.sc .sn{font:700 17px "In",sans-serif;letter-spacing:.06em}
+@media (max-width:760px){.ch .scorechip{padding:4px 9px;font-size:12px}}
