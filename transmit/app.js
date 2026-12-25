@@ -30540,8 +30540,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "mxyyohlv" : "dev";
-  var VERSION = true ? "0.18.55" : "";
+  var BUILD = true ? "my3jvvla" : "dev";
+  var VERSION = true ? "0.18.56" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -32527,7 +32527,7 @@ ${inviteLink()}`;
   var bigopt = (act, t, sub) => `<div class="bigopt" data-act="${act}"><b>${t}</b><small>${sub}</small></div>`;
   function panMenu() {
     scanStop();
-    pan(`${head("Add someone")}<p class="warn" style="margin-top:0">Connect with a person using a short code. No scanning.</p>${bigopt("codeshow", "Share my code", "Get a code to send to them")}${bigopt("codeenter", "Enter a code", "They sent you one")}<div class="sec">Other</div><div class="grp"><div class="row2" data-act="addtab" data-v="group"><span class="t">Make a group chat</span><span class="v">\u203A</span></div><div class="row2" data-act="teamopen"><span class="t">Team<small>Everyone you work with, in one list</small></span><span class="v">\u203A</span></div></div>`, true);
+    pan(`${head("Add someone")}<p class="warn" style="margin-top:0">Connect with a person using a short code. No scanning.</p>${bigopt("codeshow", "Share my code", "Get a code to send to them")}${bigopt("codeenter", "Enter a code", "They sent you one")}${bigopt("sharelink", "Invite someone to Transmit", "Send the app link to someone new")}<div class="sec">Other</div><div class="grp"><div class="row2" data-act="addtab" data-v="group"><span class="t">Make a group chat</span><span class="v">\u203A</span></div><div class="row2" data-act="teamopen"><span class="t">Team<small>Everyone you work with, in one list</small></span><span class="v">\u203A</span></div></div>`, true);
   }
   async function panShare(err = "") {
     scanStop();
@@ -32716,7 +32716,7 @@ ${inviteLink()}`;
     const dndV = dndOn() ? S.dndUntil - now3() > 3600 ? "tomorrow" : 3600 : 0;
     pan(`${head("Settings")}
   <div class="grp"><div class="prof"><div class="pi"><input type="text" id="myname" maxlength="40" value="${esc3(myName)}" placeholder="Your name, e.g. Alex" autocomplete="off"><div class="addr">${esc3(eng.npub)}</div></div></div><div class="row2 st"><span class="t"><small>My address is how people reach you. Your name is what they see.</small></span><span class="pbtn on" data-act="savename">Save name</span><span class="pbtn" data-act="copy">Copy</span></div><div class="msgline" id="namemsg" style="padding:0 16px 8px"></div><div class="row2 st"><span class="t">Your colour<small>Your name, dot and glow show in this colour to your friends</small></span></div><div class="swrow">${NEON.map((h, i4) => `<span class="sw ${(Number.isInteger(S.myColor) ? S.myColor : 0) === i4 ? "on" : ""}" data-act="mycolor" data-v="${i4}" title="${NEONNAME[i4]}" style="--c:${h}"></span>`).join("")}</div></div>
-  <div class="sec">Share Transmit</div><div class="grp"><div class="pcardin"><div class="warn" style="margin-top:0">Know someone who needs Transmit? Send them the link. It works on Android, iPhone and computers.</div><span class="pb on" data-act="sharelink">Invite someone to Transmit</span></div></div>
+
   <div class="sec">Safety</div><div class="grp"><div class="pcardin"><button type="button" id="bled" class="bkcard bk-off" style="margin:0" data-act="bkopen"><i></i><span><b id="bktext">Backup</b><small id="bkdesc"></small></span><em>Open \u203A</em></button></div>
   ${switchRow("sync", "Keep my other devices in step", "Sends a private copy of what you send to your own account.", S.syncSelf !== false, "syncself")}
 </div>
@@ -33479,7 +33479,7 @@ Then tap + and choose Enter a code.`;
         if (navigator.share) await navigator.share({ text: msg });
         else {
           await navigator.clipboard.writeText(msg);
-          t.textContent = "Message copied";
+          (t.querySelector("b") || t).textContent = "Message copied";
         }
       } catch (err) {
       }
