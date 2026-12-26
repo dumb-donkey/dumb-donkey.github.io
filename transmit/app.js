@@ -18536,6 +18536,25 @@ zoo`.split("\n");
       const tpl = { kind: 14, created_at: now2(), tags: [["p", this.pk], ["fnote", String(m.id).slice(0, 40), String(m.t)]], content: JSON.stringify({ text: String(m.text || "").slice(0, 8e3) }) };
       await Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
     }
+    // a picture or file saved in Files: sent to my own address in pieces, exactly like a normal attachment
+    async filesAtt(m) {
+      if (!await this.syncOn() || !m.data || !/^[0-9a-f]{16}$/.test(m.id)) return;
+      const total = Math.ceil(m.data.length / ATT_CHUNK);
+      let next = 0;
+      const one = async (k) => {
+        const tags = [["p", this.pk], ["fnote", m.id, String(m.t)], ["att", m.id, m.name, m.mime, String(m.size), String(k), String(total)]];
+        if (k === 0 && m.text) tags.push(["cap", m.text]);
+        const tpl = { kind: 14, created_at: now2(), tags, content: m.data.slice(k * ATT_CHUNK, (k + 1) * ATT_CHUNK) };
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (attempt) await new Promise((ok) => setTimeout(ok, 900 * attempt));
+          if (await firstOk(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk, k === 0)))) break;
+        }
+        await new Promise((ok) => setTimeout(ok, 120));
+      };
+      await Promise.all(Array.from({ length: 4 }, async () => {
+        while (next < total) await one(next++);
+      }));
+    }
     async filesDel(id) {
       if (!await this.syncOn()) return;
       const tpl = { kind: 14, created_at: now2(), tags: [["p", this.pk], ["fdel", String(id).slice(0, 40)]], content: "" };
@@ -18543,6 +18562,10 @@ zoo`.split("\n");
     }
     async ingestFiles(r, fn) {
       if (!await this.syncOn()) return null;
+      if (r.tags.find((t2) => t2[0] === "att")) {
+        const fc = await contactGet("files");
+        return fc ? this.ingestAtt(r, "files", "out", fc, this.pk) : null;
+      }
       if (fn[0] === "fdel") {
         this.dispatchEvent(new CustomEvent("filesdel", { detail: { id: String(fn[1] || "") } }));
         return null;
@@ -30813,8 +30836,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my4542sb" : "dev";
-  var VERSION = true ? "0.18.77" : "";
+  var BUILD = true ? "my48mzt7" : "dev";
+  var VERSION = true ? "0.18.78" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -32273,7 +32296,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       error();
       return;
     }
-    const t = now3(), id = "f" + Date.now() + Math.random().toString(36).slice(2, 6), file = opts.kind === "file";
+    const t = now3(), file = opts.kind === "file", id = file ? [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("") : "f" + Date.now() + Math.random().toString(36).slice(2, 6);
     const img = file && IMG_TYPES.includes(opts.mime);
     const m = file ? { id, pk: c.pk, dir: "out", from: eng.pk, t, kind: img ? "img" : "file", name: opts.name, mime: img ? opts.mime : "application/octet-stream", size: opts.size, text: opts.caption || "", data: opts.data, sent: 1, total: 1, state: "read", local: true } : { id, pk: c.pk, dir: "out", from: eng.pk, t, kind: "text", text: (opts.text || "").trim(), sent: 1, total: 1, state: "read", local: true };
     if (!file && !m.text) return;
@@ -32281,7 +32304,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     await msgAdd(m);
     putMsg(m);
     flyAt.set(m.id, Date.now() + 1500);
-    if (!file) eng.filesNote(m).catch(() => {
+    (file ? eng.filesAtt(m) : eng.filesNote(m)).catch(() => {
     });
     c.ts = t;
     c.read = t;
