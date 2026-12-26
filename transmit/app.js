@@ -13726,13 +13726,13 @@
           return relay.countWithHLL([filter], { id: params?.id }).catch(() => null);
         })
       );
-      let count3 = 0;
+      let count4 = 0;
       let hll;
       for (const response of responses) {
         if (!response)
           continue;
-        if (response.count > count3)
-          count3 = response.count;
+        if (response.count > count4)
+          count4 = response.count;
         if (!response.hll || response.hll.length !== 512)
           continue;
         const registers = hllDecode(response.hll);
@@ -13740,7 +13740,7 @@
           continue;
         hll = mergeHll(hll || new Uint8Array(0), registers);
       }
-      return hll ? { count: count3, hll: hllEncode(hll) } : { count: count3 };
+      return hll ? { count: count4, hll: hllEncode(hll) } : { count: count4 };
     }
     publish(relays, event, params) {
       return relays.map(normalizeURL).map(async (url, i22, arr) => {
@@ -17986,6 +17986,7 @@ zoo`.split("\n");
     contactGet: () => contactGet,
     contactPut: () => contactPut,
     contactsAll: () => contactsAll,
+    dropDb: () => dropDb,
     getSettings: () => getSettings,
     metaGet: () => metaGet,
     metaSet: () => metaSet,
@@ -18000,10 +18001,85 @@ zoo`.split("\n");
     unreadTotal: () => unreadTotal,
     wipeAll: () => wipeAll
   });
+
+  // src/accounts.js
+  var accounts_exports = {};
+  __export(accounts_exports, {
+    activeDb: () => activeDb,
+    add: () => add2,
+    count: () => count,
+    cur: () => cur,
+    reg: () => reg,
+    remove: () => remove,
+    setActive: () => setActive,
+    update: () => update
+  });
+  var KEY = "tx-accts";
+  var fresh = () => ({ active: "main", list: [{ id: "main", name: "", db: "transmit" }] });
+  function reg() {
+    try {
+      const j = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (j && Array.isArray(j.list) && j.list.length) {
+        if (!j.list.some((a) => a.id === j.active)) j.active = j.list[0].id;
+        return j;
+      }
+    } catch (e) {
+    }
+    return fresh();
+  }
+  function save(j) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(j));
+    } catch (e) {
+    }
+    return j;
+  }
+  var cur = () => {
+    const j = reg();
+    return j.list.find((a) => a.id === j.active) || j.list[0];
+  };
+  var activeDb = () => cur().db;
+  var count = () => reg().list.length;
+  function update(id, patch) {
+    const j = reg(), a = j.list.find((x) => x.id === id);
+    if (!a) return;
+    Object.assign(a, patch);
+    save(j);
+  }
+  function add2(name) {
+    const j = reg(), id = "a" + Date.now().toString(36), prev2 = j.active;
+    j.list.push({ id, name: String(name || "").trim().slice(0, 24), db: "transmit-" + id, from: prev2 });
+    j.active = id;
+    save(j);
+    return id;
+  }
+  function setActive(id) {
+    const j = reg();
+    if (j.list.some((a) => a.id === id)) {
+      j.active = id;
+      save(j);
+    }
+  }
+  function remove(id) {
+    const j = reg();
+    const gone = j.list.find((a) => a.id === id);
+    j.list = j.list.filter((a) => a.id !== id);
+    if (!j.list.length) return save(fresh());
+    if (j.active === id) j.active = gone && gone.from && j.list.some((a) => a.id === gone.from) ? gone.from : j.list[0].id;
+    return save(j);
+  }
+
+  // src/store.js
   var dbp;
+  var dbName = "transmit";
   function db() {
     if (!dbp) dbp = new Promise((res, rej) => {
-      const r = indexedDB.open("transmit", 1);
+      try {
+        dbName = activeDb();
+      } catch (e) {
+        dbName = "transmit";
+      }
+      const r = indexedDB.open(dbName, 1);
       r.onupgradeneeded = () => {
         const d = r.result;
         d.createObjectStore("meta");
@@ -18076,6 +18152,22 @@ zoo`.split("\n");
   }
   var msgCount = () => run("msgs", "readonly", (s) => s.count());
   var msgGet = (id) => run("msgs", "readonly", (st) => st.get(id));
+  async function dropDb(name) {
+    try {
+      const d = await db();
+      d.close();
+    } catch (e) {
+    }
+    dbp = null;
+    await new Promise((res) => {
+      try {
+        const r = indexedDB.deleteDatabase(name || dbName);
+        r.onsuccess = r.onerror = r.onblocked = () => res();
+      } catch (e) {
+        res();
+      }
+    });
+  }
 
   // src/engine.js
   var RELAYS = ["wss://ovh-vps.tail006a20.ts.net:8443", "wss://relay.damus.io", "wss://relay.primal.net", "wss://relay.snort.social", "wss://relay.nostr.net"];
@@ -19311,24 +19403,24 @@ zoo`.split("\n");
     const api = { stop: () => finish(true), cancel: () => finish(false) };
     return api;
   }
-  var cur = null;
+  var cur2 = null;
   function toggle(audio, mime, onEnd) {
-    if (cur) {
-      cur.pause();
-      const was = cur;
-      cur = null;
+    if (cur2) {
+      cur2.pause();
+      const was = cur2;
+      cur2 = null;
       onEnd && onEnd();
       if (was._id === audio.slice(0, 40)) return false;
     }
     const a = new Audio("data:" + mime + ";base64," + audio);
     a._id = audio.slice(0, 40);
-    cur = a;
+    cur2 = a;
     a.onended = () => {
-      cur = null;
+      cur2 = null;
       onEnd && onEnd();
     };
     a.play().catch(() => {
-      cur = null;
+      cur2 = null;
       onEnd && onEnd();
     });
     return true;
@@ -21380,7 +21472,7 @@ zoo`.split("\n");
       if (!placing()) drawSea();
       drawFleet();
     };
-    const update = (dt) => {
+    const update2 = (dt) => {
       for (const f of fx) {
         f.t += dt;
         if (f.done && f.t >= f.d && !f.fired) {
@@ -21464,7 +21556,7 @@ zoo`.split("\n");
         lastAim = ui.aim;
         cc.stat("TARGET", ui.aim >= 0 ? coord(ui.aim) : "--");
       }
-      update(dt);
+      update2(dt);
       drawAll();
     };
     const mouseLike = (e) => e.pointerType === "mouse";
@@ -22464,12 +22556,12 @@ zoo`.split("\n");
   var sha2 = async (s) => hex2(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))));
   var rand = () => hex2(crypto.getRandomValues(new Uint8Array(16)));
   var other = (w) => w === "me" ? "them" : "me";
-  async function deriveDice(seed, nonce, round, count3) {
+  async function deriveDice(seed, nonce, round, count4) {
     const out = [];
     let ctr = 0;
-    while (out.length < count3) {
+    while (out.length < count4) {
       const h = await sha2(`d|${seed}|${nonce}|${round}|${ctr++}`);
-      for (let i4 = 0; i4 < h.length - 1 && out.length < count3; i4 += 2) {
+      for (let i4 = 0; i4 < h.length - 1 && out.length < count4; i4 += 2) {
         const v = parseInt(h.slice(i4, i4 + 2), 16);
         if (v < 252) out.push(v % 6 + 1);
       }
@@ -22477,7 +22569,7 @@ zoo`.split("\n");
     return out;
   }
   var countFace = (dice, f) => dice.filter((d) => d === f || f !== 1 && d === 1).length;
-  var raises = (q2, f2, cur2) => !cur2 || q2 > cur2.q || q2 === cur2.q && f2 > cur2.f;
+  var raises = (q2, f2, cur3) => !cur3 || q2 > cur3.q || q2 === cur3.q && f2 > cur3.f;
   function bidProbability(myDice, oppN, q2, f) {
     const k = q2 - countFace(myDice, f);
     if (k <= 0) return 1;
@@ -22774,7 +22866,7 @@ zoo`.split("\n");
     }
   };
   function botAct(game, level = 2, rng = Math.random) {
-    const mine = game.dice, oppN = game.n.them, cur2 = game.curBid, total = game.total;
+    const mine = game.dice, oppN = game.n.them, cur3 = game.curBid, total = game.total;
     const bestFace = () => {
       let bf = 2, bc = -1;
       for (let f = 1; f <= FACES; f++) {
@@ -22786,14 +22878,14 @@ zoo`.split("\n");
       }
       return bf;
     };
-    if (!cur2) {
+    if (!cur3) {
       const f = bestFace(), q2 = Math.max(1, Math.min(total, Math.round(countFace(mine, f) + oppN * (f === 1 ? 1 / 6 : 1 / 3) * (level === 1 ? 1.1 : 0.55))));
       return game.bid(q2, f);
     }
-    const P = bidProbability(mine, oppN, cur2.q, cur2.f), thr = level === 1 ? 0.2 + rng() * 0.3 : level === 2 ? 0.33 : 0.4;
+    const P = bidProbability(mine, oppN, cur3.q, cur3.f), thr = level === 1 ? 0.2 + rng() * 0.3 : level === 2 ? 0.33 : 0.4;
     if (P < thr + (rng() - 0.5) * 0.12) return game.call();
     const cands = [];
-    for (let q2 = cur2.q; q2 <= Math.min(total, cur2.q + 2); q2++) for (let f = 1; f <= FACES; f++) if (raises(q2, f, cur2)) cands.push({ q: q2, f, p: bidProbability(mine, oppN, q2, f), step: (q2 - cur2.q) * 6 + f });
+    for (let q2 = cur3.q; q2 <= Math.min(total, cur3.q + 2); q2++) for (let f = 1; f <= FACES; f++) if (raises(q2, f, cur3)) cands.push({ q: q2, f, p: bidProbability(mine, oppN, q2, f), step: (q2 - cur3.q) * 6 + f });
     const bluff = rng() < (level === 1 ? 0.25 : level === 2 ? 0.14 : 0.1), good = cands.filter((c) => c.p >= (bluff ? 0.12 : 0.45)).sort((a, b) => a.step - b.step);
     if (!good.length) return game.call();
     const pickIt = good[Math.min(good.length - 1, Math.floor(rng() * Math.min(3, good.length)))];
@@ -22980,7 +23072,7 @@ zoo`.split("\n");
       cx.restore();
     };
     const bidPanel = () => {
-      const y0 = H * 0.33, hh = H * 0.33, cur2 = game.curBid;
+      const y0 = H * 0.33, hh = H * 0.33, cur3 = game.curBid;
       cx.save();
       rr(W2 * 0.06, y0, W2 * 0.88, hh, 12);
       cx.fillStyle = "rgba(24,12,4,.58)";
@@ -22991,28 +23083,28 @@ zoo`.split("\n");
       cx.textAlign = "center";
       cx.textBaseline = "middle";
       const cxm = W2 / 2;
-      const label = rv ? game.callBy === "me" ? `YOU CALLED LIAR!` : `${names.them} CALLED LIAR!` : game.phase === "setup" || game.phase === "idle" ? "ROLLING DICE\u2026" : cur2 ? cur2.by === "me" ? "YOUR BID" : `${names.them} BIDS` : game.myTurn ? "OPEN THE BIDDING" : "WAITING FOR THE OPENING BID";
+      const label = rv ? game.callBy === "me" ? `YOU CALLED LIAR!` : `${names.them} CALLED LIAR!` : game.phase === "setup" || game.phase === "idle" ? "ROLLING DICE\u2026" : cur3 ? cur3.by === "me" ? "YOUR BID" : `${names.them} BIDS` : game.myTurn ? "OPEN THE BIDDING" : "WAITING FOR THE OPENING BID";
       cx.fillStyle = `rgba(${AC},.8)`;
       cx.font = `600 ${Math.max(10, H * 0.04)}px Georgia,'Times New Roman',serif`;
       cx.fillText(label, cxm, y0 + hh * 0.16);
-      if (cur2) {
+      if (cur3) {
         const big = hh * 0.46, pulse = 1 + 0.03 * Math.sin(T * 4);
         cx.font = `700 ${big}px Georgia,'Times New Roman',serif`;
-        cx.fillStyle = cur2.by === "me" ? "#fff1cf" : "#ffbe5c";
+        cx.fillStyle = cur3.by === "me" ? "#fff1cf" : "#ffbe5c";
         cx.shadowColor = cx.fillStyle;
         cx.shadowBlur = 16;
         cx.save();
         cx.translate(cxm - big * 0.55, y0 + hh * 0.54);
         cx.scale(pulse, pulse);
-        cx.fillText(cur2.q + " \xD7", 0, 0);
+        cx.fillText(cur3.q + " \xD7", 0, 0);
         cx.restore();
         cx.shadowBlur = 0;
-        const t = { v: cur2.f, roll: 0, flip: 1, hit: false, pop: 0 };
+        const t = { v: cur3.f, roll: 0, flip: 1, hit: false, pop: 0 };
         die(cxm + big * 0.78, y0 + hh * 0.54, big * 0.95, t, "me");
         const cnt = rv ? countLabel : "";
         cx.fillStyle = "rgba(246,231,193,.8)";
         cx.font = `600 ${Math.max(10, H * 0.04)}px Georgia,'Times New Roman',serif`;
-        cx.fillText(rv ? cnt || "COUNTING\u2026" : cur2.f === 1 ? "ones only (not wild)" : "1s are wild", cxm, y0 + hh * 0.9);
+        cx.fillText(rv ? cnt || "COUNTING\u2026" : cur3.f === 1 ? "ones only (not wild)" : "1s are wild", cxm, y0 + hh * 0.9);
       } else {
         cx.fillStyle = "rgba(246,231,193,.35)";
         cx.font = `700 ${hh * 0.3}px Georgia,'Times New Roman',serif`;
@@ -23921,7 +24013,7 @@ zoo`.split("\n");
         console.error(e);
       }
       if (rawTurn && !k.over && o.turnGlow !== false) {
-        const u = 0.5 + 0.5 * Math.sin(k.T * 3.2), fresh2 = Math.max(0, 1 - (k.T - (k.turnAt || -9)) / 0.9), a = 0.1 + 0.07 * u + 0.28 * fresh2;
+        const u = 0.5 + 0.5 * Math.sin(k.T * 3.2), fresh3 = Math.max(0, 1 - (k.T - (k.turnAt || -9)) / 0.9), a = 0.1 + 0.07 * u + 0.28 * fresh3;
         cx.save();
         cx.lineWidth = 5;
         cx.strokeStyle = `rgba(${k.AC.join(",")},${a})`;
@@ -24205,18 +24297,18 @@ zoo`.split("\n");
     let pickM = ms[0];
     const budget = { n: 4e4 };
     for (let d = 2; d <= 7; d++) {
-      let best = -Infinity, cur2 = ms[0];
+      let best = -Infinity, cur3 = ms[0];
       const b2 = { n: budget.n };
       for (const m of ms) {
         const v = rate(m, d - 1, b2);
         if (v > best) {
           best = v;
-          cur2 = m;
+          cur3 = m;
         }
         if (b2.n <= 0) break;
       }
       if (b2.n <= 0 && d > 2) break;
-      pickM = cur2;
+      pickM = cur3;
       budget.n = b2.n;
       if (best > 5e4 || budget.n <= 0) break;
     }
@@ -24858,7 +24950,7 @@ zoo`.split("\n");
   __export(checkers_exports, {
     N: () => N3,
     botPick: () => botPick5,
-    count: () => count,
+    count: () => count2,
     createGame: () => createGame3,
     idx: () => idx4,
     isKing: () => isKing,
@@ -24920,7 +25012,7 @@ zoo`.split("\n");
     return jumps.length ? jumps : steps;
   }
   var same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, k) => x === b[k]);
-  var count = (b, p) => {
+  var count2 = (b, p) => {
     let n = 0;
     for (const v of b) if (v && owner(v) === p) n++;
     return n;
@@ -25230,7 +25322,7 @@ zoo`.split("\n");
         return `${opts.names?.them || "RIVAL"} is thinking\u2026`;
       },
       hud(g, cc) {
-        const a = count(g.state.board, g.me), b = count(g.state.board, 3 - g.me);
+        const a = count2(g.state.board, g.me), b = count2(g.state.board, 3 - g.me);
         cc.stat("YOU", a);
         cc.stat("RIVAL", b);
         cc.stat("KINGS", kings(g.state.board, g.me));
@@ -25399,7 +25491,7 @@ zoo`.split("\n");
   __export(reversi_exports, {
     N: () => N4,
     botPick: () => botPick6,
-    count: () => count2,
+    count: () => count3,
     createGame: () => createGame4,
     flipsFor: () => flipsFor,
     idx: () => idx5,
@@ -25430,7 +25522,7 @@ zoo`.split("\n");
     for (let i4 = 0; i4 < N4 * N4; i4++) if (!b[i4] && flipsFor(b, i4, p).length) o.push(i4);
     return o;
   };
-  var count2 = (b, p) => {
+  var count3 = (b, p) => {
     let n = 0;
     for (const v of b) if (v === p) n++;
     return n;
@@ -25464,7 +25556,7 @@ zoo`.split("\n");
       } else {
         st.over = true;
         st.turn = 0;
-        const a = count2(st.board, 1), b = count2(st.board, 2);
+        const a = count3(st.board, 1), b = count3(st.board, 2);
         st.winner = a > b ? 1 : b > a ? 2 : 0;
       }
       return { flips, passed };
@@ -25548,14 +25640,14 @@ zoo`.split("\n");
     }
     const mine = legalFor(b, p).length, theirs = legalFor(b, 3 - p).length;
     s += (mine - theirs) * 6;
-    if (empties < 12) s += (count2(b, p) - count2(b, 3 - p)) * (14 - empties) * 0.6;
+    if (empties < 12) s += (count3(b, p) - count3(b, 3 - p)) * (14 - empties) * 0.6;
     return s;
   }
   function negamax3(b, depth, alpha, beta, p) {
     const mv = legalFor(b, p);
     if (!mv.length) {
       const o = legalFor(b, 3 - p);
-      if (!o.length) return (count2(b, p) - count2(b, 3 - p)) * 100;
+      if (!o.length) return (count3(b, p) - count3(b, 3 - p)) * 100;
       return -negamax3(b, depth, -beta, -alpha, 3 - p);
     }
     if (depth === 0) return evalBoard2(b, p);
@@ -25716,7 +25808,7 @@ zoo`.split("\n");
       },
       chipColor: () => myCol(),
       hud(g, cc) {
-        const a = count2(g.state.board, g.me), b = count2(g.state.board, 3 - g.me);
+        const a = count3(g.state.board, g.me), b = count3(g.state.board, 3 - g.me);
         cc.stat("YOU", a);
         cc.stat("RIVAL", b);
         cc.stat("MOVES", legalFor(g.state.board, g.me).length);
@@ -26436,15 +26528,15 @@ zoo`.split("\n");
     if (st.flipped.length === 1) {
       const a = st.flipped[0], mate = seen.find((i4) => i4 !== a && val(i4) === val(a));
       if (mate !== void 0) return mate;
-      const fresh3 = moves.filter((i4) => st.known[i4] === void 0);
-      return rand2(fresh3.length ? fresh3 : moves);
+      const fresh4 = moves.filter((i4) => st.known[i4] === void 0);
+      return rand2(fresh4.length ? fresh4 : moves);
     }
     const byVal = {};
     for (const i4 of seen) (byVal[val(i4)] ||= []).push(i4);
     const pair = Object.values(byVal).find((a) => a.length >= 2);
     if (pair) return pair[0];
-    const fresh2 = moves.filter((i4) => st.known[i4] === void 0);
-    return rand2(fresh2.length ? fresh2 : moves);
+    const fresh3 = moves.filter((i4) => st.known[i4] === void 0);
+    return rand2(fresh3.length ? fresh3 : moves);
   }
 
   // games/memory-match/ui.js
@@ -28168,7 +28260,7 @@ zoril zoris zorro zouks zowie zulus zupan zupas zurfs zuzim zygal zygon zymes zy
   var ROWS3 = ["QWERTYUIOP", "ASDFGHJKL", "*ZXCVBNM<"];
   var FACE = { 0: [GREY, "#fff"], 1: [YELLOW, INK6], 2: [GREEN, INK6] };
   function mountWord(root, game, opts = {}) {
-    let cur2 = "", popAt = -9, shakeAt = -9, toast = null, pressed = null, keys = [], G = {}, fired = /* @__PURE__ */ new Set();
+    let cur3 = "", popAt = -9, shakeAt = -9, toast = null, pressed = null, keys = [], G = {}, fired = /* @__PURE__ */ new Set();
     const fbAt = [], theirAt = [], lastKeyAt = {};
     const canType = () => game.phase === "playing" && game.ready && game.mine.length < TRIES && !game.mySolvedAt;
     const say = (k, t, kind) => k.say("BUZZ", t, kind);
@@ -28227,22 +28319,22 @@ zoril zoris zorro zouks zowie zulus zupan zupas zurfs zuzim zygal zygon zymes zy
     function press(key) {
       if (!K2 || game.phase !== "playing") return;
       if (key === "<") {
-        cur2 = cur2.slice(0, -1);
+        cur3 = cur3.slice(0, -1);
         K2.sfx("key");
         return;
       }
       if (key === "*") {
         if (!canType()) return;
-        if (cur2.length < LEN) return showToast("NOT ENOUGH LETTERS");
-        if (!isValidWord(cur2.toLowerCase())) return showToast("NOT IN WORD LIST");
+        if (cur3.length < LEN) return showToast("NOT ENOUGH LETTERS");
+        if (!isValidWord(cur3.toLowerCase())) return showToast("NOT IN WORD LIST");
         if (!game.myTurn) return showToast("HOLD ON, CHECKING\u2026");
-        if (game.play(cur2.toLowerCase())) {
-          cur2 = "";
+        if (game.play(cur3.toLowerCase())) {
+          cur3 = "";
         }
         return;
       }
-      if (!canType() || cur2.length >= LEN) return;
-      cur2 += key;
+      if (!canType() || cur3.length >= LEN) return;
+      cur3 += key;
       popAt = K2.T;
       K2.sfx("key");
     }
@@ -28400,8 +28492,8 @@ zoril zoris zorro zouks zowie zulus zupan zupas zurfs zuzim zygal zygon zymes zy
               }
               tile(c, x, y, t, { fill: u < 0.5 ? "#fff" : face[0], ink: u < 0.5 ? INK6 : face[1], letter: gs.w[j], sy: Math.abs(Math.cos(Math.PI * u)), sc: u > 0 && u < 1 ? 1.05 : 1 });
             } else if (isCur) {
-              const ch = cur2[j];
-              tile(c, x, y, t, { letter: ch || "", fill: ch ? "#fff" : "#fff7d6", dash: !ch, sc: ch && j === cur2.length - 1 ? 1 + 0.18 * Math.max(0, 1 - (T - popAt) / 0.12) : 1, shadow: !!ch });
+              const ch = cur3[j];
+              tile(c, x, y, t, { letter: ch || "", fill: ch ? "#fff" : "#fff7d6", dash: !ch, sc: ch && j === cur3.length - 1 ? 1 + 0.18 * Math.max(0, 1 - (T - popAt) / 0.12) : 1, shadow: !!ch });
             } else tile(c, x, y, t, { fill: "rgba(255,255,255,.5)", shadow: false, stroke: "rgba(26,18,48,.45)" });
           }
         }
@@ -28608,16 +28700,16 @@ zoril zoris zorro zouks zowie zulus zupan zupas zurfs zuzim zygal zygon zymes zy
   }
   async function restoreMerge(snap) {
     const have = new Map((await contactsAll()).map((c) => [c.pk, c]));
-    const add2 = [];
+    const add3 = [];
     let newC = 0;
     for (const c of snap.contacts) {
       const h = have.get(c.pk);
       if (!h) {
-        add2.push(c);
+        add3.push(c);
         newC++;
-      } else if (h.status === "unknown" && c.status === "known") add2.push({ ...h, name: c.name, status: "known", pin: h.pin || c.pin });
+      } else if (h.status === "unknown" && c.status === "known") add3.push({ ...h, name: c.name, status: "known", pin: h.pin || c.pin });
     }
-    await bulk("contacts", add2);
+    await bulk("contacts", add3);
     if (snap.tomb) {
       const t = await metaGet("tomb") || {};
       for (const [k, v] of Object.entries(snap.tomb)) t[k] = Math.max(t[k] || 0, v);
@@ -29483,7 +29575,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
         if (b == -1) throw "eof";
         return b;
       };
-      let count3 = 0;
+      let count4 = 0;
       const unicodeMap2 = {};
       while (true) {
         const b02 = bin.read();
@@ -29494,10 +29586,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
         const k = String.fromCharCode(b02 << 8 | b1);
         const v = b2 << 8 | b3;
         unicodeMap2[k] = v;
-        count3 += 1;
+        count4 += 1;
       }
-      if (count3 != numChars) {
-        throw count3 + " != " + numChars;
+      if (count4 != numChars) {
+        throw count4 + " != " + numChars;
       }
       return unicodeMap2;
     })();
@@ -29739,12 +29831,12 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       ;
       for (let row2 = 0; row2 < moduleCount - 1; row2 += 1) {
         for (let col = 0; col < moduleCount - 1; col += 1) {
-          let count3 = 0;
-          if (qrcode2.isDark(row2, col)) count3 += 1;
-          if (qrcode2.isDark(row2 + 1, col)) count3 += 1;
-          if (qrcode2.isDark(row2, col + 1)) count3 += 1;
-          if (qrcode2.isDark(row2 + 1, col + 1)) count3 += 1;
-          if (count3 == 0 || count3 == 4) {
+          let count4 = 0;
+          if (qrcode2.isDark(row2, col)) count4 += 1;
+          if (qrcode2.isDark(row2 + 1, col)) count4 += 1;
+          if (qrcode2.isDark(row2, col + 1)) count4 += 1;
+          if (qrcode2.isDark(row2 + 1, col + 1)) count4 += 1;
+          if (count4 == 0 || count4 == 4) {
             lostPoint += 3;
           }
         }
@@ -30090,10 +30182,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       const length = rsBlock.length / 3;
       const list = [];
       for (let i4 = 0; i4 < length; i4 += 1) {
-        const count3 = rsBlock[i4 * 3 + 0];
+        const count4 = rsBlock[i4 * 3 + 0];
         const totalCount = rsBlock[i4 * 3 + 1];
         const dataCount = rsBlock[i4 * 3 + 2];
-        for (let j = 0; j < count3; j += 1) {
+        for (let j = 0; j < count4; j += 1) {
           list.push(qrRSBlock(totalCount, dataCount));
         }
       }
@@ -30676,8 +30768,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my41v5k5" : "dev";
-  var VERSION = true ? "0.18.73" : "";
+  var BUILD = true ? "my42ojw2" : "dev";
+  var VERSION = true ? "0.18.74" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30697,7 +30789,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var q = "";
   var tab = "all";
   var hl = 0;
-  var fresh = null;
+  var fresh2 = null;
   var dv = {};
   var lastPage = 0;
   var rec = null;
@@ -30789,10 +30881,6 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const t = Math.floor(Date.now() / 1e3), n = msgsOf(c.pk).filter((m) => m.kind !== "sys" && t - m.t < 7200).length;
     return n >= 10 ? 5 : n >= 6 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0;
   }
-  var heatBar = (c) => {
-    const h = c.group ? 0 : heatLevel(c);
-    return h ? `<span class="hbar" style="--c:${pkColor(c.pk)}" title="Busy chat">${[1, 2, 3, 4, 5].map((i4) => `<i class="${i4 <= h ? "on" : ""}"></i>`).join("")}</span>` : "";
-  };
   function needsList() {
     const t = Math.floor(Date.now() / 1e3), out = [];
     for (const r of GM.values()) {
@@ -30861,9 +30949,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function row(c, k) {
     const u = unreadOf(c), l = lastMsg(c), gb = gmBadge(c.pk), age = l ? Math.floor(Date.now() / 1e3) - l.t : 1e9, hotG = gb && gb.hot;
     const quiet2 = !isAI(c) && !c.pin && !u && !gb && l && age > 7 * 86400, days = Math.floor(age / 86400), heat = c.group ? 0 : heatLevel(c);
-    const alive = !quiet2 && (age < 7200 || u || hotG), fresh2 = Date.now() - (freshAt[c.pk] || 0) < 5e3;
+    const alive = !quiet2 && (age < 7200 || u || hotG), fresh3 = Date.now() - (freshAt[c.pk] || 0) < 5e3;
     const sub = isTyping(c.pk) ? '<em class="typ">typing<i></i><i></i><i></i></em>' : gb ? gb.html : drafts[c.pk] ? `<em class="dr">Draft:</em> ${esc3(drafts[c.pk])}` : quiet2 ? `It's been a while \xB7 ${days} days` : esc3(prev(l));
-    return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${hotG ? "turn" : ""} ${alive ? "alive" : ""} ${quiet2 ? "qt" : ""} ${fresh2 && u ? "fresh" : ""} ${q && k === hl ? "hl" : ""}" style="--c:${isAI(c) ? "#b9a2ff" : pkColor(c.pk)}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${sub}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div>${heatBar(c)}${heat >= 3 ? '<svg class="rpl" viewBox="0 0 200 14" aria-hidden="true"><path d="M0 7 H70 l6-6 8 12 6-6 H200"/></svg>' : ""}</div>`;
+    return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${hotG ? "turn" : ""} ${alive ? "alive" : ""} ${quiet2 ? "qt" : ""} ${fresh3 && u ? "fresh" : ""} ${q && k === hl ? "hl" : ""}" style="--c:${isAI(c) ? "#b9a2ff" : pkColor(c.pk)}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${sub}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div>${heat >= 3 ? '<svg class="rpl" viewBox="0 0 200 14" aria-hidden="true"><path d="M0 7 H70 l6-6 8 12 6-6 H200"/></svg>' : ""}</div>`;
   }
   function card(c) {
     const ms = msgsOf(c.pk).slice(-3);
@@ -30902,6 +30990,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (!nArch && tab === "arch") tab = "all";
     $("#markall").hidden = !known().some((c) => unreadOf(c) > 0);
     $("#bigtx").textContent = { all: "Chats", un: "Unread", grp: "Groups", arch: "Archived", talk: "Talk" }[tab] || "Chats";
+    {
+      const n = count() > 1 ? acctName(cur()) : "";
+      if (n) $("#bigtx").dataset.acct = n;
+      else delete $("#bigtx").dataset.acct;
+    }
     $("#markall2").hidden = $("#markall").hidden;
     $("#backall").hidden = tab !== "arch" && tab !== "un";
     $("#unchip").hidden = !(tab === "all" && nUn);
@@ -31753,7 +31846,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const vt = m.exp ? `<div class="vt" data-exp="${m.exp}">${VCLOCK}<span>${fmtLeft(m.exp - Math.floor(Date.now() / 1e3))}</span></div>` : "";
     const big = m.kind === "text" && !m.replyTo && !m.recalled && String(m.text || "").length <= 26 && !/[\n]|https?:/.test(m.text || "");
     const pcol = NEON[curCols.get(out ? eng.pk : isGroup(c) ? m.from : c.pk)] || (out ? NEON[0] : NEON[1]);
-    const cls = `${out ? "out" : "in"} ${start ? "rs" : "cont"}${big ? " big" : ""}${(flyAt.get(m.id) || 0) > Date.now() ? " fly" : ""}${!out && m.id === fresh ? " arr" : ""}`;
+    const cls = `${out ? "out" : "in"} ${start ? "rs" : "cont"}${big ? " big" : ""}${(flyAt.get(m.id) || 0) > Date.now() ? " fly" : ""}${!out && m.id === fresh2 ? " arr" : ""}`;
     if (m.kind === "sys") return `<div class="sysline${String(m.id).startsWith("vn-") ? " vn" : String(m.id).startsWith("gmres-") || String(m.id).startsWith("tk-") ? " gr" : ""}${m.fail ? " bad" : ""}">${esc3(m.text)} \xB7 ${hhmm(m.t)}</div>`;
     const who = lab;
     if (m.kind === "page") return `<div class="sysline pg">${ICO.bell}${out ? "You paged " + esc3(dn(c)) : esc3(dn(c)) + " paged you"} \xB7 ${hhmm(m.t)}</div>`;
@@ -31763,7 +31856,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       return `<div class="m ${cls} att" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${tick(m, c)}</small>${vt}${rxRow(m)}${toolbar(m)}</div>`;
     }
     if (m.kind === "voice") return `<div class="m ${cls} voice" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc3(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${vt}${rxRow(m)}${toolbar(m)}</div>`;
-    const lc = m.kind === "text" ? linkCard(m.text) : null, dec2 = m.id === fresh && !REDUCED && !lc;
+    const lc = m.kind === "text" ? linkCard(m.text) : null, dec2 = m.id === fresh2 && !REDUCED && !lc;
     return `<div class="m ${cls}${lc ? " hasl" : ""}" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}${lc && lc.only ? "" : `<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span>`}${lc ? lc.html : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${vt}${rxRow(m)}${toolbar(m)}</div>`;
   }
   var shownPk = null;
@@ -31846,7 +31939,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     const el = log.querySelector("[data-dec]");
     if (el) decode3(el, el.dataset.dec);
-    fresh = null;
+    fresh2 = null;
     renderStrip();
   }
   function renderInfo(c) {
@@ -32098,7 +32191,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const viewing = sel === c.pk && !$("#pan").classList.contains("on");
     if (viewing) {
       c.read = m.t;
-      fresh = m.id;
+      fresh2 = m.id;
     }
     await contactPut(c);
     if (!silent) receive();
@@ -32164,23 +32257,107 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     all();
     setTimeout(() => guideSay(answer(text, { npub: eng.npub })), 650);
   }
+  var ACCOLS = ["#5fd4ff", "#c8ff3d", "#ff5fa8", "#ffab5e", "#b9a2ff", "#2de6c1"];
+  var acctName = (a) => a.name || (a.id === cur().id ? myName : "") || "Account";
+  var wiping = false;
+  function acctSync() {
+    if (wiping) return;
+    try {
+      const a = cur();
+      let n = 0;
+      for (const c of known()) if (!c.archived && !c.muted && !isLocal(c)) n += unreadOf(c);
+      update(a.id, { npub: eng.npub || a.npub || "", name: a.name || myName || "", unread: n });
+    } catch (e) {
+    }
+  }
+  function panAccounts() {
+    acctSync();
+    const j = reg();
+    const rows = j.list.map((a) => {
+      const on2 = a.id === j.active, nm = acctName(a), col = ACCOLS[hash3(a.id) % ACCOLS.length];
+      return `<div class="acr ${on2 ? "on" : ""}" style="--c:${col}" data-act="acctpick" data-id="${a.id}"><div class="a">${esc3(nm.slice(0, 1).toUpperCase())}</div><div class="am"><b>${esc3(nm)}</b><small>${a.npub ? esc3(a.npub.slice(0, 10) + "\u2026" + a.npub.slice(-4)) : "No address yet"}${on2 ? " \xB7 in use" : ""}</small></div>${on2 ? `<span class="arn" data-act="acctren" data-id="${a.id}">Rename</span><span class="ak">\u2713</span>` : a.unread ? `<span class="ab">${a.unread > 99 ? "99+" : a.unread}</span>` : ""}</div>`;
+    }).join("");
+    pan(`${head("Your accounts")}${rows}${bigopt("acctnew", "New account", "A fresh address and fresh chats")}${bigopt("acctimp", "Import account", "From a backup file or a code from another device")}<p class="warn" style="font-size:12.5px">Each account is separate: its own address, chats, notes and backups. One fingerprint lock covers all of them. Alerts go to the account you are in. Messages for the others wait and arrive when you switch to them.</p>`, true);
+  }
+  function panAcctNew() {
+    pan(`${head("New account")}<p class="warn" style="margin-top:0">Pick a name for this account. Only you see it. Next you create its address.</p><label>Account name</label><input type="text" id="acn" maxlength="24" placeholder="e.g. Work" autocomplete="off"><div class="msgline" id="acnerr"></div><span class="pb on" data-act="acctmake">Create account</span><span class="pb g" data-act="acctlist">Back</span>`, true);
+    setTimeout(() => $("#acn")?.focus(), 150);
+    $("#acn").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        acctMake();
+      }
+    });
+  }
+  function panAcctImport() {
+    pan(`${head("Import account")}<p class="warn" style="margin-top:0">It is added next to your other accounts. Nothing is replaced or deleted.</p>${bigopt("acctimpgo", "From a backup file", "Pick the file or folder you saved earlier", 'data-kind="rbk"')}${bigopt("acctimpgo", "From another device", "Type the code shown on your other device", 'data-kind="dev"')}<span class="pb g" data-act="acctlist">Back</span>`, true);
+  }
+  function panAcctRename(id) {
+    const a = reg().list.find((x) => x.id === id);
+    if (!a) return;
+    pan(`${head("Rename account")}<label>Account name</label><input type="text" id="acn" maxlength="24" value="${esc3(acctName(a))}" autocomplete="off"><span class="pb on" data-act="acctrensave" data-id="${id}">Save</span><span class="pb g" data-act="acctlist">Back</span>`, true);
+    setTimeout(() => {
+      $("#acn")?.focus();
+      $("#acn")?.select();
+    }, 150);
+  }
+  async function acctGoto() {
+    try {
+      await eng.stop();
+    } catch (e) {
+    }
+    const b = $("#updone");
+    if (b) {
+      b.textContent = "Switching account\u2026";
+      b.hidden = false;
+    }
+    location.reload();
+  }
+  async function acctSwitch(id) {
+    if (id === cur().id) return closePan();
+    acctSync();
+    setActive(id);
+    return acctGoto();
+  }
+  async function acctMake() {
+    const v = ($("#acn")?.value || "").trim();
+    if (!v) {
+      const m = $("#acnerr");
+      if (m) {
+        m.className = "msgline bad";
+        m.textContent = "Type a name first.";
+      }
+      return error();
+    }
+    acctSync();
+    add2(v);
+    return acctGoto();
+  }
   var LK = { cfg: null, locked: false, hiddenAt: 0, graced: false, grace: 0, wrong: 0, until: 0, pin: "", mode: "bio", bio: false, busy: false };
   var LK_AFTER = [[0, "Right away", "Every time you leave the app"], [60, "1 minute", "A quick look at another app is fine"], [300, "5 minutes", "Good for everyday use"], [900, "15 minutes", "Least asking"]];
   var lkAfterName = (n) => (LK_AFTER.find((x) => x[0] === n) || LK_AFTER[1])[1];
-  var lkTouch = () => {
-    try {
-      localStorage.setItem("txlk", String(Date.now()));
-    } catch (e) {
-    }
-  };
   var lkOn = () => !!(LK.cfg && LK.cfg.on && LK.cfg.hash);
   var FPSVG = '<svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7v3M12 7a3 3 0 0 0-3 3v6M12 11v6a4 4 0 0 0 1 2.5M16 9.5V14a8 8 0 0 1-1.5 4.5M19 12.5V10a7 7 0 0 0-3-5.7M8 21c.5-.8 1-2 1-3.5"/></svg>';
+  async function lkLoad() {
+    try {
+      const j = JSON.parse(localStorage.getItem("tx-lock") || "null");
+      if (j) return j;
+    } catch (e) {
+    }
+    const old = await metaGet("lockcfg");
+    if (old) {
+      try {
+        localStorage.setItem("tx-lock", JSON.stringify(old));
+      } catch (e) {
+      }
+    }
+    return old || null;
+  }
   async function lockBoot() {
-    LK.cfg = await metaGet("lockcfg") || null;
+    LK.cfg = await lkLoad();
     LK.sup = await bioSupported();
     LK.bio = !!(LK.cfg && LK.cfg.cred) && LK.sup;
     if (lkOn()) lockShow();
-    lkTouch();
   }
   function lockShow() {
     if (!lkOn()) return;
@@ -32204,7 +32381,6 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     LK.pin = "";
     $("#lock").hidden = true;
     $("#lock").innerHTML = "";
-    lkTouch();
   }
   async function lockBio() {
     if (!LK.locked || LK.busy || !LK.cfg || !LK.cfg.cred) return;
@@ -32254,19 +32430,16 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     } else if (k === "del" || /^d\d$/.test(k)) lockKey(k === "del" ? "del" : k.slice(1));
   });
   document.addEventListener("visibilitychange", () => {
+    if (document.hidden) acctSync();
     if (!lkOn()) return;
     if (document.hidden) {
       if (LK.locked) return;
       LK.hiddenAt = Date.now();
       LK.graced = Date.now() < LK.grace;
-      lkTouch();
       if (!(LK.cfg.after > 0) && !LK.graced) lockShow();
     } else if (!LK.locked && LK.hiddenAt && !LK.graced && Date.now() - LK.hiddenAt >= (LK.cfg.after || 0) * 1e3) lockShow();
     else if (LK.locked && LK.mode === "bio") setTimeout(lockBio, 250);
   });
-  setInterval(() => {
-    if (lkOn() && !LK.locked && !document.hidden) lkTouch();
-  }, 1e4);
   {
     const oc = HTMLInputElement.prototype.click;
     HTMLInputElement.prototype.click = function() {
@@ -32276,7 +32449,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   async function lockSave(patch) {
     LK.cfg = { ...LK.cfg || {}, ...patch };
-    await metaSet("lockcfg", LK.cfg);
+    try {
+      localStorage.setItem("tx-lock", JSON.stringify(LK.cfg));
+    } catch (e) {
+      await metaSet("lockcfg", LK.cfg);
+    }
   }
   async function panLock(mode) {
     const first = mode === "new", sup = await bioSupported();
@@ -32295,7 +32472,6 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     let note = "";
     if (mode === "new") {
       await lockSave({ ...ph, len: a.length, on: true, after: (LK.cfg && LK.cfg.after) ?? 60 });
-      lkTouch();
       if (await bioSupported()) {
         try {
           LK.grace = Date.now() + 12e4;
@@ -32605,8 +32781,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       return;
     }
     if (await Notification.requestPermission() !== "granted") throw new Error("Notifications are blocked for this app. Allow them in your browser settings, then try again.");
-    const reg = await navigator.serviceWorker.ready, key = (await (await fetch(ALERTS_URL + "/vapid")).json()).key;
-    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
+    const reg2 = await navigator.serviceWorker.ready, key = (await (await fetch(ALERTS_URL + "/vapid")).json()).key;
+    const sub = await reg2.pushManager.getSubscription() || await reg2.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
     await alertsCall("/subscribe", { proof: eng.proof("sub", sub.endpoint), sub: sub.toJSON() });
     S.alerts = true;
     S.alertsAt = Date.now();
@@ -32902,7 +33078,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var tgH = (on2) => `<i class="tg ${on2 ? "on" : ""}"></i>`;
   var rowH = (ic, title, sub, right = "", attrs = "", cls = "") => `<div class="row2 ${cls}" ${attrs}><span class="ic2">${svg(ic)}</span><span class="t">${title}${sub ? `<small>${sub}</small>` : ""}</span>${right ? `<span class="v">${right}</span>` : ""}</div>`;
   var switchRow = (ic, title, sub, on2, act) => rowH(ic, title, sub, tgH(on2), `data-act="${act}"`);
-  var segH = (act, opts, cur2) => `<div class="seg2">${opts.map(([v, l]) => `<span class="${String(cur2) === String(v) ? "on" : ""}" data-act="${act}" data-v="${v}">${l}</span>`).join("")}</div>`;
+  var segH = (act, opts, cur3) => `<div class="seg2">${opts.map(([v, l]) => `<span class="${String(cur3) === String(v) ? "on" : ""}" data-act="${act}" data-v="${v}">${l}</span>`).join("")}</div>`;
   var head = (t) => `<div class="hd"><h3>${t}</h3><div class="xb" data-act="closepan">${svg("x")}</div></div>`;
   var b64u2 = (t) => {
     let r = "";
@@ -33120,6 +33296,7 @@ ${inviteLink()}`;
     });
   }
   async function wipeDevice(del) {
+    wiping = true;
     const note = (t) => {
       const m = $("#wipemsg");
       if (m) {
@@ -33156,6 +33333,13 @@ ${inviteLink()}`;
       await eng.stop();
     } catch (e) {
     }
+    if (count() > 1) {
+      const me = cur();
+      await wipeAll();
+      remove(me.id);
+      await dropDb(me.db);
+      return location.reload();
+    }
     await wipeAll();
     try {
       localStorage.clear();
@@ -33173,14 +33357,14 @@ ${inviteLink()}`;
     scanStop();
     const t = await eng.team();
     if (!t) return pan(`${head("Team")}<p class="warn" style="margin-top:0">A team is one list of everyone you work with, so people can find each other without trading codes. Only the owner adds or removes people.</p><label>Name your team</label><input type="text" id="tname" maxlength="40" value="My team" autocomplete="off"><span class="pb on" data-act="teamcreate">Create a team</span><p class="warn" style="font-size:12px">Already on a team? Ask the owner for a team code, then use <b>Enter a code</b>.</p><span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
-    let fresh2 = t;
+    let fresh3 = t;
     if (!t.owner) {
       try {
-        fresh2 = await eng.teamRefresh() || t;
+        fresh3 = await eng.teamRefresh() || t;
       } catch (e) {
       }
     }
-    const ownerPk = t.owner ? eng.pk : t.ownerPk, me = eng.pk, mem = fresh2.members || [];
+    const ownerPk = t.owner ? eng.pk : t.ownerPk, me = eng.pk, mem = fresh3.members || [];
     const rows = mem.map((m) => {
       const c = C2.get(m.k), nm = m.k === me ? myName || "You" : m.n || c && dn(c) || "Someone", role = m.k === ownerPk ? "Team owner" : "Team member";
       const st = m.k === me ? '<span class="pill">you</span>' : c && c.status === "known" ? '<span class="pill">connected</span>' : `<span class="pbtn on" data-act="teamadd" data-k="${m.k}" data-n="${esc3(m.n || "")}">Add</span>`;
@@ -33193,12 +33377,12 @@ ${inviteLink()}`;
       owner2 = (reqs ? `<div class="sec">Waiting for your OK</div><div class="grp">${reqs}</div>` : "") + `<div class="sec">Add someone to the team</div><div class="grp"><div class="pcardin">${k ? `<div class="codebox" data-act="codecopy2" data-code="${esc3(fmtCode(k.code))}" style="font-size:26px;padding:14px 8px">${esc3(fmtCode(k.code))}</div><span class="pb on" data-act="teamshare">Send team code</span><p class="warn" style="font-size:11.5px;text-align:center">Good for 24 hours, one person. They enter it, then you approve them here.</p>` : '<p class="warn" style="margin-top:0">Make a team code and send it. They enter it, then you approve them here.</p>'}<span class="pb ${k ? "" : "on"}" data-act="teammake">${k ? "Make a new team code" : "Make a team code"}</span></div></div>`;
     }
     const wait = !t.owner && !mem.some((m) => m.k === me) ? '<div class="bkst a"><b>WAITING</b>The team owner has not approved you yet. Pull to refresh in a bit.</div>' : "";
-    pan(`${head(esc3(fresh2.name || "Team"))}${note ? `<div class="msgline">${esc3(note)}</div>` : ""}${wait}<div class="grp">${rows || '<div class="row2 st"><span class="t">No one here yet</span></div>'}</div>${owner2}${t.owner ? "" : '<span class="pb g" data-act="teamrefresh">Refresh the list</span><span class="pb g" data-act="teamleave">Leave this team</span>'}<span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
+    pan(`${head(esc3(fresh3.name || "Team"))}${note ? `<div class="msgline">${esc3(note)}</div>` : ""}${wait}<div class="grp">${rows || '<div class="row2 st"><span class="t">No one here yet</span></div>'}</div>${owner2}${t.owner ? "" : '<span class="pb g" data-act="teamrefresh">Refresh the list</span><span class="pb g" data-act="teamleave">Leave this team</span>'}<span class="pb g" data-act="addmenu">\u2039 Back</span>`, true);
   }
   var foundCode = null;
   var codeUsedInfo = null;
   var codeLook = 0;
-  var bigopt = (act, t, sub) => `<div class="bigopt" data-act="${act}"><b>${t}</b><small>${sub}</small></div>`;
+  var bigopt = (act, t, sub, attrs = "") => `<div class="bigopt" data-act="${act}" ${attrs}><b>${t}</b><small>${sub}</small></div>`;
   function panMenu() {
     scanStop();
     pan(`${head("Add someone")}<p class="warn" style="margin-top:0">Connect with a person using a short code. No scanning.</p>${bigopt("codeshow", "Share my code", "Get a code to send to them")}${bigopt("codeenter", "Enter a code", "They sent you one")}${bigopt("sharelink", "Invite someone to Transmit", "Send the app link to someone new")}<div class="sec">Other</div><div class="grp"><div class="row2" data-act="addtab" data-v="group"><span class="t">Make a group chat</span><span class="v">\u203A</span></div><div class="row2" data-act="teamopen"><span class="t">Team<small>Everyone you work with, in one list</small></span><span class="v">\u203A</span></div></div>`, true);
@@ -33722,7 +33906,7 @@ ${inviteLink()}`;
       const must = step === "installed" || !onb.force && (installNeeded() || onb.must), head2 = `<div class="mark"><img src="icons/icon192.png?v=${BUILD}" alt=""></div><h2>TRANSMIT</h2>`;
       if (must) onb.must = true;
       if (step === "installed") el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Transmit is installed.</p><div class="grp">${rowH("phone", "Open it from your " + (isIOS() ? "Home Screen" : "apps") + " icon", "Close this browser tab. Continue in the Transmit app. It keeps your place.", "", "", "st")}</div></div>`;
-      else el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Private messages. No account. No server of ours.</p><div class="grp">${rowH("lock", "Locked end to end", "Only you and the person you write to can read it", "", "", "st")}${rowH("dev", "Lives on your devices", "Phone and computer stay in step by themselves", "", "", "st")}${rowH("qr", "Join with a short code", "Send a code, they type it, you are connected", "", "", "st")}</div>${must ? `<div class="grp" style="margin:-10px 0 22px">${rowH("down", "Step 1: install Transmit", "It must be installed to alert you and to stay signed in. It takes one tap.", "", "", "st")}</div><div class="wlb"><span class="pb on" data-act="onbinst">${deferredInstall ? "Install Transmit" : "Show me how"}</span></div>` : `<div class="wlb"><span class="pb on" data-act="onbnew">Create my address</span><span class="pb g" data-act="onbdev">I already use Transmit on another device</span><span class="pb g" data-act="onbrbk">Restore from a backup</span></div>`}</div>`;
+      else el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Private messages. No account. No server of ours.</p><div class="grp">${rowH("lock", "Locked end to end", "Only you and the person you write to can read it", "", "", "st")}${rowH("dev", "Lives on your devices", "Phone and computer stay in step by themselves", "", "", "st")}${rowH("qr", "Join with a short code", "Send a code, they type it, you are connected", "", "", "st")}</div>${must ? `<div class="grp" style="margin:-10px 0 22px">${rowH("down", "Step 1: install Transmit", "It must be installed to alert you and to stay signed in. It takes one tap.", "", "", "st")}</div><div class="wlb"><span class="pb on" data-act="onbinst">${deferredInstall ? "Install Transmit" : "Show me how"}</span></div>` : `<div class="wlb"><span class="pb on" data-act="onbnew">Create my address</span><span class="pb g" data-act="onbdev">I already use Transmit on another device</span><span class="pb g" data-act="onbrbk">Restore from a backup</span>${count() > 1 ? '<span class="pb g" data-act="acctback">Cancel, go back to my other account</span>' : ""}</div>`}</div>`;
     }
     if (step === "howinst") el.innerHTML = `<div class="box2 wl"><div class="mark"><img src="icons/icon192.png?v=${BUILD}" alt=""></div><h2>INSTALL</h2><p class="tag2">One time only. Then open Transmit from its icon.</p><div class="grp">${isIOS() ? rowH("share", "1. Tap the Share button", "The square with an arrow, at the bottom of Safari", "", "", "st") + rowH("down", '2. Tap "Add to Home Screen"', "Scroll down the list to find it", "", "", "st") : rowH("down", "1. Open the browser menu", "The three dots at the top right, or the install icon in the address bar", "", "", "st") + rowH("down", '2. Tap "Install app"', 'Sometimes called "Add to Home screen"', "", "", "st")}${rowH("phone", isIOS() ? "3. Open Transmit from the new icon" : "3. Open Transmit from its new icon", "Use that icon from now on", "", "", "st")}</div><div class="wlb"><span class="pb g" data-act="onbback">Back</span></div><p class="warn" style="text-align:center;font-size:12.5px">Installing does not work on this device? <span style="color:var(--ac);cursor:pointer;text-decoration:underline" data-act="onbforce">Continue in the browser</span> (you will miss alerts).</p></div>`;
     if (step === "dev") {
@@ -33904,7 +34088,7 @@ ${inviteLink()}`;
       if (viewing) {
         contact.read = msg.t;
         contactPut(contact);
-        if (msg.kind === "text") fresh = msg.id;
+        if (msg.kind === "text") fresh2 = msg.id;
       }
       queueReceipt(contact.pk, "delivered", msg.id);
       if (viewing) queueReceipt(contact.pk, "read", msg.id);
@@ -34042,9 +34226,9 @@ ${inviteLink()}`;
   async function rememberWindow() {
     try {
       chrome.windows.getCurrent(async (w) => {
-        const win = await metaGet("win") || {}, cur2 = { left: w.left, top: w.top, width: w.width, height: w.height }, old = win.full || {};
-        if (Object.keys(cur2).some((k) => cur2[k] !== old[k])) {
-          win.full = cur2;
+        const win = await metaGet("win") || {}, cur3 = { left: w.left, top: w.top, width: w.width, height: w.height }, old = win.full || {};
+        if (Object.keys(cur3).some((k) => cur3[k] !== old[k])) {
+          win.full = cur3;
           win.mode = "full";
           await metaSet("win", win);
         }
@@ -34862,6 +35046,37 @@ Then tap + and choose Enter a code.`;
       return;
     }
     if (a === "reveal") return panSet(true);
+    if (a === "acctsheet") return panAccounts();
+    if (a === "acctlist") return panAccounts();
+    if (a === "acctpick") return acctSwitch(t.dataset.id);
+    if (a === "acctnew") return panAcctNew();
+    if (a === "acctmake") return acctMake();
+    if (a === "acctimp") return panAcctImport();
+    if (a === "acctimpgo") {
+      acctSync();
+      try {
+        localStorage.setItem("tx-onb-go", t.dataset.kind);
+      } catch (e2) {
+      }
+      add2("");
+      return acctGoto();
+    }
+    if (a === "acctren") {
+      e.stopPropagation();
+      return panAcctRename(t.dataset.id);
+    }
+    if (a === "acctrensave") {
+      const v = ($("#acn").value || "").trim();
+      if (v) update(t.dataset.id, { name: v });
+      renderList();
+      return panAccounts();
+    }
+    if (a === "acctback") {
+      const me = cur();
+      remove(me.id);
+      await dropDb(me.db);
+      return acctGoto();
+    }
     if (a === "lockset") {
       if (lkOn()) {
         await lockSave({ on: false });
@@ -35236,12 +35451,19 @@ Then tap + and choose Enter a code.`;
       await ensureGuide();
       await ensureFiles();
       all();
+      acctSync();
       openPendingInvite();
       setTimeout(() => {
         for (const c of known()) for (const m of msgsOf(c.pk)) if (m.dir === "in" && !m.dlv && !m.local && !m.recalled && m.kind !== "page" && now3() - m.t < 3 * 86400) queueReceipt(c.pk, "delivered", m.id);
       }, 3e3);
     } else {
-      onb("welcome");
+      let go = "";
+      try {
+        go = localStorage.getItem("tx-onb-go") || "";
+        localStorage.removeItem("tx-onb-go");
+      } catch (e) {
+      }
+      onb(go === "dev" || go === "rbk" ? go : "welcome");
       renderChat();
     }
     await bkLoad();
@@ -35310,7 +35532,7 @@ Then tap + and choose Enter a code.`;
       addEventListener("pageshow", () => catchUp());
       setInterval(() => catchUp(true), 6e4);
     }
-    window.TX = { lock: LK, lockShow, prac: () => gmPractice.ui, gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
+    window.TX = { acct: accounts_exports, lock: LK, lockShow, prac: () => gmPractice.ui, gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
       all();
     }, C: () => C2, M: () => M2, open, S: () => S, ui: { tab: () => tab, sel: () => sel }, bk: { setStat: (o) => {
