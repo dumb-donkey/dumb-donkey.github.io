@@ -18112,6 +18112,8 @@ zoo`.split("\n");
     return bytesToHex(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: 1e5 }, k, 256)));
   };
   var codeHash = (code) => codeKey(code, "transmit-code-v1");
+  var VANISH_OK = (s) => Number.isInteger(s) && s >= 0 && s <= 604800;
+  var fmtSecs = (s) => s % 604800 === 0 ? s / 604800 + (s === 604800 ? " week" : " weeks") : s % 86400 === 0 ? s / 86400 + (s === 86400 ? " day" : " days") : s % 3600 === 0 ? s / 3600 + (s === 3600 ? " hour" : " hours") : s % 60 === 0 ? s / 60 + (s === 60 ? " minute" : " minutes") : s + " seconds";
   var DEV_TTL = 900;
   var makeDevText = () => {
     const b = crypto.getRandomValues(new Uint8Array(16));
@@ -18131,9 +18133,9 @@ zoo`.split("\n");
   var fromB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
   var DEV_PIECE = 3e4;
   var codeProof = (code) => codeKey(code, "transmit-use-v1");
-  var wrapEvent = (tpl, sk, toPk, alert = false) => {
+  var wrapEvent = (tpl, sk, toPk, alert = false, exp = 0) => {
     const seal = createSeal(createRumor(tpl, sk), sk, toPk), rk = generateSecretKey();
-    return finalizeEvent({ kind: 1059, content: encrypt2(JSON.stringify(seal), getConversationKey2(rk, toPk)), created_at: now2() - Math.floor(Math.random() * 180), tags: alert ? [["p", toPk], ["t", "m"]] : [["p", toPk]] }, rk);
+    return finalizeEvent({ kind: 1059, content: encrypt2(JSON.stringify(seal), getConversationKey2(rk, toPk)), created_at: now2() - Math.floor(Math.random() * 180), tags: [...alert ? [["p", toPk], ["t", "m"]] : [["p", toPk]], ...exp ? [["expiration", String(exp)]] : []] }, rk);
   };
   var npubOf = (pk) => npubEncode(pk);
   function parseAddress(s) {
@@ -18344,7 +18346,7 @@ zoo`.split("\n");
         this.dispatchEvent(new CustomEvent("game", { detail: { pk: from, gid: String(tag("game")[1]).slice(0, 32), msg, at: r.created_at } }));
         return null;
       }
-      const ctl = ["typing", "talk", "receipt", "edit", "del", "react"].find((n) => tag(n));
+      const ctl = ["typing", "talk", "receipt", "edit", "del", "react", "vanish"].find((n) => tag(n));
       if (ctl) {
         if (!c || c.status !== "known") return null;
         if (ctl === "talk") {
@@ -18353,6 +18355,15 @@ zoo`.split("\n");
           return null;
         }
         await note();
+        if (ctl === "vanish") {
+          const secs = parseInt(tag("vanish")[1], 10);
+          if (!VANISH_OK(secs) || (c.vanishAt || 0) >= r.created_at) return null;
+          c.vanish = secs;
+          c.vanishAt = r.created_at;
+          await contactPut(c);
+          await this.vanishNote(c, secs, false, r.created_at, r.id);
+          return null;
+        }
         if (ctl === "typing") {
           this.dispatchEvent(new CustomEvent("typing", { detail: { pk: from } }));
           return null;
@@ -18418,6 +18429,7 @@ zoo`.split("\n");
         c = { pk: from, name: "", status: "unknown", pin: false, ts: 0, read: 0, theirName };
         await contactPut(c);
       }
+      if (c.vanish > 0 && c.status === "known") m.exp = m.t + c.vanish;
       if (!await msgAdd(m)) return null;
       c.ts = Math.max(c.ts || 0, m.t);
       if (theirName) c.theirName = theirName;
@@ -18497,6 +18509,7 @@ zoo`.split("\n");
       if (re) m.replyTo = re[1];
       if (!c) c = { pk: peer, name: "", status: "known", pin: false, ts: 0, read: 0 };
       else if (c.status === "unknown") c.status = "known";
+      if (c.vanish > 0) m.exp = m.t + c.vanish;
       if (!await msgAdd(m)) return null;
       c.ts = Math.max(c.ts || 0, m.t);
       c.read = Math.max(c.read || 0, m.t);
@@ -18512,7 +18525,7 @@ zoo`.split("\n");
         if (c.status !== "removed") await contactPut(c);
       } catch (e) {
       }
-      const body = { name: c.name || "", status: c.status, pin: !!c.pin, muted: !!c.muted, archived: !!c.archived, theirName: c.theirName || "" };
+      const body = { name: c.name || "", status: c.status, pin: !!c.pin, muted: !!c.muted, archived: !!c.archived, theirName: c.theirName || "", vanish: c.vanish || 0, vanishAt: c.vanishAt || 0 };
       const tags = c.group ? [["p", this.pk], ["g", c.gid, c.name || ""], ["state"]] : [["p", c.pk], ["state"]];
       Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent({ kind: 14, created_at: c.stAt, tags, content: JSON.stringify(body) }, this.sk, this.pk)));
     }
@@ -18551,6 +18564,10 @@ zoo`.split("\n");
         c.pin = !!b.pin;
         c.muted = !!b.muted;
         c.archived = !!b.archived;
+        if (VANISH_OK(b.vanish) && (b.vanishAt || 0) >= (c.vanishAt || 0)) {
+          c.vanish = b.vanish;
+          c.vanishAt = b.vanishAt || 0;
+        }
       }
       c.stAt = r.created_at;
       await contactPut(c);
@@ -18776,6 +18793,7 @@ zoo`.split("\n");
           m.state = "sent";
           m.synced = true;
         }
+        if (c && !c.group && c.vanish > 0) m.exp = m.t + c.vanish;
       }
       if (total !== m.n) return null;
       const cap = r.tags.find((x) => x[0] === "cap"), re = r.tags.find((x) => x[0] === "e" && x[3] === "reply");
@@ -18806,13 +18824,15 @@ zoo`.split("\n");
       const peers = group ? g.members.filter((x) => x !== this.pk) : [toPk];
       const m = { id: fid, pk: toPk, from: this.pk, dir: "out", t: now2(), kind: voice ? "voice" : img ? "img" : "file", name, mime: img || voice ? mime : "application/octet-stream", size, text: caption, [voice ? "audio" : "data"]: data, ms: voice ? ms : 0, sent: null, total: group ? Math.max(1, peers.length) : RELAYS.length, prog: 0, n: total };
       if (reply) m.replyTo = reply;
+      const vs = group ? 0 : (await contactGet(toPk) || {}).vanish || 0, vexp = vs ? m.t + vs : 0;
+      if (vexp) m.exp = vexp;
       await msgAdd(m);
       const syncOn = await this.syncOn(), prof = await this.profileTags();
       const done = (async () => {
         const have = new Set(peers), counts = new Array(total).fill(0), settles = [];
         let nextK = 0, doneN = 0;
         const sendTo = async (pk, tpl, k) => {
-          const ps = this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, pk, k === 0));
+          const ps = this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, pk, k === 0, vexp ? vexp + 3600 : 0));
           settles.push(Promise.allSettled(ps).then((rs) => {
             counts[k] = Math.max(counts[k], rs.filter((x) => x.status === "fulfilled").length);
           }));
@@ -18950,6 +18970,30 @@ zoo`.split("\n");
       if (!payload || !payload.id || !payload.id.sk || getPublicKey(hexToBytes(payload.id.sk)) !== first.pubkey) throw new Error("That code looks damaged. Make a new one.");
       return payload;
     }
+    // vanishing messages: one setting per chat, told to the other person so both phones agree
+    async vanishNote(c, secs, mine, at, rid) {
+      const who = mine ? "You" : c.name || c.theirName || "They", text = secs ? `${who} turned on vanish mode: new messages disappear after ${fmtSecs(secs)}` : `${who} turned off vanish mode`;
+      const m = { id: "vn-" + (rid || at + "-" + secs), pk: c.pk, dir: "out", from: this.pk, t: at || now2(), kind: "sys", text, local: true };
+      await msgAdd(m);
+      this.dispatchEvent(new CustomEvent("vanish", { detail: { pk: c.pk, contact: c, msg: m } }));
+    }
+    async setVanish(pk, secs) {
+      if (!VANISH_OK(secs)) throw new Error("Pick a time between none and one week.");
+      const c = await contactGet(pk);
+      if (!c || c.group || c.status !== "known") return;
+      c.vanish = secs;
+      c.vanishAt = now2();
+      await contactPut(c);
+      await this.vanishNote(c, secs, true, c.vanishAt, "me-" + c.vanishAt + "-" + secs);
+      try {
+        await this.control(pk, "vanish", { secs });
+      } catch (e) {
+      }
+      try {
+        await this.syncState(c);
+      } catch (e) {
+      }
+    }
     async markCodeUsed(h) {
       const ev = finalizeEvent({ kind: 30078, created_at: now2() + 1, tags: [["d", h], ["used", "1"], ["expiration", String(now2() + 3600)]], content: "" }, this.sk);
       await firstOk(this.getPool().publish(RELAYS, ev));
@@ -19036,9 +19080,11 @@ zoo`.split("\n");
       if (reply) tags.push(["e", reply, "", "reply"]);
       const tpl = { kind: 14, created_at: now2(), tags, content: kind === "voice" ? "[voice clip]" : kind === "page" ? "[page]" : text };
       const id = getEventHash({ ...tpl, pubkey: this.pk });
-      const wrap = wrapEvent(tpl, this.sk, toPk, true);
-      if (await this.syncOn()) Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
+      const vs = (await contactGet(toPk) || {}).vanish || 0, vexp = vs ? tpl.created_at + vs : 0;
+      const wrap = wrapEvent(tpl, this.sk, toPk, true, vexp ? vexp + 3600 : 0);
+      if (await this.syncOn()) Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk, false, vexp ? vexp + 3600 : 0)));
       const m = { id, pk: toPk, dir: "out", t: tpl.created_at, kind, text: tpl.content, audio: kind === "voice" ? audio : null, mime: mime || null, ms: ms || 0, sent: null, total: RELAYS.length };
+      if (vexp) m.exp = vexp;
       if (reply) m.replyTo = reply;
       await msgAdd(m);
       const pubs = this.getPool().publish(RELAYS, wrap);
@@ -19066,6 +19112,11 @@ zoo`.split("\n");
       if (type === "game") {
         const gt = [["p", toPk], ["game", String(p.gid).slice(0, 32)]];
         await firstOk(this.getPool().publish(RELAYS, wrapEvent({ kind: 14, created_at: now2(), tags: gt, content: JSON.stringify(p.msg) }, this.sk, toPk, !!p.alert)));
+        return [];
+      }
+      if (type === "vanish") {
+        const vt = [["p", toPk], ["vanish", String(p.secs)]];
+        await firstOk(this.getPool().publish(RELAYS, wrapEvent({ kind: 14, created_at: now2(), tags: vt, content: "" }, this.sk, toPk)));
         return [];
       }
       if (type === "talk") {
@@ -30540,8 +30591,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3nhfk9" : "dev";
-  var VERSION = true ? "0.18.58" : "";
+  var BUILD = true ? "my3nsrrx" : "dev";
+  var VERSION = true ? "0.18.59" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -31381,6 +31432,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function toolbar(m) {
     return `<div class="tb2"><button type="button" data-act="mreact" data-id="${esc3(m.id)}">React</button><button type="button" data-act="mreply" data-id="${esc3(m.id)}">Reply</button>${m.kind === "text" ? `<button type="button" data-act="mcopy" data-id="${esc3(m.id)}">Copy</button>` : ""}<button type="button" data-act="mmore" data-id="${esc3(m.id)}">More</button></div>`;
   }
+  var VCLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+  var fmtLeft = (s) => s <= 0 ? "GONE" : s >= 86400 ? Math.floor(s / 86400) + " D " + Math.floor(s % 86400 / 3600) + " H" : s >= 3600 ? Math.floor(s / 3600) + " H " + Math.floor(s % 3600 / 60) + " M" : s >= 60 ? Math.ceil(s / 60) + " MIN" : s + " S";
+  var vshort = (s) => s >= 604800 ? Math.round(s / 604800) + "W" : s >= 86400 ? Math.round(s / 86400) + "D" : s >= 3600 ? Math.round(s / 3600) + "H" : s >= 60 ? Math.round(s / 60) + "M" : s + "S";
   var flyAt = /* @__PURE__ */ new Map();
   function line(m, c, prev2, lastOut) {
     const out = m.dir === "out";
@@ -31388,20 +31442,21 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const start = !prev2 || prev2.dir !== m.dir || prev2.kind === "sys" || prev2.kind === "page" || m.t - prev2.t > 180 || isGroup(c) && prev2.from !== m.from;
     const nm = out ? "YOU" : (isGroup(c) ? personName(c, m.from) : dn(c)).toUpperCase();
     const lab = start ? `<div class="lab"><b>${esc3(nm)}</b><s>${hhmm(m.t)}</s></div>` : "", node = `<i class="nd${start ? "" : " sm"}"></i>`;
+    const vt = m.exp ? `<div class="vt" data-exp="${m.exp}">${VCLOCK}<span>${fmtLeft(m.exp - Math.floor(Date.now() / 1e3))}</span></div>` : "";
     const big = m.kind === "text" && !m.replyTo && !m.recalled && String(m.text || "").length <= 26 && !/[\n]|https?:/.test(m.text || "");
     const pcol = NEON[curCols.get(out ? eng.pk : isGroup(c) ? m.from : c.pk)] || (out ? NEON[0] : NEON[1]);
     const cls = `${out ? "out" : "in"} ${start ? "rs" : "cont"}${big ? " big" : ""}${(flyAt.get(m.id) || 0) > Date.now() ? " fly" : ""}${!out && m.id === fresh ? " arr" : ""}`;
-    if (m.kind === "sys") return `<div class="sysline">${esc3(m.text)} \xB7 ${hhmm(m.t)}</div>`;
+    if (m.kind === "sys") return `<div class="sysline${String(m.id).startsWith("vn-") ? " vn" : String(m.id).startsWith("gmres-") ? " gr" : ""}">${esc3(m.text)} \xB7 ${hhmm(m.t)}</div>`;
     const who = lab;
     if (m.kind === "page") return `<div class="sysline pg">${ICO.bell}${out ? "You paged " + esc3(dn(c)) : esc3(dn(c)) + " paged you"} \xB7 ${hhmm(m.t)}</div>`;
     if (m.recalled) return `<div class="m ${out ? "out" : "in"} recalled" data-mid="${esc3(m.id)}"><i>This message was deleted</i><small${oldc}><span class="ts">${hhmm(m.t)}</span></small></div>`;
     if (m.kind === "img" || m.kind === "file") {
       const body = !m.data ? "<i>Not available</i>" : m.kind === "img" ? `<img class="aimg" data-act="viewimg" data-id="${esc3(m.id)}" src="${blobUrl(m)}" alt="${esc3(m.name)}">` : `<div class="afile"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc3(m.name)}</b><small>${kb(m.size)}</small></span><button type="button" class="btn sm" data-act="savefile" data-id="${esc3(m.id)}">Save</button></div>`;
-      return `<div class="m ${cls} att" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+      return `<div class="m ${cls} att" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}${body}${m.text ? `<span class="bt">${linkify(m.text)}</span>` : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${tick(m, c)}</small>${vt}${rxRow(m)}${toolbar(m)}</div>`;
     }
-    if (m.kind === "voice") return `<div class="m ${cls} voice" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc3(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+    if (m.kind === "voice") return `<div class="m ${cls} voice" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}<button type="button" class="vp ${playing === m.id ? "playing" : ""}" data-act="play" data-id="${esc3(m.id)}"><span class="pl">${ICO.play}</span><span class="wave">${[6, 12, 8, 16, 10, 6, 14, 9, 5, 11].map((x) => `<i style="height:${x}px"></i>`).join("")}</span><span>${Math.round((m.ms || 0) / 1e3)}s</span></button><small style="margin:0">${hhmm(m.t)}${tick(m, c)}</small>${vt}${rxRow(m)}${toolbar(m)}</div>`;
     const lc = m.kind === "text" ? linkCard(m.text) : null, dec2 = m.id === fresh && !REDUCED && !lc;
-    return `<div class="m ${cls}${lc ? " hasl" : ""}" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}${lc && lc.only ? "" : `<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span>`}${lc ? lc.html : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${rxRow(m)}${toolbar(m)}</div>`;
+    return `<div class="m ${cls}${lc ? " hasl" : ""}" data-mid="${esc3(m.id)}" style="--pc:${pcol}">${node}${who}${quoteOf(m, c)}${lc && lc.only ? "" : `<span class="bt" ${dec2 ? `data-dec="${esc3(m.text)}"` : ""}>${dec2 ? "" : linkify(m.text)}</span>`}${lc ? lc.html : ""}<small${oldc}><span class="ts">${hhmm(m.t)}</span>${m.editedAt ? " \xB7 edited" : ""}${tick(m, c)}</small>${vt}${rxRow(m)}${toolbar(m)}</div>`;
   }
   var shownPk = null;
   var stickBottom = true;
@@ -31454,7 +31509,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       log.scrollTop = 0;
       return;
     }
-    head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc3(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc3(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${!isGroup(c) && c.score && c.score.w + c.score.l > 0 ? `<button type="button" class="scorechip" data-act="scoreopen" data-pk="${c.pk}">${c.score.w} \u2013 ${c.score.l}</button>` : ""}${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc3(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
+    head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc3(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc3(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${!isGroup(c) && c.vanish > 0 ? `<span class="vtag" data-act="vanishopen" data-pk="${c.pk}">VANISH ${vshort(c.vanish)}</span>` : ""}${!isGroup(c) && c.score && c.score.w + c.score.l > 0 ? `<button type="button" class="scorechip" data-act="scoreopen" data-pk="${c.pk}">${c.score.w} \u2013 ${c.score.l}</button>` : ""}${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc3(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
     renderInfo(c);
     const ms = msgsOf(c.pk).filter(vis), n = ms.length, d = dv[c.pk] || 0;
     curCols = chatColors(c);
@@ -31505,6 +31560,44 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     chat.dataset.heat = String(lvl);
   }
   setInterval(heatNow, 8e3);
+  function vanishTick() {
+    const t = Math.floor(Date.now() / 1e3);
+    let touched = false;
+    for (const [pk, arr] of M2) {
+      const gone = arr.filter((m) => m.exp && m.exp <= t);
+      if (!gone.length) continue;
+      touched = true;
+      for (const m of gone) msgDel(m.id);
+      M2.set(pk, arr.filter((m) => !(m.exp && m.exp <= t)));
+    }
+    if (touched) {
+      if (sel) renderChat();
+      renderList();
+    }
+    for (const el of document.querySelectorAll(".vt[data-exp]")) {
+      const left = +el.dataset.exp - t;
+      el.lastElementChild.textContent = fmtLeft(left);
+      el.parentElement.classList.toggle("fadeout", left <= 10);
+    }
+  }
+  setInterval(vanishTick, 1e3);
+  eng.addEventListener("vanish", (e) => {
+    const { pk, contact, msg } = e.detail;
+    if (contact) C2.set(pk, contact);
+    if (msg) putMsg(msg);
+    if (sel === pk) renderChat();
+    renderList();
+    if (!msg.local || true) {
+      const b = $("#updone");
+      if (b && sel !== pk) {
+        b.textContent = "\u23F1 " + msg.text;
+        b.hidden = false;
+        setTimeout(() => {
+          b.hidden = true;
+        }, 4e3);
+      }
+    }
+  });
   eng.addEventListener("sendprog", (e) => {
     const { pk, id } = e.detail;
     const m = msgsOf(pk).find((x) => x.id === id);
@@ -32807,6 +32900,12 @@ ${inviteLink()}`;
   <div class="msgline" id="setmsg" style="margin-top:10px"></div>`, true);
     bkLed();
   }
+  function panVanish(pk) {
+    const c = C2.get(pk);
+    if (!c || c.group) return;
+    const opt = (v, t, sub) => `<div class="bigopt ${(c.vanish || 0) === v ? "on" : ""}" data-act="vanishset" data-pk="${pk}" data-v="${v}"><b>${t}</b><small>${sub}</small></div>`;
+    pan(`${head("Vanishing messages")}<p class="warn" style="margin-top:0">New messages in this chat disappear on both phones after the time you pick. Pictures too.</p>${opt(0, "Off", "Keep messages as usual")}${opt(300, "5 minutes", "Gone fast")}${opt(3600, "1 hour", "A short chat")}${opt(86400, "1 day", "Gone tomorrow")}${opt(604800, "1 week", "Gone next week")}<p class="warn" style="font-size:12px">It only affects new messages. It cannot stop a screenshot, and a backup file saved earlier keeps its copy.</p>`, true);
+  }
   function panChatOpts(pk, msg = "") {
     const c = C2.get(pk);
     if (!c) return closePan();
@@ -32815,6 +32914,7 @@ ${inviteLink()}`;
     const tile = (ic, label, act, on2) => `<div class="tile ${on2 ? "on" : ""}" data-act="${act}" data-pk="${c.pk}">${svg(ic)}${label}</div>`;
     pan(`${head(esc3(dn(c)))}${g ? '<p class="warn">This is the built-in help chat. It lives only on this device.</p>' : `<div class="grp"><div class="prof"><div class="pi"><input type="text" id="rn" value="${esc3(c.name || "")}" maxlength="24" placeholder="Rename" autocomplete="off"><div class="addr">${esc3(npubOf(c.pk))}</div></div></div><div class="row2 st"><span class="t"></span><span class="pbtn on" data-act="rename" data-pk="${c.pk}">Save name</span><span class="pbtn" data-act="copyaddr" data-pk="${c.pk}">Copy address</span></div></div>`}<div class="msgline" id="optmsg">${esc3(msg)}</div>
   <div class="sec">This chat</div><div class="tiles">${tile("pin", c.pin ? "Unpin" : "Pin", "optpin", c.pin)}${tile("mute", c.muted ? "Unmute" : "Mute", "optmute", c.muted)}${tile("arch", c.archived ? "Unarchive" : "Archive", "optarch", c.archived)}${tile("unread", "Unread", "optunread")}</div>
+  ${g ? "" : `<div class="grp">${rowH("lock", "Vanishing messages", c.vanish > 0 ? "On: new messages disappear after " + fmtSecs(c.vanish) : "Off", "\u203A", `data-act="vanishopen" data-pk="${c.pk}"`)}</div>`}
   <div class="grp">${rowH("trash", "Delete chat\u2026", "", "", `data-act="delask" data-pk="${c.pk}"`, "danger")}${g ? "" : rowH("block", "Block\u2026", "", "", `data-act="blockask" data-pk="${c.pk}"`, "danger")}</div>`, true);
   }
   var gAdmin = (c) => !c.removed && (c.admins || []).includes(eng.pk);
@@ -33685,6 +33785,16 @@ Then tap + and choose Enter a code.`;
       S.liveWall = S.liveWall === false;
       await saveSettings();
       return panSet();
+    }
+    if (a === "vanishopen") return panVanish(t.dataset.pk);
+    if (a === "vanishset") {
+      try {
+        await eng.setVanish(t.dataset.pk, +t.dataset.v);
+      } catch (err) {
+      }
+      closePan();
+      if (sel === t.dataset.pk) renderChat();
+      return renderList();
     }
     if (a === "scoreopen") return panScore(t.dataset.pk);
     if (a === "scoregame") return panCartridges();
