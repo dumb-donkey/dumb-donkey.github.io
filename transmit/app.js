@@ -30676,8 +30676,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3zubwg" : "dev";
-  var VERSION = true ? "0.18.70" : "";
+  var BUILD = true ? "my41jewz" : "dev";
+  var VERSION = true ? "0.18.72" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30810,30 +30810,30 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     for (const [pk, exp] of Object.entries(van)) if (C2.get(pk)) out.push({ k: "van", pk, exp, rank: 2 });
     return out.sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
   }
-  function needsHtml() {
-    const L3 = needsList();
-    if (!L3.length) return "";
-    const show = L3.slice(0, 3), card2 = (x) => {
-      const c = C2.get(x.pk), nm = esc3(dn(c));
-      if (x.k === "game") return `<div class="nq" data-act="${x.st === "ask" ? "open" : "gmopen"}" data-pk="${x.pk}" data-gid="${x.gid}"><div class="ic">\u25B6</div><div class="tx"><b>${nm} \xB7 ${esc3(gmShort(x.kind))}</b><small>${x.st === "ask" ? "Challenges you" : "Your move" + (x.lm ? " \xB7 " + agoText(x.lm) : "")}</small></div><div class="go">${x.st === "ask" ? "ANSWER" : "PLAY"}</div></div>`;
-      if (x.k === "msg") return `<div class="nq b" data-act="open" data-pk="${x.pk}"><div class="ic">\u2709</div><div class="tx"><b>${nm} \xB7 ${x.n} new</b><small>${esc3(x.text).slice(0, 60)}</small></div><div class="go">OPEN</div></div>`;
-      return `<div class="nq v" data-act="open" data-pk="${x.pk}"><div class="ic">\u23F1</div><div class="tx"><b>${nm} \xB7 vanishing</b><small>A message disappears in ${fmtLeft(x.exp - Math.floor(Date.now() / 1e3)).toLowerCase()}</small></div><div class="go">SEE</div></div>`;
-    };
-    return `<div class="needs"><div class="nlab">NEEDS YOU \xB7 ${L3.length}<span></span></div>${show.map(card2).join("")}${L3.length > 3 ? `<div class="nmore">+${L3.length - 3} more below</div>` : ""}</div>`;
-  }
   var homeSel = null;
   var stripX = 0;
   document.addEventListener("scroll", (e) => {
     if (e.target && e.target.id === "hstrip") stripX = e.target.scrollLeft;
   }, true);
-  function stripHtml() {
-    const list = known().filter((c) => !c.archived).map((c) => ({ c, at: (lastMsg(c) || {}).t || c.ts || 0 })).sort((a, b) => b.at - a.at).slice(0, 12);
-    if (!list.length) return "";
-    const need = new Map(needsList().filter((x) => x.k === "game").map((x) => [x.pk, x]));
-    const cards = list.map(({ c, at }) => {
-      const u = unreadOf(c), g = need.get(c.pk), col = isAI(c) ? "#b9a2ff" : pkColor(c.pk), typing = isTyping(c.pk);
-      const stt = g ? g.st === "ask" ? "CHALLENGE" : "YOUR MOVE" : typing ? "TYPING\u2026" : u ? u + " NEW" : at ? rowTime(at).toUpperCase() : "";
-      return `<div class="sc ${g ? "hot" : ""} ${u ? "unr" : ""} ${homeSel === c.pk ? "sel" : ""}" style="--c:${col}" data-act="homesel" data-pk="${c.pk}"><div class="a">${isFiles(c) ? "\u{1F4C1}" : isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}${u ? `<i>${u > 9 ? "9+" : u}</i>` : ""}</div><b>${esc3((dn(c) || "").slice(0, 8)).toUpperCase()}</b><small>${esc3(stt)}</small></div>`;
+  function stripSet() {
+    const live = /* @__PURE__ */ new Map();
+    for (const x of needsList()) if (!live.has(x.pk)) live.set(x.pk, x);
+    for (const c of known()) if (!c.archived && !live.has(c.pk) && isTyping(c.pk)) live.set(c.pk, { k: "typing", pk: c.pk, rank: 1 });
+    const at = (c) => (lastMsg(c) || {}).t || c.ts || 0, out = [];
+    for (const c of known()) {
+      if (c.archived) continue;
+      const lv = live.get(c.pk);
+      if (lv || c.pin) out.push({ c, lv, at: at(c) });
+    }
+    out.sort((a, b) => (a.lv ? 0 : 1) - (b.lv ? 0 : 1) || (a.lv && b.lv ? a.lv.rank - b.lv.rank : 0) || b.at - a.at);
+    return out.slice(0, 12);
+  }
+  function stripHtml(set) {
+    if (!set.length) return "";
+    const cards = set.map(({ c, lv, at }) => {
+      const u = unreadOf(c), col = isAI(c) ? "#b9a2ff" : pkColor(c.pk), g = lv && lv.k === "game";
+      const stt = g ? lv.st === "ask" ? "CHALLENGE" : "YOUR MOVE" : lv && lv.k === "typing" ? "TYPING\u2026" : lv && lv.k === "msg" ? lv.n + " NEW" : lv && lv.k === "van" ? "VANISHING" : isFiles(c) ? "NOTES" : isGuide(c) ? "HELP" : at ? rowTime(at).toUpperCase() : "";
+      return `<div class="sc ${g ? "hot" : ""} ${lv ? "live" : ""} ${u ? "unr" : ""} ${homeSel === c.pk ? "sel" : ""}" style="--c:${col}" data-act="homesel" data-pk="${c.pk}">${lv ? '<span class="lv">LIVE</span>' : c.pin ? '<span class="pn">\u2605</span>' : ""}<div class="a">${isFiles(c) ? "\u{1F4C1}" : isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}${u ? `<i>${u > 9 ? "9+" : u}</i>` : ""}</div><b>${esc3((dn(c) || "").slice(0, 8)).toUpperCase()}</b><small>${esc3(stt)}</small></div>`;
     }).join("");
     return `<div class="hstrip" id="hstrip">${cards}</div>${homeSel && C2.get(homeSel) ? userCard(homeSel) : ""}`;
   }
@@ -30843,7 +30843,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const quote = l ? esc3(prev(l)).slice(0, 110) : "Say hi to start the conversation";
     const solo = !c.group && !isAI(c);
     const gbtn = r && (st === "your" || st === "their" || st === "done") ? `<div class="p" data-act="gmopen" data-gid="${r.gid}">${st === "your" ? "PLAY" : st === "done" ? "RESULT" : "OPEN GAME"}</div>` : r && st === "ask" ? `<div class="p" data-act="open" data-pk="${pk}">ANSWER</div>` : solo ? `<div data-act="homegame" data-pk="${pk}">GAME</div>` : "";
-    return `<div class="ucard" style="--c:${col}"><div class="ut"><div class="ua">${isFiles(c) ? "\u{1F4C1}" : isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}</div><div class="ui"><b>${esc3(dn(c))}</b><small>${line2}</small></div><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${quote}</div><div class="uact">${gbtn}<div class="${r ? "" : "p"}" data-act="open" data-pk="${pk}">REPLY</div>${solo ? `<div data-act="hometalk" data-pk="${pk}">TALK</div>` : ""}</div></div>`;
+    return `<div class="ucard" style="--c:${col}"><div class="ut"><div class="ua">${isFiles(c) ? "\u{1F4C1}" : isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}</div><div class="ui"><b>${esc3(dn(c))}</b><small>${line2}</small></div><span class="ux st ${c.pin ? "on" : ""}" data-act="pin" data-pk="${pk}" aria-label="${c.pin ? "Unstar" : "Star"}">${c.pin ? "\u2605" : "\u2606"}</span><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${quote}</div><div class="uact">${gbtn}<div class="${r ? "" : "p"}" data-act="open" data-pk="${pk}">REPLY</div>${solo ? `<div data-act="hometalk" data-pk="${pk}">TALK</div>` : ""}</div></div>`;
   }
   function linkCard(raw) {
     const m = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/.exec(raw || "");
@@ -30928,8 +30928,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (tab === "talk") renderTalk();
     else if (tab === "un") $("#dir").innerHTML = unr.length ? unr.map(card).join("") : `<div class="empty">All caught up.<br>Nothing unread.</div>`;
     else {
-      const home = tab === "all" && !q, nh = home ? needsHtml() : "";
-      $("#dir").innerHTML = (home ? stripHtml() : "") + nh + (r.map(row).join("") || `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`);
+      const home = tab === "all" && !q && (!navigator.webdriver || window.__txHome), set = home ? stripSet() : [], inTop = new Set(set.map((x) => x.c.pk)), rest = home ? r.filter((c) => !inTop.has(c.pk)) : r;
+      $("#dir").innerHTML = (home ? stripHtml(set) : "") + (home && set.length && rest.length ? '<div class="elab">EVERYONE ELSE<span></span></div>' : "") + (rest.map(row).join("") || (set.length && !q ? "" : `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`));
       const hs2 = $("#hstrip");
       if (hs2) hs2.scrollLeft = stripX;
     }
@@ -34810,6 +34810,7 @@ Then tap + and choose Enter a code.`;
       e.stopPropagation();
       const c = C2.get(t.dataset.pk);
       c.pin = !c.pin;
+      if (!c.pin && homeSel === c.pk) homeSel = null;
       await contactPut(c);
       eng.syncState(c);
       return all();
