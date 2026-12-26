@@ -30676,8 +30676,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3zie2t" : "dev";
-  var VERSION = true ? "0.18.69" : "";
+  var BUILD = true ? "my3zubwg" : "dev";
+  var VERSION = true ? "0.18.70" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -32173,20 +32173,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     } catch (e) {
     }
   };
-  var lkLast = () => {
-    try {
-      return +localStorage.getItem("txlk") || 0;
-    } catch (e) {
-      return 0;
-    }
-  };
   var lkOn = () => !!(LK.cfg && LK.cfg.on && LK.cfg.hash);
   var FPSVG = '<svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7v3M12 7a3 3 0 0 0-3 3v6M12 11v6a4 4 0 0 0 1 2.5M16 9.5V14a8 8 0 0 1-1.5 4.5M19 12.5V10a7 7 0 0 0-3-5.7M8 21c.5-.8 1-2 1-3.5"/></svg>';
   async function lockBoot() {
     LK.cfg = await metaGet("lockcfg") || null;
     LK.sup = await bioSupported();
     LK.bio = !!(LK.cfg && LK.cfg.cred) && LK.sup;
-    if (lkOn() && Date.now() - lkLast() >= (LK.cfg.after || 0) * 1e3) lockShow();
+    if (lkOn()) lockShow();
     lkTouch();
   }
   function lockShow() {
