@@ -30860,8 +30860,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my49brq1" : "dev";
-  var VERSION = true ? "0.18.79" : "";
+  var BUILD = true ? "my49pqrw" : "dev";
+  var VERSION = true ? "0.18.80" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30960,7 +30960,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   function results() {
     const s = q.toLowerCase();
-    return known().filter((c) => (s || (tab === "arch" ? c.archived : !c.archived && (tab !== "grp" || c.group))) && (!s || dn(c).toLowerCase().includes(s) || msgsOf(c.pk).some((m) => vis(m) && m.kind === "text" && m.text.toLowerCase().includes(s)))).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (b.ts || 0) - (a.ts || 0) || dn(a).localeCompare(dn(b)));
+    const hit = (m) => vis(m) && (m.text && String(m.text).toLowerCase().includes(s) || m.name && String(m.name).toLowerCase().includes(s));
+    return known().filter((c) => (s || (tab === "arch" ? c.archived : !c.archived && (tab !== "grp" || c.group))) && (!s || dn(c).toLowerCase().includes(s) || !isFiles(c) && msgsOf(c.pk).some(hit))).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (b.ts || 0) - (a.ts || 0) || dn(a).localeCompare(dn(b)));
   }
   var QUICK2 = ["\u{1F44D}", "\u2764\uFE0F", "\u{1F602}", "\u{1F62E}", "\u{1F622}", "\u{1F64F}", "\u2705", "\u{1F440}"];
   var EMOJI = "\u{1F600} \u{1F603} \u{1F604} \u{1F601} \u{1F606} \u{1F605} \u{1F602} \u{1F923} \u{1F642} \u{1F609} \u{1F60A} \u{1F607} \u{1F970} \u{1F60D} \u{1F618} \u{1F60B} \u{1F60E} \u{1F913} \u{1F914} \u{1F610} \u{1F634} \u{1F62E} \u{1F62F} \u{1F622} \u{1F62D} \u{1F624} \u{1F621} \u{1F973} \u{1F62C} \u{1F644} \u{1F91D} \u{1F44D} \u{1F44E} \u{1F44F} \u{1F64C} \u{1F64F} \u{1F4AA} \u{1F44C} \u270C\uFE0F \u{1F91E} \u{1F440} \u2764\uFE0F \u{1F9E1} \u{1F49B} \u{1F49A} \u{1F499} \u{1F49C} \u{1F5A4} \u{1F494} \u{1F525} \u2728 \u2B50 \u{1F389} \u{1F382} \u2615 \u{1F355} \u{1F354} \u{1F37A} \u2705 \u274C \u26A0\uFE0F \u2753 \u2757 \u{1F4A1} \u{1F4CC} \u{1F4CE} \u{1F512} \u{1F511} \u{1F4BB} \u{1F5A5}\uFE0F \u{1F4F1} \u{1F5A8}\uFE0F \u{1F50C} \u{1F50B} \u{1F4F6} \u{1F310} \u{1F6E0}\uFE0F \u{1F41B} \u{1F680} \u23F0 \u{1F4C5} \u{1F4DE} \u{1F4DD}".split(" ");
@@ -31114,7 +31115,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     else if (tab === "un") $("#dir").innerHTML = unr.length ? unr.map(card).join("") : `<div class="empty">All caught up.<br>Nothing unread.</div>`;
     else {
       const home = tab === "all" && !q && (!navigator.webdriver || window.__txHome), set = home ? stripSet() : [], inTop = new Set(set.map((x) => x.c.pk)), rest = home ? r.filter((c) => !inTop.has(c.pk)) : r;
-      $("#dir").innerHTML = (home ? stripHtml(set) : "") + (home && set.length && rest.length ? '<div class="elab">EVERYONE ELSE<span></span></div>' : "") + (rest.map(row).join("") || (set.length && !q ? "" : `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`));
+      $("#dir").innerHTML = (q.trim() && tab === "all" ? filesSection(q) : "") + (home ? stripHtml(set) : "") + (home && set.length && rest.length ? '<div class="elab">EVERYONE ELSE<span></span></div>' : "") + (rest.map(row).join("") || (set.length && !q ? "" : `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`));
       const hs2 = $("#hstrip");
       if (hs2) hs2.scrollLeft = stripX;
     }
@@ -32008,7 +32009,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (isFiles(c)) {
       renderFilesHead(c);
       if (FV.f === void 0) {
+        const had = document.activeElement && document.activeElement.id === "fsq";
         log.innerHTML = filesHomeHtml();
+        if (had) {
+          const i4 = $("#fsq");
+          i4.focus();
+          i4.setSelectionRange(i4.value.length, i4.value.length);
+        }
         log.scrollTop = 0;
         fresh2 = null;
         renderStrip();
@@ -32717,7 +32724,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   var FOLDERS = [];
   var FMV = {};
-  var FV = { f: void 0, sel: false, picked: /* @__PURE__ */ new Set() };
+  var FV = { f: void 0, sel: false, picked: /* @__PURE__ */ new Set(), q: "" };
   var FICONS = ["\u{1F4C1}", "\u{1F35D}", "\u{1F4BC}", "\u{1F9FE}", "\u{1F511}", "\u{1F3E0}", "\u2708\uFE0F", "\u2764\uFE0F", "\u{1F393}", "\u{1F6E0}\uFE0F", "\u{1F4F7}", "\u2B50"];
   var FCOLS = ["#2de6c1", "#5fd4ff", "#c8ff3d", "#ff5fa8", "#ffab5e", "#b9a2ff"];
   var folderName = (f) => f === "" || f === void 0 ? "Inbox" : (FOLDERS.find((x) => x.id === f) || { name: "Inbox" }).name;
@@ -32771,6 +32778,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return n;
   }
   function filesHomeHtml() {
+    return `<div class="fsr"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="fsq" type="search" placeholder="Search all folders" autocomplete="off" value="${esc3(FV.q)}"></div><div id="fres">${FV.q.trim() ? filesResultsHtml(FV.q) : filesGridHtml()}</div>`;
+  }
+  function filesGridHtml() {
     const n = filesCounts(), tile = (id, ic, name, col, extra = "") => `<div class="fd ${id === "" ? "in" : ""}" style="--c:${col}" data-act="fopen" data-f="${id}" data-drop="${id}"><i>${ic}</i><b>${esc3(name)}</b><small>${n[id]} item${n[id] === 1 ? "" : "s"}</small>${extra}</div>`;
     return `<div class="fgrid">${tile("", "\u{1F4E5}", "Inbox", "#ffab5e", n[""] ? `<span class="fn">${n[""]}</span>` : "")}${FOLDERS.map((f) => tile(f.id, esc3(f.icon || "\u{1F4C1}"), f.name, f.color || "#5fd4ff", `<span class="fmore" data-act="fedit" data-f="${f.id}">\u22EF</span>`)).join("")}<div class="fnew" data-act="fnew"><b>\uFF0B</b>New folder</div></div><p class="ftip">Type or paste below to save to the Inbox. Open a folder to save straight into it. To move something: tap it, then Move.</p>`;
   }
@@ -32897,6 +32907,58 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const id = e.dataTransfer.getData("text/plain");
     fdropShow(false);
     if (id) moveItems([id], t.dataset.drop);
+  });
+  function filesSection(qq) {
+    const { items, folders } = filesFind(qq);
+    if (!items.length && !folders.length) return "";
+    return `<div class="elab" style="margin-top:0">IN FILES<span></span></div><div class="fsec">${filesResultsHtml(qq, 8)}</div>`;
+  }
+  var fiIcon = (m) => m.kind === "img" ? "\u{1F5BC}\uFE0F" : m.kind === "file" ? "\u{1F4C4}" : /https?:\/\//.test(m.text || "") ? "\u{1F517}" : "\u{1F4DD}";
+  function fiMark(text, s) {
+    const lo = String(text || "").toLowerCase(), i4 = lo.indexOf(s);
+    if (i4 < 0) return esc3(String(text || "").slice(0, 90));
+    const a = Math.max(0, i4 - 24), piece = String(text).slice(a, a + 96);
+    return (a > 0 ? "\u2026" : "") + esc3(piece.slice(0, i4 - a)) + "<mark>" + esc3(piece.slice(i4 - a, i4 - a + s.length)) + "</mark>" + esc3(piece.slice(i4 - a + s.length));
+  }
+  function filesFind(q2) {
+    const s = q2.trim().toLowerCase();
+    if (!s) return { s, folders: [], items: [] };
+    const folders = FOLDERS.filter((f) => f.name.toLowerCase().includes(s));
+    const items = msgsOf(FILES_PK).filter((m) => vis(m) && m.dir === "out" && [m.text, m.name].some((x) => x && String(x).toLowerCase().includes(s))).sort((a, b) => b.t - a.t);
+    return { s, folders, items };
+  }
+  function filesResultsHtml(q2, max = 50) {
+    const { s, folders, items } = filesFind(q2);
+    if (!folders.length && !items.length) return `<div class="empty">Nothing in Files matches "${esc3(q2)}".</div>`;
+    const fr = folders.map((f) => `<div class="fr" style="--c:${f.color || "#5fd4ff"}" data-act="fgo" data-f="${f.id}"><div class="fi">${esc3(f.icon || "\u{1F4C1}")}</div><div class="ft"><b>${esc3(f.name)}</b><small>Folder</small></div><span class="fgo">OPEN</span></div>`).join("");
+    const it = items.slice(0, max).map((m) => {
+      const f = folderOf(m), fo = FOLDERS.find((x) => x.id === f), label = m.name && String(m.name).toLowerCase().includes(s) ? m.name : m.text || m.name || "";
+      return `<div class="fr" style="--c:${fo && fo.color || "#ffab5e"}" data-act="fgo" data-f="${f}" data-id="${esc3(m.id)}"><div class="fi">${fiIcon(m)}</div><div class="ft"><b>${fiMark(label, s)}</b><small>${esc3(fo ? fo.name : "Inbox")} \xB7 ${esc3(dayLabel(m.t))}</small></div><span class="fgo">OPEN</span></div>`;
+    }).join("");
+    return fr + it + (items.length > max ? `<div class="ftip">\u2026and ${items.length - max} more. Type more to narrow it down.</div>` : "");
+  }
+  async function filesGo(f, id) {
+    if (sel !== FILES_PK) await open(FILES_PK);
+    FV.f = f;
+    FV.q = "";
+    FV.sel = false;
+    FV.picked.clear();
+    renderChat();
+    syncComposer();
+    if (id) setTimeout(() => {
+      const el = document.querySelector(`#log [data-mid="${CSS.escape(id)}"]`);
+      if (el) {
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+        el.classList.add("flash");
+        setTimeout(() => el.classList.remove("flash"), 1800);
+      }
+    }, 120);
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target.id !== "fsq") return;
+    FV.q = e.target.value;
+    const r = $("#fres");
+    if (r) r.innerHTML = FV.q.trim() ? filesResultsHtml(FV.q) : filesGridHtml();
   });
   async function filesTomb(id) {
     const t = await metaGet("ftomb") || {};
@@ -35464,6 +35526,12 @@ Then tap + and choose Enter a code.`;
       return;
     }
     if (a === "reveal") return panSet(true);
+    if (a === "fgo") {
+      const id2 = t.dataset.id || "";
+      $("#fq").value = "";
+      q = "";
+      return filesGo(t.dataset.f, id2);
+    }
     if (a === "fopen") {
       FV.f = t.dataset.f;
       FV.sel = false;
