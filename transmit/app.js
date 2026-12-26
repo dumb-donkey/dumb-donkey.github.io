@@ -30869,8 +30869,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   };
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my4crezs" : "dev";
-  var VERSION = true ? "0.18.81" : "";
+  var BUILD = true ? "my4ygpm1" : "dev";
+  var VERSION = true ? "0.18.82" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -34367,7 +34367,7 @@ ${inviteLink()}`;
       const must = step === "installed" || !onb.force && (installNeeded() || onb.must), head2 = `<div class="mark"><img src="icons/icon192.png?v=${BUILD}" alt=""></div><h2>TRANSMIT</h2>`;
       if (must) onb.must = true;
       if (step === "installed") el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Transmit is installed.</p><div class="grp">${rowH("phone", "Open it from your " + (isIOS() ? "Home Screen" : "apps") + " icon", "Close this browser tab. Continue in the Transmit app. It keeps your place.", "", "", "st")}</div></div>`;
-      else el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Private messages. No account. No server of ours.</p><div class="grp">${rowH("lock", "Locked end to end", "Only you and the person you write to can read it", "", "", "st")}${rowH("dev", "Lives on your devices", "Phone and computer stay in step by themselves", "", "", "st")}${rowH("qr", "Join with a short code", "Send a code, they type it, you are connected", "", "", "st")}</div>${must ? `<div class="grp" style="margin:-10px 0 22px">${rowH("down", "Step 1: install Transmit", "It must be installed to alert you and to stay signed in. It takes one tap.", "", "", "st")}</div><div class="wlb"><span class="pb on" data-act="onbinst">${deferredInstall ? "Install Transmit" : "Show me how"}</span></div>` : `<div class="wlb"><span class="pb on" data-act="onbnew">Create my address</span><span class="pb g" data-act="onbdev">I already use Transmit on another device</span><span class="pb g" data-act="onbrbk">Restore from a backup</span>${count() > 1 ? '<span class="pb g" data-act="acctback">Cancel, go back to my other account</span>' : ""}</div>`}</div>`;
+      else el.innerHTML = `<div class="box2 wl">${head2}<p class="tag2">Private messages. No account. No server of ours.</p><div class="grp">${rowH("lock", "Locked end to end", "Only you and the person you write to can read it", "", "", "st")}${rowH("dev", "Lives on your devices", "Phone and computer stay in step by themselves", "", "", "st")}${rowH("qr", "Join with a short code", "Send a code, they type it, you are connected", "", "", "st")}</div>${must ? `<div class="grp" style="margin:-10px 0 22px">${rowH("down", "Step 1: install Transmit", "It must be installed to alert you and to stay signed in. It takes one tap.", "", "", "st")}</div><div class="wlb"><span class="pb on" data-act="onbinst">${deferredInstall ? "Install Transmit" : "Show me how"}</span></div><p class="warn" style="text-align:center;font-size:12.5px">Not now? <span style="color:var(--ac);cursor:pointer;text-decoration:underline" data-act="onbforce">Continue in the browser</span> (you will miss alerts when it is closed).</p>` : `<div class="wlb"><span class="pb on" data-act="onbnew">Create my address</span><span class="pb g" data-act="onbdev">I already use Transmit on another device</span><span class="pb g" data-act="onbrbk">Restore from a backup</span>${count() > 1 ? '<span class="pb g" data-act="acctback">Cancel, go back to my other account</span>' : ""}</div>`}</div>`;
     }
     if (step === "howinst") el.innerHTML = `<div class="box2 wl"><div class="mark"><img src="icons/icon192.png?v=${BUILD}" alt=""></div><h2>INSTALL</h2><p class="tag2">One time only. Then open Transmit from its icon.</p><div class="grp">${isIOS() ? rowH("share", "1. Tap the Share button", "The square with an arrow, at the bottom of Safari", "", "", "st") + rowH("down", '2. Tap "Add to Home Screen"', "Scroll down the list to find it", "", "", "st") : rowH("down", "1. Open the browser menu", "The three dots at the top right, or the install icon in the address bar", "", "", "st") + rowH("down", '2. Tap "Install app"', 'Sometimes called "Add to Home screen"', "", "", "st")}${rowH("phone", isIOS() ? "3. Open Transmit from the new icon" : "3. Open Transmit from its new icon", "Use that icon from now on", "", "", "st")}</div><div class="wlb"><span class="pb g" data-act="onbback">Back</span></div><p class="warn" style="text-align:center;font-size:12.5px">Installing does not work on this device? <span style="color:var(--ac);cursor:pointer;text-decoration:underline" data-act="onbforce">Continue in the browser</span> (you will miss alerts).</p></div>`;
     if (step === "dev") {
@@ -34862,7 +34862,7 @@ ${inviteLink()}`;
       const k = (await eng.codes()).filter((x) => !x.team).sort((x, y) => y.at - x.at)[0];
       if (!k) return;
       const msg = `Add me on Transmit (by Dumb Donkey). My code: ${fmtCode(k.code)} (good for 24 hours).
-Get the app: ${SHARE_URL}
+Get the app (Android, iPhone or computer): ${SHARE_URL}
 Then tap + and choose Enter a code.`;
       try {
         if (navigator.share) await navigator.share({ text: msg });
@@ -34961,7 +34961,7 @@ Then tap + and choose Enter a code.`;
       const tm = await eng.team(), k = (await eng.codes()).filter((x) => tm && x.team && x.team.tid === tm.tid).sort((x, y) => y.at - x.at)[0];
       if (!k) return;
       const msg = `Join my team on Transmit (by Dumb Donkey). Team code: ${fmtCode(k.code)} (good for 24 hours).
-Get the app: ${SHARE_URL}
+Get the app (Android, iPhone or computer): ${SHARE_URL}
 Then tap + and choose Enter a code.`;
       try {
         if (navigator.share) await navigator.share({ text: msg });
