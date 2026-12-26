@@ -18555,6 +18555,17 @@ zoo`.split("\n");
         while (next < total) await one(next++);
       }));
     }
+    // folders in Files: a folder is created / renamed / deleted, an item is moved. Newest change wins (every change carries its time).
+    async filesFolder(f) {
+      if (!await this.syncOn()) return;
+      const tpl = { kind: 14, created_at: now2(), tags: [["p", this.pk], ["ffolder", String(f.id).slice(0, 24)]], content: JSON.stringify({ name: String(f.name || "").slice(0, 40), icon: String(f.icon || "").slice(0, 8), color: String(f.color || "").slice(0, 9), t: f.t || now2(), del: !!f.del }) };
+      await Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
+    }
+    async filesMove(id, folder, t) {
+      if (!await this.syncOn()) return;
+      const tpl = { kind: 14, created_at: now2(), tags: [["p", this.pk], ["fmove", String(id).slice(0, 40)]], content: JSON.stringify({ f: String(folder || "").slice(0, 24), t: t || now2() }) };
+      await Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
+    }
     async filesDel(id) {
       if (!await this.syncOn()) return;
       const tpl = { kind: 14, created_at: now2(), tags: [["p", this.pk], ["fdel", String(id).slice(0, 40)]], content: "" };
@@ -18565,6 +18576,17 @@ zoo`.split("\n");
       if (r.tags.find((t2) => t2[0] === "att")) {
         const fc = await contactGet("files");
         return fc ? this.ingestAtt(r, "files", "out", fc, this.pk) : null;
+      }
+      if (fn[0] === "ffolder" || fn[0] === "fmove") {
+        let o2 = {};
+        try {
+          o2 = JSON.parse(r.content || "{}");
+        } catch (e) {
+          return null;
+        }
+        if (fn[0] === "ffolder") this.dispatchEvent(new CustomEvent("filesfolder", { detail: { id: String(fn[1] || ""), name: String(o2.name || ""), icon: String(o2.icon || ""), color: String(o2.color || ""), t: +o2.t || r.created_at, del: !!o2.del } }));
+        else this.dispatchEvent(new CustomEvent("filesmove", { detail: { id: String(fn[1] || ""), f: String(o2.f || ""), t: +o2.t || r.created_at } }));
+        return null;
       }
       if (fn[0] === "fdel") {
         this.dispatchEvent(new CustomEvent("filesdel", { detail: { id: String(fn[1] || "") } }));
@@ -18584,7 +18606,7 @@ zoo`.split("\n");
     // A private copy of something I sent from another computer of mine (same account): bring this computer in step.
     async ingestSelf(r) {
       const tag = (n) => r.tags.find((t) => t[0] === n);
-      const fn = tag("fnote") || tag("fdel");
+      const fn = tag("fnote") || tag("fdel") || tag("ffolder") || tag("fmove");
       if (fn) return this.ingestFiles(r, fn);
       const peer = r.tags.find((t) => t[0] === "p")?.[1];
       if (!peer || peer === this.pk || !/^[0-9a-f]{64}$/.test(peer) || tag("typing") || tag("talk")) return null;
@@ -28663,7 +28685,7 @@ zoril zoris zorro zouks zowie zulus zupan zupas zurfs zuzim zygal zygon zymes zy
       const s = await metaGet("gm:" + g);
       if (s) games[g] = s;
     }
-    const extras = { team: await metaGet("team") || null, filesMade: !!await metaGet("filesMade"), ftomb: await metaGet("ftomb") || null, gmseen: await metaGet("gmseen") || [], games };
+    const extras = { team: await metaGet("team") || null, filesMade: !!await metaGet("filesMade"), ftomb: await metaGet("ftomb") || null, ffolders: await metaGet("ffolders") || [], fmv: await metaGet("fmv") || {}, gmseen: await metaGet("gmseen") || [], games };
     return { app: "transmit", v: 4, acct, at: Math.floor(Date.now() / 1e3), id, settings: settings || {}, lastSync: lastSync || 0, profile: profile || null, tomb: tomb || {}, guideMade: !!guideMade, extras, contacts, msgs, check: await integrity(contacts, msgs) };
   }
   function peek(bytes) {
@@ -28758,6 +28780,8 @@ zoril zoris zorro zouks zowie zulus zupan zupas zurfs zuzim zygal zygon zymes zy
     if (x.team) await metaSet("team", x.team);
     if (x.filesMade) await metaSet("filesMade", true);
     if (x.ftomb) await metaSet("ftomb", x.ftomb);
+    if (x.ffolders && x.ffolders.length) await metaSet("ffolders", x.ffolders);
+    if (x.fmv) await metaSet("fmv", x.fmv);
     if (x.gmseen && x.gmseen.length) await metaSet("gmseen", x.gmseen);
     if (x.games && Object.keys(x.games).length) {
       for (const [g, s] of Object.entries(x.games)) await metaSet("gm:" + g, s);
@@ -30836,8 +30860,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my48mzt7" : "dev";
-  var VERSION = true ? "0.18.78" : "";
+  var BUILD = true ? "my49brq1" : "dev";
+  var VERSION = true ? "0.18.79" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -31899,6 +31923,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return chips ? `<div class="rx">${chips}</div>` : "";
   }
   function toolbar(m) {
+    if (m.pk === FILES_PK) return `<div class="tb2"><button type="button" data-act="fmoveask" data-id="${esc3(m.id)}">Move</button>${m.kind === "text" ? `<button type="button" data-act="mcopy" data-id="${esc3(m.id)}">Copy</button>` : ""}<button type="button" data-act="mmore" data-id="${esc3(m.id)}">More</button></div>`;
     return `<div class="tb2"><button type="button" data-act="mreact" data-id="${esc3(m.id)}">React</button><button type="button" data-act="mreply" data-id="${esc3(m.id)}">Reply</button>${m.kind === "text" ? `<button type="button" data-act="mcopy" data-id="${esc3(m.id)}">Copy</button>` : ""}<button type="button" data-act="mmore" data-id="${esc3(m.id)}">More</button></div>`;
   }
   var VCLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
@@ -31980,7 +32005,18 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc3(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isFiles(c) ? "Notes to yourself \xB7 only on this device" : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc3(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${!isGroup(c) && c.vanish > 0 ? `<span class="vtag" data-act="vanishopen" data-pk="${c.pk}">VANISH ${vshort(c.vanish)}</span>` : ""}${!isGroup(c) && c.score && c.score.w + c.score.l > 0 ? `<button type="button" class="scorechip" data-act="scoreopen" data-pk="${c.pk}">${c.score.w} \u2013 ${c.score.l}</button>` : ""}${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc3(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
     renderInfo(c);
-    const ms = msgsOf(c.pk).filter(vis), n = ms.length, d = dv[c.pk] || 0;
+    if (isFiles(c)) {
+      renderFilesHead(c);
+      if (FV.f === void 0) {
+        log.innerHTML = filesHomeHtml();
+        log.scrollTop = 0;
+        fresh2 = null;
+        renderStrip();
+        renderFilesBar();
+        return;
+      }
+    }
+    const ms = msgsOf(c.pk).filter(vis).filter((m) => !isFiles(c) || (m.dir === "out" ? folderOf(m) === FV.f : FV.f === "")), n = ms.length, d = dv[c.pk] || 0;
     curCols = chatColors(c);
     {
       const lg = $("#log"), theirs = isGroup(c) ? NEON[1] : NEON[curCols.get(c.pk)], mineC = NEON[curCols.get(eng.pk)];
@@ -31999,8 +32035,15 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       h += line(m, c, ms[i4 - 1], lastOutId);
     });
     if (isGuide(c)) h += `<div class="chips">${QUICK.map((x) => `<button type="button" class="chip" data-act="gq" data-q="${esc3(x)}">${esc3(x)}</button>`).join("")}</div>`;
-    log.innerHTML = h || '<div class="empty">No messages yet.<br>Type below and press <b>Send</b>.</div>';
+    log.innerHTML = h || (isFiles(c) ? '<div class="empty">Nothing here yet.<br>Type or paste below to save something.</div>' : '<div class="empty">No messages yet.<br>Type below and press <b>Send</b>.</div>');
     heatNow();
+    if (isFiles(c)) {
+      for (const el2 of log.querySelectorAll("[data-mid]")) {
+        el2.draggable = !FV.sel;
+        el2.classList.toggle("picked", FV.picked.has(el2.dataset.mid));
+      }
+      renderFilesBar();
+    }
     if (stickBottom) {
       log.scrollTop = log.scrollHeight;
       stickBurst();
@@ -32175,7 +32218,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     const rm = !!(c && c.removed);
     i4.disabled = !c || rm;
-    i4.placeholder = rm ? "You are no longer in this group" : c ? isFiles(c) ? "Paste a link or write a note\u2026" : `Message ${dn(c)}\u2026` : "Pick a chat to write";
+    i4.placeholder = rm ? "You are no longer in this group" : c ? isFiles(c) ? FV.f === void 0 ? "Paste a link or write a note (saves to Inbox)\u2026" : FV.f === "" ? "Save to Inbox\u2026" : "Save to " + folderName(FV.f) + "\u2026" : `Message ${dn(c)}\u2026` : "Pick a chat to write";
     $("#mic").disabled = !c || rm;
     $("#att").disabled = !c || rm;
     syncSend();
@@ -32210,6 +32253,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   async function open(pk) {
     const c = C2.get(pk);
     if (!c) return;
+    if (pk === FILES_PK && sel !== FILES_PK) {
+      FV.f = void 0;
+      FV.sel = false;
+      FV.picked.clear();
+    }
     stashDraft();
     clearCtx();
     sel = pk;
@@ -32298,7 +32346,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     const t = now3(), file = opts.kind === "file", id = file ? [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("") : "f" + Date.now() + Math.random().toString(36).slice(2, 6);
     const img = file && IMG_TYPES.includes(opts.mime);
-    const m = file ? { id, pk: c.pk, dir: "out", from: eng.pk, t, kind: img ? "img" : "file", name: opts.name, mime: img ? opts.mime : "application/octet-stream", size: opts.size, text: opts.caption || "", data: opts.data, sent: 1, total: 1, state: "read", local: true } : { id, pk: c.pk, dir: "out", from: eng.pk, t, kind: "text", text: (opts.text || "").trim(), sent: 1, total: 1, state: "read", local: true };
+    const fld = FV.f || "";
+    const m = file ? { id, pk: c.pk, dir: "out", from: eng.pk, t, folder: fld, ft: t, kind: img ? "img" : "file", name: opts.name, mime: img ? opts.mime : "application/octet-stream", size: opts.size, text: opts.caption || "", data: opts.data, sent: 1, total: 1, state: "read", local: true } : { id, pk: c.pk, dir: "out", from: eng.pk, t, folder: fld, ft: t, kind: "text", text: (opts.text || "").trim(), sent: 1, total: 1, state: "read", local: true };
     if (!file && !m.text) return;
     if (opts.reply) m.replyTo = opts.reply;
     await msgAdd(m);
@@ -32306,6 +32355,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     flyAt.set(m.id, Date.now() + 1500);
     (file ? eng.filesAtt(m) : eng.filesNote(m)).catch(() => {
     });
+    if (fld) {
+      fmvSet(m.id, fld, t);
+      eng.filesMove(m.id, fld, t).catch(() => {
+      });
+    }
     c.ts = t;
     c.read = t;
     dv[c.pk] = 0;
@@ -32661,6 +32715,189 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     renderList();
     if (!isLocal(c)) eng.control(c.pk, "edit", { id: m.id, text: v });
   }
+  var FOLDERS = [];
+  var FMV = {};
+  var FV = { f: void 0, sel: false, picked: /* @__PURE__ */ new Set() };
+  var FICONS = ["\u{1F4C1}", "\u{1F35D}", "\u{1F4BC}", "\u{1F9FE}", "\u{1F511}", "\u{1F3E0}", "\u2708\uFE0F", "\u2764\uFE0F", "\u{1F393}", "\u{1F6E0}\uFE0F", "\u{1F4F7}", "\u2B50"];
+  var FCOLS = ["#2de6c1", "#5fd4ff", "#c8ff3d", "#ff5fa8", "#ffab5e", "#b9a2ff"];
+  var folderName = (f) => f === "" || f === void 0 ? "Inbox" : (FOLDERS.find((x) => x.id === f) || { name: "Inbox" }).name;
+  var folderOf = (m) => FOLDERS.some((x) => x.id === m.folder) ? m.folder : "";
+  async function filesLoad() {
+    FOLDERS = await metaGet("ffolders") || [];
+    FMV = await metaGet("fmv") || {};
+  }
+  var filesSaveFolders = () => metaSet("ffolders", FOLDERS);
+  function fmvSet(id, f, t) {
+    FMV[id] = { f, t };
+    const k = Object.keys(FMV);
+    if (k.length > 1500) delete FMV[k[0]];
+    metaSet("fmv", FMV);
+  }
+  async function applyMove(id, f, t) {
+    const old = FMV[id];
+    if (old && old.t > t) return;
+    fmvSet(id, f, t);
+    const m = findMsg(id);
+    if (m && m.pk === FILES_PK && (m.ft || 0) <= t) {
+      m.folder = f;
+      m.ft = t;
+      await msgPut(m);
+    }
+  }
+  function applyFmv(m) {
+    const x = FMV[m.id];
+    if (x && (m.ft || 0) < x.t) {
+      m.folder = x.f;
+      m.ft = x.t;
+    }
+  }
+  async function moveItems(ids, f) {
+    const t = now3();
+    for (const id of ids) {
+      await applyMove(id, f, t);
+      eng.filesMove(id, f, t).catch(() => {
+      });
+    }
+    FV.picked.clear();
+    FV.sel = false;
+    closePan();
+    renderChat();
+    renderFilesBar();
+  }
+  function filesCounts() {
+    const n = { "": 0 };
+    for (const f of FOLDERS) n[f.id] = 0;
+    for (const m of msgsOf(FILES_PK)) if (vis(m) && m.dir === "out") n[folderOf(m)]++;
+    return n;
+  }
+  function filesHomeHtml() {
+    const n = filesCounts(), tile = (id, ic, name, col, extra = "") => `<div class="fd ${id === "" ? "in" : ""}" style="--c:${col}" data-act="fopen" data-f="${id}" data-drop="${id}"><i>${ic}</i><b>${esc3(name)}</b><small>${n[id]} item${n[id] === 1 ? "" : "s"}</small>${extra}</div>`;
+    return `<div class="fgrid">${tile("", "\u{1F4E5}", "Inbox", "#ffab5e", n[""] ? `<span class="fn">${n[""]}</span>` : "")}${FOLDERS.map((f) => tile(f.id, esc3(f.icon || "\u{1F4C1}"), f.name, f.color || "#5fd4ff", `<span class="fmore" data-act="fedit" data-f="${f.id}">\u22EF</span>`)).join("")}<div class="fnew" data-act="fnew"><b>\uFF0B</b>New folder</div></div><p class="ftip">Type or paste below to save to the Inbox. Open a folder to save straight into it. To move something: tap it, then Move.</p>`;
+  }
+  function renderFilesHead(c) {
+    const inF = FV.f !== void 0, ms = msgsOf(FILES_PK).filter((m) => vis(m) && m.dir === "out" && folderOf(m) === FV.f).length;
+    $("#chhead").innerHTML = `<button type="button" class="back" data-act="${inF ? "fback" : "home"}">${ICO.back}${inF ? "Files" : "Chats"}</button>${av(c)}<div><h2 id="who">${inF ? esc3(folderName(FV.f)) : "Files"}</h2><small>${inF ? ms + " item" + (ms === 1 ? "" : "s") : "Only you \xB7 synced to your devices"}</small></div>${inF ? `<button type="button" class="rb fsel ${FV.sel ? "on" : ""}" data-act="fselect">${FV.sel ? "Done" : "Select"}</button>` : ""}`;
+  }
+  function renderFilesBar() {
+    let b = $("#fbar");
+    if (!(FV.sel && sel === FILES_PK && FV.f !== void 0)) {
+      if (b) b.remove();
+      return;
+    }
+    if (!b) {
+      b = document.createElement("div");
+      b.id = "fbar";
+      b.className = "fbar";
+      $("#chat").appendChild(b);
+    }
+    const n = FV.picked.size;
+    b.innerHTML = `<span>${n ? n + " selected" : "Tap items to select"}</span><button type="button" class="${n ? "" : "off"}" data-act="fbmove">Move to\u2026</button><button type="button" class="${n ? "bad" : "off"}" data-act="fbdel">Delete</button>`;
+  }
+  function panMoveTo(ids) {
+    const cur3 = new Set(ids.map((id) => {
+      const m = findMsg(id);
+      return m ? folderOf(m) : null;
+    }));
+    const opt = (f, ic, name) => `<div class="mv ${cur3.size === 1 && cur3.has(f) ? "on" : ""}" data-act="fmoveto" data-f="${f}" data-ids="${esc3(ids.join(","))}"><i>${ic}</i>${esc3(name)}${cur3.size === 1 && cur3.has(f) ? "<small>here now</small>" : ""}</div>`;
+    pan(`${head("Move " + (ids.length > 1 ? ids.length + " items" : "to\u2026"))}${opt("", "\u{1F4E5}", "Inbox")}${FOLDERS.map((f) => opt(f.id, esc3(f.icon || "\u{1F4C1}"), f.name)).join("")}<div class="mv" data-act="fnew" data-ids="${esc3(ids.join(","))}"><i>\uFF0B</i>New folder\u2026</div><span class="pb g" data-act="closepan">Cancel</span>`, true);
+  }
+  var folderEdit = null;
+  function panFolder(id, thenMove) {
+    const f = FOLDERS.find((x) => x.id === id);
+    folderEdit = { id: f ? f.id : "", icon: f ? f.icon : FICONS[0], color: f ? f.color : FCOLS[FOLDERS.length % FCOLS.length], move: thenMove || null };
+    pan(`${head(f ? "Edit folder" : "New folder")}<label>Name</label><input type="text" id="fname" maxlength="24" value="${esc3(f ? f.name : "")}" placeholder="e.g. Recipes" autocomplete="off"><label>Icon</label><div class="ficons">${FICONS.map((i4) => `<span class="${i4 === folderEdit.icon ? "on" : ""}" data-act="ficon" data-i="${i4}">${i4}</span>`).join("")}</div><label>Colour</label><div class="fcols">${FCOLS.map((c2) => `<span class="${c2 === folderEdit.color ? "on" : ""}" style="--c:${c2}" data-act="fcol" data-c="${c2}"></span>`).join("")}</div><div class="msgline" id="ferr"></div><span class="pb on" data-act="fsave">${f ? "Save" : "Create folder"}</span>${f ? '<span class="pb" style="color:var(--bad)" data-act="fdelask" data-f="' + f.id + '">Delete folder\u2026</span>' : ""}<span class="pb g" data-act="closepan">Cancel</span>`, true);
+    setTimeout(() => $("#fname")?.focus(), 150);
+  }
+  async function folderSave() {
+    const name = ($("#fname").value || "").trim();
+    if (!name) {
+      const m = $("#ferr");
+      m.className = "msgline bad";
+      m.textContent = "Give the folder a name.";
+      return error();
+    }
+    const t = now3();
+    let f = FOLDERS.find((x) => x.id === folderEdit.id);
+    if (f) {
+      f.name = name;
+      f.icon = folderEdit.icon;
+      f.color = folderEdit.color;
+      f.t = t;
+    } else {
+      f = { id: "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, icon: folderEdit.icon, color: folderEdit.color, t };
+      FOLDERS.push(f);
+    }
+    await filesSaveFolders();
+    eng.filesFolder(f).catch(() => {
+    });
+    const mv = folderEdit.move;
+    closePan();
+    renderChat();
+    if (mv && mv.length) await moveItems(mv, f.id);
+  }
+  function panFolderDel(id) {
+    const f = FOLDERS.find((x) => x.id === id);
+    if (!f) return closePan();
+    const n = msgsOf(FILES_PK).filter((m) => vis(m) && folderOf(m) === id).length;
+    pan(`${head("Delete this folder?")}<p class="warn" style="color:var(--tx);margin-top:0">"${esc3(f.name)}" is removed. Its ${n} item${n === 1 ? "" : "s"} go back to the Inbox. Nothing is deleted.</p><span class="pb" style="color:var(--bad)" data-act="fdelgo" data-f="${id}">Delete folder</span><span class="pb g" data-act="closepan">Cancel</span>`, true);
+  }
+  async function folderDelete(id) {
+    const t = now3(), f = FOLDERS.find((x) => x.id === id);
+    if (!f) return;
+    for (const m of msgsOf(FILES_PK)) if (m.folder === id) {
+      await applyMove(m.id, "", t);
+      eng.filesMove(m.id, "", t).catch(() => {
+      });
+    }
+    FOLDERS = FOLDERS.filter((x) => x.id !== id);
+    await filesSaveFolders();
+    eng.filesFolder({ id, name: f.name, t, del: true }).catch(() => {
+    });
+    if (FV.f === id) FV.f = void 0;
+    closePan();
+    renderChat();
+  }
+  function fdropShow(on2) {
+    let b = $("#fdrop");
+    if (!on2) {
+      if (b) b.remove();
+      return;
+    }
+    if (b) return;
+    b = document.createElement("div");
+    b.id = "fdrop";
+    b.className = "fdrop";
+    b.innerHTML = [["", "\u{1F4E5}", "Inbox", "#ffab5e"], ...FOLDERS.map((f) => [f.id, f.icon || "\u{1F4C1}", f.name, f.color || "#5fd4ff"])].map(([id, ic, nm, col]) => `<div class="fdt" style="--c:${col}" data-drop="${id}">${esc3(ic)} ${esc3(nm)}</div>`).join("");
+    $("#chhead").after(b);
+  }
+  document.addEventListener("dragstart", (e) => {
+    const m = e.target.closest && e.target.closest("[data-mid]");
+    if (!m || sel !== FILES_PK || FV.f === void 0) return;
+    e.dataTransfer.setData("text/plain", m.dataset.mid);
+    e.dataTransfer.effectAllowed = "move";
+    setTimeout(() => fdropShow(true), 0);
+  });
+  document.addEventListener("dragend", () => fdropShow(false));
+  document.addEventListener("dragover", (e) => {
+    const t = e.target.closest && e.target.closest("[data-drop]");
+    if (!t) return;
+    e.preventDefault();
+    for (const x of document.querySelectorAll("[data-drop].drop")) if (x !== t) x.classList.remove("drop");
+    t.classList.add("drop");
+  });
+  document.addEventListener("dragleave", (e) => {
+    const t = e.target.closest && e.target.closest("[data-drop]");
+    if (t && !t.contains(e.relatedTarget)) t.classList.remove("drop");
+  });
+  document.addEventListener("drop", (e) => {
+    const t = e.target.closest && e.target.closest("[data-drop]");
+    if (!t) return;
+    e.preventDefault();
+    t.classList.remove("drop");
+    const id = e.dataTransfer.getData("text/plain");
+    fdropShow(false);
+    if (id) moveItems([id], t.dataset.drop);
+  });
   async function filesTomb(id) {
     const t = await metaGet("ftomb") || {};
     t[id] = 1;
@@ -32708,7 +32945,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     pan(`<h3>Message</h3><div class="addr" style="font-family:var(--msg)">${esc3(prev({ ...m, dir: "in" }).slice(0, 160))}</div>
   ${own && txt ? `<span class="pb" data-act="medit" data-id="${esc3(id)}">Edit</span>` : ""}${txt ? `<span class="pb" data-act="mcopy" data-id="${esc3(id)}">Copy</span><span class="pb" data-act="mfwd" data-id="${esc3(id)}">Forward\u2026</span>` : ""}
   ${m.data ? `<span class="pb" data-act="savefile" data-id="${esc3(id)}">Save ${m.kind === "img" ? "picture" : "file"}</span>` : ""}
-  <span class="pb" data-act="mdelme" data-id="${esc3(id)}">Delete for me</span>${own && !m.recalled && c && !isLocal(c) ? `<span class="pb" style="color:var(--bad)" data-act="mdelall" data-id="${esc3(id)}">Delete for everyone\u2026</span>` : ""}
+  ${m.pk === FILES_PK ? `<span class="pb" data-act="fmoveask" data-id="${esc3(id)}">Move to\u2026</span>` : ""}
+  <span class="pb" data-act="mdelme" data-id="${esc3(id)}">${m.pk === FILES_PK ? "Delete" : "Delete for me"}</span>${own && !m.recalled && c && !isLocal(c) ? `<span class="pb" style="color:var(--bad)" data-act="mdelall" data-id="${esc3(id)}">Delete for everyone\u2026</span>` : ""}
   <br><span class="pb g" data-act="closepan">Close</span>`);
   }
   function panFwd(id) {
@@ -34235,6 +34473,7 @@ ${inviteLink()}`;
       const { id, t, text } = e.detail, c = C2.get(FILES_PK);
       if (!c || !id || findMsg(id) || (await metaGet("ftomb") || {})[id]) return;
       const m = { id, pk: FILES_PK, dir: "out", from: eng.pk, t, kind: "text", text, sent: 1, total: 1, state: "read", local: true };
+      applyFmv(m);
       await msgAdd(m);
       putMsg(m);
       if (t > (c.ts || 0)) c.ts = t;
@@ -34255,8 +34494,27 @@ ${inviteLink()}`;
         all();
       }
     });
+    eng.addEventListener("filesfolder", async (e) => {
+      const d = e.detail, i4 = FOLDERS.findIndex((x) => x.id === d.id);
+      if (i4 >= 0 && (FOLDERS[i4].t || 0) > d.t) return;
+      if (d.del) {
+        if (i4 >= 0) FOLDERS.splice(i4, 1);
+        if (FV.f === d.id) FV.f = void 0;
+      } else if (i4 >= 0) Object.assign(FOLDERS[i4], { name: d.name, icon: d.icon, color: d.color, t: d.t });
+      else FOLDERS.push({ id: d.id, name: d.name, icon: d.icon, color: d.color, t: d.t });
+      await filesSaveFolders();
+      if (sel === FILES_PK) renderChat();
+    });
+    eng.addEventListener("filesmove", async (e) => {
+      await applyMove(e.detail.id, e.detail.f, e.detail.t);
+      if (sel === FILES_PK) renderChat();
+    });
     eng.addEventListener("selfmsg", (e) => {
       const { msg, contact } = e.detail;
+      if (msg.pk === FILES_PK) {
+        applyFmv(msg);
+        msgPut(msg);
+      }
       C2.set(contact.pk, contact);
       putMsg(msg);
       all();
@@ -34393,6 +34651,18 @@ ${inviteLink()}`;
       if (document.activeElement?.id !== "inp") document.body.classList.remove("kb");
     }, 120);
   });
+  document.addEventListener("click", (e) => {
+    if (!(FV.sel && sel === FILES_PK && FV.f !== void 0)) return;
+    const el = e.target.closest("#log [data-mid]");
+    if (!el) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const id = el.dataset.mid;
+    if (FV.picked.has(id)) FV.picked.delete(id);
+    else FV.picked.add(id);
+    el.classList.toggle("picked", FV.picked.has(id));
+    renderFilesBar();
+  }, true);
   document.addEventListener("click", async (e) => {
     if (e.target.closest(".rxbar")) setTimeout(hideRx, 0);
     unlock();
@@ -35194,6 +35464,64 @@ Then tap + and choose Enter a code.`;
       return;
     }
     if (a === "reveal") return panSet(true);
+    if (a === "fopen") {
+      FV.f = t.dataset.f;
+      FV.sel = false;
+      FV.picked.clear();
+      renderChat();
+      syncComposer();
+      return;
+    }
+    if (a === "fback") {
+      FV.f = void 0;
+      FV.sel = false;
+      FV.picked.clear();
+      renderChat();
+      syncComposer();
+      return;
+    }
+    if (a === "fnew") return panFolder("", t.dataset.ids ? t.dataset.ids.split(",") : null);
+    if (a === "fedit") {
+      e.stopPropagation();
+      return panFolder(t.dataset.f);
+    }
+    if (a === "ficon") {
+      folderEdit.icon = t.dataset.i;
+      for (const x of document.querySelectorAll(".ficons span")) x.classList.toggle("on", x === t);
+      return;
+    }
+    if (a === "fcol") {
+      folderEdit.color = t.dataset.c;
+      for (const x of document.querySelectorAll(".fcols span")) x.classList.toggle("on", x === t);
+      return;
+    }
+    if (a === "fsave") return folderSave();
+    if (a === "fdelask") return panFolderDel(t.dataset.f);
+    if (a === "fdelgo") return folderDelete(t.dataset.f);
+    if (a === "fmoveask") {
+      closePan();
+      return panMoveTo([t.dataset.id]);
+    }
+    if (a === "fmoveto") return moveItems(t.dataset.ids.split(",").filter(Boolean), t.dataset.f);
+    if (a === "fselect") {
+      FV.sel = !FV.sel;
+      FV.picked.clear();
+      renderChat();
+      return;
+    }
+    if (a === "fbmove") {
+      if (FV.picked.size) panMoveTo([...FV.picked]);
+      return;
+    }
+    if (a === "fbdel") {
+      if (!FV.picked.size) return;
+      const ids = [...FV.picked];
+      FV.picked.clear();
+      FV.sel = false;
+      for (const id2 of ids) await delForMe(id2);
+      renderChat();
+      return;
+    }
     if (a === "acctsheet") return panAccounts();
     if (a === "acctlist") return panAccounts();
     if (a === "acctpick") return acctSwitch(t.dataset.id);
@@ -35598,6 +35926,7 @@ Then tap + and choose Enter a code.`;
       wire();
       await ensureGuide();
       await ensureFiles();
+      await filesLoad();
       all();
       acctSync();
       openPendingInvite();
@@ -35617,6 +35946,14 @@ Then tap + and choose Enter a code.`;
     await bkLoad();
     function backOnce() {
       if (LK.locked) return true;
+      if (sel === FILES_PK && FV.f !== void 0 && !$("#pan").classList.contains("on")) {
+        FV.f = void 0;
+        FV.sel = false;
+        FV.picked.clear();
+        renderChat();
+        syncComposer();
+        return true;
+      }
       if ($("#onb").classList.contains("on")) return false;
       if ($("#pan").classList.contains("on")) {
         closePan();
@@ -35680,7 +36017,11 @@ Then tap + and choose Enter a code.`;
       addEventListener("pageshow", () => catchUp());
       setInterval(() => catchUp(true), 6e4);
     }
-    window.TX = { delForMe, acct: accounts_exports, lock: LK, lockShow, prac: () => gmPractice.ui, gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
+    window.TX = { get folders() {
+      return FOLDERS;
+    }, get fv() {
+      return FV;
+    }, renderChat, delForMe, acct: accounts_exports, lock: LK, lockShow, prac: () => gmPractice.ui, gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
       all();
     }, C: () => C2, M: () => M2, open, S: () => S, ui: { tab: () => tab, sel: () => sel }, bk: { setStat: (o) => {
