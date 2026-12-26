@@ -30591,8 +30591,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3rz40l" : "dev";
-  var VERSION = true ? "0.18.62" : "";
+  var BUILD = true ? "my3u9gog" : "dev";
+  var VERSION = true ? "0.18.63" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30692,8 +30692,6 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var QUICK2 = ["\u{1F44D}", "\u2764\uFE0F", "\u{1F602}", "\u{1F62E}", "\u{1F622}", "\u{1F64F}", "\u2705", "\u{1F440}"];
   var EMOJI = "\u{1F600} \u{1F603} \u{1F604} \u{1F601} \u{1F606} \u{1F605} \u{1F602} \u{1F923} \u{1F642} \u{1F609} \u{1F60A} \u{1F607} \u{1F970} \u{1F60D} \u{1F618} \u{1F60B} \u{1F60E} \u{1F913} \u{1F914} \u{1F610} \u{1F634} \u{1F62E} \u{1F62F} \u{1F622} \u{1F62D} \u{1F624} \u{1F621} \u{1F973} \u{1F62C} \u{1F644} \u{1F91D} \u{1F44D} \u{1F44E} \u{1F44F} \u{1F64C} \u{1F64F} \u{1F4AA} \u{1F44C} \u270C\uFE0F \u{1F91E} \u{1F440} \u2764\uFE0F \u{1F9E1} \u{1F49B} \u{1F49A} \u{1F499} \u{1F49C} \u{1F5A4} \u{1F494} \u{1F525} \u2728 \u2B50 \u{1F389} \u{1F382} \u2615 \u{1F355} \u{1F354} \u{1F37A} \u2705 \u274C \u26A0\uFE0F \u2753 \u2757 \u{1F4A1} \u{1F4CC} \u{1F4CE} \u{1F512} \u{1F511} \u{1F4BB} \u{1F5A5}\uFE0F \u{1F4F1} \u{1F5A8}\uFE0F \u{1F50C} \u{1F50B} \u{1F4F6} \u{1F310} \u{1F6E0}\uFE0F \u{1F41B} \u{1F680} \u23F0 \u{1F4C5} \u{1F4DE} \u{1F4DD}".split(" ");
   var linkify = (t) => esc3(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
-  var homeView = () => S.homeView === "radar" || S.homeView === "list" ? S.homeView : navigator.webdriver ? "list" : "radar";
-  var radarOn = () => homeView() === "radar" && tab === "all" && !q && window.matchMedia("(max-width:760px)").matches;
   var pkColor = (pk) => {
     const c = C2.get(pk);
     return NEON[c && c.color >= 0 && c.color < 10 ? c.color : hash3(pk) % 10];
@@ -30734,43 +30732,29 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     };
     return `<div class="needs"><div class="nlab">NEEDS YOU \xB7 ${L3.length}<span></span></div>${show.map(card2).join("")}${L3.length > 3 ? `<div class="nmore">+${L3.length - 3} more below</div>` : ""}</div>`;
   }
-  function radarHtml() {
-    const list = known().filter((c) => !c.archived).map((c) => ({ c, at: (lastMsg(c) || {}).t || c.ts || 0 })).sort((a, b) => b.at - a.at).slice(0, 13);
-    if (!list.length) return '<div class="empty">No chats yet.<br>Press <b>New</b> to add someone.</div>';
-    const caps = [3, 5, 5], R2 = [19.5, 33, 46], need = new Map(needsList().filter((x) => x.k === "game").map((x) => [x.pk, x]));
-    const pts = [];
-    let k = 0;
-    caps.forEach((cap, ring) => {
-      const grp = list.slice(k, k + cap);
-      k += cap;
-      grp.forEach((it, j) => {
-        const ang = (j + 0.5) / Math.max(grp.length, 1) * Math.PI * 2 + ring * 1.3 + hash3(it.c.pk) % 100 / 500 - 1.2;
-        pts.push({ c: it.c, ring, x: 50 + R2[ring] * Math.cos(ang), y: 50 + R2[ring] * Math.sin(ang) });
-      });
-    });
-    for (let it = 0; it < 40; it++) for (let p = 0; p < pts.length; p++) for (let q2 = p + 1; q2 < pts.length; q2++) {
-      const A = pts[p], B = pts[q2], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 0.01, min = 17.5;
-      if (d >= min) continue;
-      const push = (min - d) / 2, ux = dx / d, uy = dy / d;
-      A.x -= ux * push;
-      A.y -= uy * push;
-      B.x += ux * push;
-      B.y += uy * push;
-    }
-    for (const P of pts) {
-      const dx = P.x - 50, dy = P.y - 50, r = Math.hypot(dx, dy) || 1, want = Math.min(Math.max(r, R2[P.ring] - 5), R2[P.ring] + 5), f = want / r;
-      P.x = 50 + dx * f;
-      P.y = 50 + dy * f;
-      P.x = Math.min(Math.max(P.x, 9), 91);
-      P.y = Math.min(Math.max(P.y, 9), 91);
-    }
-    let blips = "", n = 0;
-    for (const P of pts) {
-      const c = P.c, x = P.x, y = P.y, u = unreadOf(c), g = need.get(c.pk), col = isAI(c) ? "#b9a2ff" : pkColor(c.pk), l = lastMsg(c);
-      const snip = u && l && l.dir === "in" && n < 1 && l.kind === "text" && !isAI(c) && !isGuide(c) ? (n++, `<span class="rmsg ${y > 50 ? "" : "dn"}">${esc3(String(l.text).slice(0, 22))}</span>`) : "";
-      blips += `<div class="bl ${g ? "hot" : ""} ${isAI(c) || isGuide(c) ? "ai" : ""}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--c:${col}" data-act="open" data-pk="${c.pk}">${snip}<div class="a">${isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}${u ? `<span class="rn">${u > 9 ? "9+" : u}</span>` : ""}${g ? `<span class="rg2">${g.st === "ask" ? "CHALLENGE" : "YOUR MOVE"}</span>` : ""}</div><small>${esc3((dn(c) || "").slice(0, 9)).toUpperCase()}</small>${isTyping(c.pk) ? '<span class="rty"><i></i><i></i><i></i></span>' : ""}</div>`;
-    }
-    return `<div class="radar"><div class="rdisc"></div><div class="rtk"></div><div class="rr1"><b>NOW</b></div><div class="rr2"><b>TODAY</b></div><div class="rr3"><b>EARLIER</b></div><div class="rsw"></div>${blips}<div class="rme"><span></span></div></div>`;
+  var homeSel = null;
+  var stripX = 0;
+  document.addEventListener("scroll", (e) => {
+    if (e.target && e.target.id === "hstrip") stripX = e.target.scrollLeft;
+  }, true);
+  function stripHtml() {
+    const list = known().filter((c) => !c.archived).map((c) => ({ c, at: (lastMsg(c) || {}).t || c.ts || 0 })).sort((a, b) => b.at - a.at).slice(0, 12);
+    if (!list.length) return "";
+    const need = new Map(needsList().filter((x) => x.k === "game").map((x) => [x.pk, x]));
+    const cards = list.map(({ c, at }) => {
+      const u = unreadOf(c), g = need.get(c.pk), col = isAI(c) ? "#b9a2ff" : pkColor(c.pk), typing = isTyping(c.pk);
+      const stt = g ? g.st === "ask" ? "CHALLENGE" : "YOUR MOVE" : typing ? "TYPING\u2026" : u ? u + " NEW" : at ? rowTime(at).toUpperCase() : "";
+      return `<div class="sc ${g ? "hot" : ""} ${u ? "unr" : ""} ${homeSel === c.pk ? "sel" : ""}" style="--c:${col}" data-act="homesel" data-pk="${c.pk}"><div class="a">${isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}${u ? `<i>${u > 9 ? "9+" : u}</i>` : ""}</div><b>${esc3((dn(c) || "").slice(0, 8)).toUpperCase()}</b><small>${esc3(stt)}</small></div>`;
+    }).join("");
+    return `<div class="hstrip" id="hstrip">${cards}</div>${homeSel && C2.get(homeSel) ? userCard(homeSel) : ""}`;
+  }
+  function userCard(pk) {
+    const c = C2.get(pk), col = isAI(c) ? "#b9a2ff" : pkColor(pk), rs = gmFor(pk), r = rs.find((x) => ["your", "ask"].includes(gmState(x))) || rs[0], st = r && gmState(r), l = lastMsg(c), u = unreadOf(c);
+    const line2 = r && (st === "your" || st === "ask") ? `\u25B6 ${esc3(gmShort(r.kind)).toUpperCase()} \xB7 ${st === "ask" ? "CHALLENGE" : "YOUR MOVE"}` : r && st === "their" ? `\u25B6 ${esc3(gmShort(r.kind)).toUpperCase()} \xB7 THEIR MOVE` : u ? u + " NEW MESSAGE" + (u > 1 ? "S" : "") : l ? "LAST MESSAGE " + rowTime(l.t).toUpperCase() : "NO MESSAGES YET";
+    const quote = l ? esc3(prev(l)).slice(0, 110) : "Say hi to start the conversation";
+    const solo = !c.group && !isAI(c);
+    const gbtn = r && (st === "your" || st === "their" || st === "done") ? `<div class="p" data-act="gmopen" data-gid="${r.gid}">${st === "your" ? "PLAY" : st === "done" ? "RESULT" : "OPEN GAME"}</div>` : r && st === "ask" ? `<div class="p" data-act="open" data-pk="${pk}">ANSWER</div>` : solo ? `<div data-act="homegame" data-pk="${pk}">GAME</div>` : "";
+    return `<div class="ucard" style="--c:${col}"><div class="ut"><div class="ua">${isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}</div><div class="ui"><b>${esc3(dn(c))}</b><small>${line2}</small></div><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${quote}</div><div class="uact">${gbtn}<div class="${r ? "" : "p"}" data-act="open" data-pk="${pk}">REPLY</div>${solo ? `<div data-act="hometalk" data-pk="${pk}">TALK</div>` : ""}</div></div>`;
   }
   function linkCard(raw) {
     const m = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/.exec(raw || "");
@@ -30849,19 +30833,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     hl = Math.min(hl, Math.max(0, r.length - 1));
     document.body.classList.toggle("talktab", tab === "talk");
     if (tab !== "talk") talkLeave();
-    {
-      const hs = $("#hseg");
-      if (hs) {
-        hs.hidden = !(tab === "all" && !q) || !window.matchMedia("(max-width:760px)").matches;
-        for (const b of hs.children) b.classList.toggle("on", b.dataset.v === homeView());
-      }
-      if (tab === "all" && !q && radarOn()) $("#bigtx").textContent = "Tuned in";
-    }
     if (tab === "talk") renderTalk();
     else if (tab === "un") $("#dir").innerHTML = unr.length ? unr.map(card).join("") : `<div class="empty">All caught up.<br>Nothing unread.</div>`;
     else {
-      const nh = tab === "all" && !q ? needsHtml() : "";
-      $("#dir").innerHTML = radarOn() ? radarHtml() + nh : nh + (r.map(row).join("") || `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`);
+      const home = tab === "all" && !q, nh = home ? needsHtml() : "";
+      $("#dir").innerHTML = (home ? stripHtml() : "") + nh + (r.map(row).join("") || `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`);
+      const hs2 = $("#hstrip");
+      if (hs2) hs2.scrollLeft = stripX;
     }
     for (const [pk, v] of Object.entries(keep)) {
       const i4 = document.querySelector(`[data-reply="${pk}"]`);
@@ -33771,10 +33749,21 @@ ${inviteLink()}`;
     const a = t.dataset.act, id = t.id;
     if (a === "gq") return guideAsk(t.dataset.q);
     if (a === "home") return goHome();
-    if (a === "homeview") {
-      S.homeView = t.dataset.v;
-      await saveSettings();
+    if (a === "homesel") {
+      homeSel = homeSel === t.dataset.pk ? null : t.dataset.pk;
       return renderList();
+    }
+    if (a === "homegame") {
+      homeSel = null;
+      await open(t.dataset.pk);
+      return panCartridges();
+    }
+    if (a === "hometalk") {
+      TK.pk = t.dataset.pk;
+      TK.sig = "";
+      homeSel = null;
+      tab = "talk";
+      return goHome();
     }
     if (a === "open") return open(t.dataset.pk);
     if (a === "qreply") return quickReply(t.dataset.pk);
