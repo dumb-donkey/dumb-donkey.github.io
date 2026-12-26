@@ -18351,7 +18351,7 @@ zoo`.split("\n");
         if (!c || c.status !== "known") return null;
         if (ctl === "talk") {
           const [, id, seq, end] = tag("talk");
-          this.dispatchEvent(new CustomEvent("talk", { detail: { pk: from, id, seq: +seq || 0, end: end === "1", mime: tag("mime")?.[1] || "", data: r.content || "" } }));
+          this.dispatchEvent(new CustomEvent("talk", { detail: { pk: from, id, seq: +seq || 0, end: end === "1", mime: tag("mime")?.[1] || "", data: r.content || "", ack: !!tag("ack") } }));
           return null;
         }
         await note();
@@ -19122,6 +19122,7 @@ zoo`.split("\n");
       if (type === "talk") {
         const tk = [["p", toPk], ["talk", p.id, String(p.seq), p.end ? "1" : "0"]];
         if (p.mime) tk.push(["mime", p.mime]);
+        if (p.ack) tk.push(["ack", "1"]);
         await firstOk(this.getPool().publish(RELAYS, this.wrapEphemeral({ kind: 14, created_at: now2(), tags: tk, content: p.data || "" }, toPk)));
         return [];
       }
@@ -30591,8 +30592,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3vfko9" : "dev";
-  var VERSION = true ? "0.18.65" : "";
+  var BUILD = true ? "my3vzs8q" : "dev";
+  var VERSION = true ? "0.18.66" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -31394,7 +31395,12 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   function talkPaint() {
     const sub = $("#rsub");
-    if (sub) sub.textContent = TK.tx ? "TX " + String(Math.floor((Date.now() - (TK.txAt || Date.now())) / 1e3)).padStart(2, "0") + "s  \u25CF ON AIR" : TK.rx ? "INCOMING VOICE" : TK.heard ? "LAST HEARD " + TK.heard : "STANDBY  \xB7  HOLD TO TALK";
+    if (sub) {
+      const sn = !TK.tx && !TK.rx && TK.sent && Date.now() - TK.sent.at < 2e4;
+      sub.classList.toggle("sok", !!sn && !TK.sent.fail);
+      sub.classList.toggle("sbad", !!sn && !!TK.sent.fail);
+    }
+    if (sub) sub.textContent = TK.tx ? "TX " + String(Math.floor((Date.now() - (TK.txAt || Date.now())) / 1e3)).padStart(2, "0") + "s  \u25CF ON AIR" : TK.rx ? "INCOMING VOICE" : TK.sent && Date.now() - TK.sent.at < 2e4 ? tkSentStatus() : TK.heard ? "LAST HEARD " + TK.heard : "STANDBY  \xB7  HOLD TO TALK";
     const sg = $("#rsig");
     if (sg) {
       sg.textContent = talkStatus();
@@ -31416,6 +31422,22 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     TK.pk = l[(i4 + d + l.length) % l.length].pk;
     click();
     renderTalk();
+  }
+  var fmtTk = (ms) => Math.max(1, Math.round(ms / 1e3)) + "s";
+  function tkLine(pk, id, text, fail, dir2) {
+    const msg = { id: "tk-" + id, pk, dir: dir2, from: dir2 === "out" ? eng.pk : pk, t: Math.floor(Date.now() / 1e3), kind: "sys", text, local: true, fail: !!fail };
+    const old = (M2.get(pk) || []).find((x) => x.id === msg.id);
+    if (old) msg.t = old.t;
+    putMsg(msg);
+    msgPut(msg);
+    if (sel === pk) renderChat();
+    renderList();
+  }
+  function tkSentStatus() {
+    const s = TK.sent;
+    if (!s) return "";
+    const ago = Date.now() - s.at;
+    return s.fail ? "\u2715 NOT SENT \xB7 TRY AGAIN" : s.heard ? "\u2713\u2713 HEARD \xB7 " + s.len : ago < 6e3 ? "\u2713 SENT \xB7 " + s.len + " \xB7 WAITING\u2026" : "\u2713 SENT \xB7 " + s.len + " \xB7 NOT HEARD YET";
   }
   async function talkDown() {
     const c = talkCur();
@@ -31439,12 +31461,23 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       TK.tx = { pk: c.pk };
       TK.txAt = Date.now();
       talkPaint();
-      const t = await startTalk((piece) => eng.control(c.pk, "talk", piece), (v) => {
+      const st = { ok: 0, bad: 0 };
+      const t = await startTalk(async (piece) => {
+        try {
+          await eng.control(c.pk, "talk", piece);
+          st.ok++;
+        } catch (e) {
+          st.bad++;
+          throw e;
+        }
+      }, (v) => {
         TK.lvl = v;
         talkPaint();
       });
-      if (TK.tx) TK.tx.h = t;
-      else t.stop();
+      if (TK.tx) {
+        TK.tx.h = t;
+        TK.tx.st = st;
+      } else t.stop();
       if (TK.upEarly) {
         TK.upEarly = false;
         talkUp();
@@ -31463,7 +31496,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       TK.upEarly = true;
       return;
     }
-    const h = TK.tx.h;
+    const h = TK.tx.h, st = TK.tx.st || { ok: 0, bad: 0 }, pk = TK.tx.pk, ms = Date.now() - (TK.txAt || Date.now());
     TK.tx = null;
     TK.lvl = 0;
     talkPaint();
@@ -31473,7 +31506,27 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     } catch (e) {
     }
     await h.stop();
+    if (ms < 500) {
+      talkPaint();
+      return;
+    }
+    const fail = st.ok === 0 || st.bad > 0, len = fmtTk(ms), me = C2.get(pk), who = me ? dn(me) : "";
+    TK.sent = { id: h.id, pk, at: Date.now(), len, fail, heard: false };
+    tkLine(pk, h.id, fail ? "\u{1F4FB} Talk to " + who + " (" + len + ") was NOT sent" : "\u{1F4FB} You talked to " + who + " \xB7 " + len + " \xB7 sent", fail, "out");
+    if (fail) error();
+    else try {
+      navigator.vibrate && navigator.vibrate([12, 60, 12]);
+    } catch (e) {
+    }
+    const mine = TK.sent;
     talkPaint();
+    if (!fail) setTimeout(() => {
+      if (TK.sent === mine && !mine.heard) {
+        tkLine(pk, mine.id, "\u{1F4FB} You talked to " + who + " \xB7 " + len + " \xB7 sent, not heard (they were not listening)", false, "out");
+        talkPaint();
+      }
+    }, 6e3);
+    setTimeout(() => talkPaint(), 6100);
   }
   function talkLeave() {
     if (TK.tx) talkUp();
@@ -31486,6 +31539,19 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   eng.addEventListener("talk", (e) => {
     const d = e.detail, c = C2.get(d.pk);
+    if (d.ack) {
+      const s = TK.sent;
+      if (c && s && s.id === d.id && s.pk === d.pk && !s.heard) {
+        s.heard = true;
+        tkLine(d.pk, s.id, "\u{1F4FB} You talked to " + dn(c) + " \xB7 " + s.len + " \xB7 heard \u2713\u2713", false, "out");
+        try {
+          navigator.vibrate && navigator.vibrate([10, 30, 10, 30]);
+        } catch (e2) {
+        }
+        talkPaint();
+      }
+      return;
+    }
     if (!c || c.status !== "known" || TK.tx) return;
     if (!TK.rx || TK.rxId !== d.id) {
       if (d.seq !== 0 && !TK.rx) {
@@ -31495,8 +31561,12 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       if (TK.rx) TK.rx.stop();
       TK.rxId = d.id;
       TK.rxPk = d.pk;
+      const rxAt = Date.now();
       TK.rx = new Rx(d.mime, () => {
         if (TK.rxId === d.id) {
+          tkLine(d.pk, d.id, "\u{1F4FB} " + dn(c) + " talked to you \xB7 " + fmtTk(Date.now() - rxAt), false, "in");
+          eng.control(d.pk, "talk", { id: d.id, seq: 0, end: true, ack: true }).catch(() => {
+          });
           TK.rx = null;
           TK.lvl = 0;
           rxOff();
@@ -31597,7 +31667,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const big = m.kind === "text" && !m.replyTo && !m.recalled && String(m.text || "").length <= 26 && !/[\n]|https?:/.test(m.text || "");
     const pcol = NEON[curCols.get(out ? eng.pk : isGroup(c) ? m.from : c.pk)] || (out ? NEON[0] : NEON[1]);
     const cls = `${out ? "out" : "in"} ${start ? "rs" : "cont"}${big ? " big" : ""}${(flyAt.get(m.id) || 0) > Date.now() ? " fly" : ""}${!out && m.id === fresh ? " arr" : ""}`;
-    if (m.kind === "sys") return `<div class="sysline${String(m.id).startsWith("vn-") ? " vn" : String(m.id).startsWith("gmres-") ? " gr" : ""}">${esc3(m.text)} \xB7 ${hhmm(m.t)}</div>`;
+    if (m.kind === "sys") return `<div class="sysline${String(m.id).startsWith("vn-") ? " vn" : String(m.id).startsWith("gmres-") || String(m.id).startsWith("tk-") ? " gr" : ""}${m.fail ? " bad" : ""}">${esc3(m.text)} \xB7 ${hhmm(m.t)}</div>`;
     const who = lab;
     if (m.kind === "page") return `<div class="sysline pg">${ICO.bell}${out ? "You paged " + esc3(dn(c)) : esc3(dn(c)) + " paged you"} \xB7 ${hhmm(m.t)}</div>`;
     if (m.recalled) return `<div class="m ${out ? "out" : "in"} recalled" data-mid="${esc3(m.id)}"><i>This message was deleted</i><small${oldc}><span class="ts">${hhmm(m.t)}</span></small></div>`;
