@@ -729,3 +729,11 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 .acr .am{flex:1;min-width:0}.acr .am b{display:block;font-size:15px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acr .am small{color:var(--mu);font-size:12px}
 .acr .ak{color:var(--c);font-size:18px}.acr .ab{min-width:22px;height:22px;border-radius:11px;background:#ffab5e;color:#2a1600;font:700 12px "In",sans-serif;display:grid;place-items:center;padding:0 6px}
 .acr .arn{font:600 11px "In",sans-serif;letter-spacing:.08em;color:var(--mu);padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06)}
+
+/* the logo pulses when another account has messages */
+.brand{position:relative}
+.brand.buzz .mk{animation:bzz 1.3s ease-in-out infinite}
+@keyframes bzz{0%,100%{filter:drop-shadow(0 0 0 rgba(255,171,94,0));transform:scale(1)}50%{filter:drop-shadow(0 0 9px rgba(255,171,94,.95));transform:scale(1.12)}}
+.brand.buzz::before{content:attr(data-n);position:absolute;left:20px;top:-7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#ffab5e;color:#2a1600;font:700 10px "In",sans-serif;letter-spacing:0;display:grid;place-items:center;z-index:2;animation:rnb 1.5s ease-in-out infinite}
+.brand.buzz::after{color:#ffab5e}
+@media (prefers-reduced-motion:reduce){.brand.buzz .mk,.brand.buzz::before{animation:none}}

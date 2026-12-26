@@ -30768,8 +30768,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my42ojw2" : "dev";
-  var VERSION = true ? "0.18.74" : "";
+  var BUILD = true ? "my43uzmf" : "dev";
+  var VERSION = true ? "0.18.75" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -32275,7 +32275,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const j = reg();
     const rows = j.list.map((a) => {
       const on2 = a.id === j.active, nm = acctName(a), col = ACCOLS[hash3(a.id) % ACCOLS.length];
-      return `<div class="acr ${on2 ? "on" : ""}" style="--c:${col}" data-act="acctpick" data-id="${a.id}"><div class="a">${esc3(nm.slice(0, 1).toUpperCase())}</div><div class="am"><b>${esc3(nm)}</b><small>${a.npub ? esc3(a.npub.slice(0, 10) + "\u2026" + a.npub.slice(-4)) : "No address yet"}${on2 ? " \xB7 in use" : ""}</small></div>${on2 ? `<span class="arn" data-act="acctren" data-id="${a.id}">Rename</span><span class="ak">\u2713</span>` : a.unread ? `<span class="ab">${a.unread > 99 ? "99+" : a.unread}</span>` : ""}</div>`;
+      return `<div class="acr ${on2 ? "on" : ""}" style="--c:${col}" data-act="acctpick" data-id="${a.id}"><div class="a">${esc3(nm.slice(0, 1).toUpperCase())}</div><div class="am"><b>${esc3(nm)}</b><small>${a.npub ? esc3(a.npub.slice(0, 10) + "\u2026" + a.npub.slice(-4)) : "No address yet"}${on2 ? " \xB7 in use" : ""}</small></div>${on2 ? `<span class="arn" data-act="acctren" data-id="${a.id}">Rename</span><span class="ak">\u2713</span>` : acctPend[a.npub] || a.unread ? `<span class="ab">${(acctPend[a.npub] || a.unread) > 99 ? "99+" : acctPend[a.npub] || a.unread}</span>` : ""}</div>`;
     }).join("");
     pan(`${head("Your accounts")}${rows}${bigopt("acctnew", "New account", "A fresh address and fresh chats")}${bigopt("acctimp", "Import account", "From a backup file or a code from another device")}<p class="warn" style="font-size:12.5px">Each account is separate: its own address, chats, notes and backups. One fingerprint lock covers all of them. Alerts go to the account you are in. Messages for the others wait and arrive when you switch to them.</p>`, true);
   }
@@ -32700,10 +32700,51 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var AND = typeof window !== "undefined" && window.TxAndroid && typeof window.TxAndroid.alertsReady === "function" ? window.TxAndroid : null;
   var andSync = () => {
     try {
-      if (AND && eng.pk) AND.setAccount(eng.npub);
+      if (AND && eng.pk) {
+        AND.setAccount(eng.npub);
+        if (AND.setAccounts) {
+          acctSync();
+          AND.setAccounts(JSON.stringify(reg().list.filter((a) => a.npub).map((a) => ({ npub: a.npub, name: acctName(a) }))));
+        }
+        if (AND.clearPending) AND.clearPending(eng.npub);
+      }
     } catch (e) {
     }
   };
+  var acctPend = {};
+  function andPoll() {
+    try {
+      if (!AND || !AND.pending || !eng.pk) return;
+      const p = JSON.parse(AND.pending() || "{}");
+      let n = 0;
+      acctPend = {};
+      for (const [k, v] of Object.entries(p)) {
+        if (k === eng.npub) {
+          AND.clearPending(k);
+          continue;
+        }
+        acctPend[k] = +v || 0;
+        n += +v || 0;
+      }
+      const b = document.querySelector(".brand");
+      if (b) {
+        b.classList.toggle("buzz", n > 0);
+        b.dataset.n = n > 99 ? "99+" : String(n);
+      }
+      const t = AND.pendingAccount ? String(AND.pendingAccount() || "") : "";
+      if (t && t !== eng.npub && !LK.locked) {
+        const a = reg().list.find((x) => x.npub === t);
+        if (a) acctSwitch(a.id);
+      }
+    } catch (e) {
+    }
+  }
+  if (AND) {
+    setInterval(andPoll, 3e3);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) andPoll();
+    });
+  }
   var alertsPossible = () => !!AND || WEB && !!ALERTS_URL && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   var alertsNeeded = () => AND ? !navigator.webdriver && !AND.alertsReady() : alertsPossible() && !navigator.webdriver && Notification.permission !== "denied" && !(S.alerts === true && Notification.permission === "granted");
   var isStandalone = () => {
@@ -32788,9 +32829,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     S.alertsAt = Date.now();
     await saveSettings();
   }
-  async function alertsOff() {
+  async function alertsOff(keepNative) {
     if (AND) {
-      AND.disableAlerts();
+      if (!keepNative) AND.disableAlerts();
       S.alerts = false;
       await saveSettings();
       return;
@@ -33305,12 +33346,13 @@ ${inviteLink()}`;
       }
     };
     note("Working\u2026");
+    const multi = count() > 1;
     try {
-      if (AND && AND.disableAlerts) AND.disableAlerts();
+      if (AND && AND.disableAlerts && !multi) AND.disableAlerts();
     } catch (e) {
     }
     try {
-      await alertsOff();
+      await alertsOff(multi);
     } catch (e) {
     }
     try {
@@ -33318,11 +33360,11 @@ ${inviteLink()}`;
     } catch (e) {
     }
     try {
-      if (del && AND && AND.deleteBackups) AND.deleteBackups();
+      if (del && !multi && AND && AND.deleteBackups) AND.deleteBackups();
     } catch (e) {
     }
     try {
-      if (AND && AND.clearAccount) AND.clearAccount();
+      if (AND && AND.clearAccount && !multi) AND.clearAccount();
     } catch (e) {
     }
     try {
