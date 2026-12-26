@@ -30591,8 +30591,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3nsrrx" : "dev";
-  var VERSION = true ? "0.18.59" : "";
+  var BUILD = true ? "my3q3sdk" : "dev";
+  var VERSION = true ? "0.18.60" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30706,8 +30706,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return { url: m[1], only: raw.trim() === m[1], html: `<a class="lcard" href="${esc3(m[1])}" target="_blank" rel="noopener noreferrer"><span class="lc-ic">${svg("link")}</span><span class="lc-t"><b>${esc3(host)}</b><small>${esc3(short || "Tap to open")}</small></span><span class="lc-go">\u2197</span></a>` };
   }
   function row(c, k) {
-    const u = unreadOf(c), l = lastMsg(c);
-    return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${q && k === hl ? "hl" : ""}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${isTyping(c.pk) ? '<em class="typ">typing\u2026</em>' : drafts[c.pk] ? `<em class="dr">Draft:</em> ${esc3(drafts[c.pk])}` : esc3(prev(l))}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div></div>`;
+    const u = unreadOf(c), l = lastMsg(c), gb = gmBadge(c.pk);
+    return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${gb && gb.hot ? "turn" : ""} ${q && k === hl ? "hl" : ""}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${isTyping(c.pk) ? '<em class="typ">typing\u2026</em>' : gb ? gb.html : drafts[c.pk] ? `<em class="dr">Draft:</em> ${esc3(drafts[c.pk])}` : esc3(prev(l))}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div></div>`;
   }
   function card(c) {
     const ms = msgsOf(c.pk).slice(-3);
@@ -30760,7 +30760,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     $("#tabArch").classList.toggle("on", tab === "arch");
     $("#tabGrp").classList.toggle("on", tab === "grp");
     for (const b of document.querySelectorAll(".tabbar [data-tb]")) b.classList.toggle("on", b.dataset.tb === "chats" && (tab === "all" || tab === "arch" || tab === "un") || b.dataset.tb === "unread" && tab === "un" || b.dataset.tb === "groups" && tab === "grp" || b.dataset.tb === "talk" && tab === "talk");
-    $("#req").innerHTML = (unknownList().length ? `<div class="reqs">${requestCards()}</div>` : "") + gameCards();
+    $("#req").innerHTML = unknownList().length ? `<div class="reqs">${requestCards()}</div>` : "";
     for (const [pk, v] of Object.entries(nameKeep)) {
       const i4 = document.querySelector(`[data-name="${pk}"]`);
       if (i4) i4.value = v;
@@ -30785,6 +30785,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     if (nArch && tab === "all" && !q) $("#dir").insertAdjacentHTML("beforeend", `<div class="archrow" data-act="gotoarch">Archived chats (${nArch}) \u203A</div>`);
     $("#tbbadge").textContent = totalUnread() || "";
+    renderStrip();
   }
   var link = (me, bot) => {
     me.send = (m) => setTimeout(() => bot.receive(JSON.parse(JSON.stringify(m))), 120);
@@ -30903,11 +30904,14 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   };
   var GAMEGROUPS = { ttt: ["tictactoe", "ultimate-ttt"] };
+  GAMEDEF.tictactoe.short = "Tic-Tac-Toe";
+  GAMEDEF["ultimate-ttt"].short = "Ultimate TTT";
+  var gmShort = (k) => GAMEDEF[k] && (GAMEDEF[k].short || GAMEDEF[k].name) || k;
   var GM = /* @__PURE__ */ new Map();
   var gmDef = (r) => GAMEDEF[r.kind] || GAMEDEF.battleship;
   var gmName = (r) => gmDef(r).name + (gmDef(r).variant ? " (" + gmDef(r).variant + ")" : "");
   var gmSave = async (r) => {
-    await metaSet("gm:" + r.gid, { gid: r.gid, pk: r.pk, kind: r.kind, first: r.first, seed: r.seed, scored: r.scored, host: r.host, st: r.st, at: r.at, g: r.game ? r.game.toJSON() : r.g });
+    await metaSet("gm:" + r.gid, { gid: r.gid, pk: r.pk, kind: r.kind, first: r.first, seed: r.seed, scored: r.scored, lm: r.lm, host: r.host, st: r.st, at: r.at, g: r.game ? r.game.toJSON() : r.g });
     await metaSet("gmidx", [...GM.keys()]);
   };
   async function gmCleanup() {
@@ -30926,7 +30930,15 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     for (const g of await metaGet("gmseen") || []) seenGm.add(g);
     for (const gid of await metaGet("gmidx") || []) {
       const o = await metaGet("gm:" + gid);
-      if (o && o.st !== "over") GM.set(gid, o);
+      if (o && o.st !== "over") {
+        GM.set(gid, o);
+        if (o.st === "on" && o.g) {
+          try {
+            gmCreate(o);
+          } catch (e) {
+          }
+        }
+      }
     }
     setTimeout(gmCleanup, 2500);
     setTimeout(gmCleanup, 9e3);
@@ -30939,6 +30951,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }, onChange: (g) => {
       gmTurn(r, g);
       gmScoreCheck(r);
+      gmMoved(r, g);
     }, onEvent: (n) => gmBuzz(r, n) };
     r.game = r.g ? d.restore(r.g, o) : d.make({ ...o, host: r.host }, r);
     r.wasMine = !!r.game.myTurn;
@@ -31004,6 +31017,80 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const st = sc.streak >= 2 ? `YOU HAVE WON ${sc.streak} IN A ROW` : sc.streak <= -2 ? `${NAME} HAS WON ${-sc.streak} IN A ROW` : "";
     pan(`<div class="sub2" style="margin-top:6px">YOU  VS  ${NAME}</div><div class="big2">${sc.w} \u2013 ${sc.l}</div><div class="sub2" style="margin-bottom:8px">${st}</div>${rows}<span class="gbtn on" data-act="scoregame" style="margin-top:16px">Challenge ${esc3(dn(c))} to a game</span>`, true);
   }
+  var gmFor = (pk) => [...GM.values()].filter((r) => r.pk === pk && r.st !== "over" && C2.get(pk));
+  function gmState(r) {
+    if (r.st === "asked") return "ask";
+    if (r.st === "invited") return "wait";
+    const g = r.game, ph = g ? g.phase : r.g && r.g.phase;
+    if (ph === "over") return "done";
+    if (!g) return "their";
+    return g.myTurn ? "your" : "their";
+  }
+  var GBLABEL = { ask: "CHALLENGE", wait: "WAITING FOR THEM", your: "YOUR MOVE", their: "THEIR MOVE", done: "FINISHED" };
+  function gmBadge(pk) {
+    const rs = gmFor(pk);
+    if (!rs.length) return null;
+    const order = { ask: 0, your: 1, done: 2, their: 3, wait: 4 };
+    rs.sort((a, b) => order[gmState(a)] - order[gmState(b)]);
+    const r = rs[0], st = gmState(r), hot = st === "ask" || st === "your";
+    return { hot, html: `<span class="gb ${hot ? "you" : "them"}">${hot ? '<span class="gmini"><i class="disc"></i></span>' : st === "done" ? "" : '<span class="rad"></span>'}${esc3(gmShort(r.kind).toUpperCase())} \xB7 ${GBLABEL[st]}${rs.length > 1 ? " +" + (rs.length - 1) : ""}</span>` };
+  }
+  function gmMoved(r, g) {
+    const n = g.moves ? g.moves.length : (g.myN || 0) + (g.theirN || 0) + (g.round >= 0 ? (g.bids ? g.bids.length : 0) + g.round * 10 : 0);
+    if (r.mn !== n) {
+      const first = r.mn === void 0;
+      r.mn = n;
+      if (!first || !r.lm) r.lm = Math.floor(Date.now() / 1e3);
+    }
+    if (!gmMoved.q) {
+      gmMoved.q = true;
+      requestAnimationFrame(() => {
+        gmMoved.q = false;
+        renderList();
+      });
+    }
+  }
+  var agoText = (ts) => {
+    const s = Math.max(0, Math.floor(Date.now() / 1e3) - ts);
+    return s < 5 ? "just now" : s < 60 ? s + " seconds ago" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : Math.floor(s / 86400) + " d ago";
+  };
+  function miniBoard(r) {
+    try {
+      const g = r.game || gmCreate(r), k = r.kind, cell = (cls) => `<i class="${cls}"></i>`;
+      if (k === "connect4") return `<div class="mb c4">${Array.from({ length: 42 }, (_, i4) => cell(g.board[i4] === 1 ? "r" : g.board[i4] === 2 ? "y" : "")).join("")}</div>`;
+      if (k === "tictactoe") return `<div class="mb ttt">${g.state.cells.map((v) => `<i class="${v === 1 ? "x" : v === 2 ? "o" : ""}">${v === 1 ? "X" : v === 2 ? "O" : ""}</i>`).join("")}</div>`;
+      if (k === "ultimate-ttt") return `<div class="mb ttt">${g.state.boards.map((v) => `<i class="${v === 1 ? "x" : v === 2 ? "o" : v === 3 ? "t" : ""}">${v === 1 ? "X" : v === 2 ? "O" : ""}</i>`).join("")}</div>`;
+      if (k === "reversi") return `<div class="mb rv">${g.state.board.map((v) => cell(v === 1 ? "b" : v === 2 ? "w" : "")).join("")}</div>`;
+      if (k === "checkers") return `<div class="mb ck">${g.state.board.map((v, i4) => cell((i4 % 8 + Math.floor(i4 / 8)) % 2 ? "d " + (v ? owner(v) === 1 ? "r" : "w" : "") : "")).join("")}</div>`;
+    } catch (e) {
+    }
+    return `<div class="mb art">${GAMEARTS[r.kind].replace('viewBox="0 0 200 80"', 'viewBox="' + (gmThumbBox[r.kind] || "60 0 80 80") + '"')}</div>`;
+  }
+  function renderStrip() {
+    const el = $("#gstrip");
+    if (!el) return;
+    const c = sel && C2.get(sel), rs = c && !c.group ? gmFor(sel) : [];
+    if (!rs.length) {
+      el.hidden = true;
+      el.innerHTML = "";
+      return;
+    }
+    const name = esc3(dn(c));
+    el.innerHTML = rs.slice(0, 3).map((r) => {
+      const st = gmState(r), hot = st === "ask" || st === "your", gname = esc3(gmShort(r.kind));
+      const txt = st === "ask" ? `${name} challenges you` : st === "wait" ? `Waiting for ${name} to accept` : st === "your" ? "your move" : st === "their" ? `${name}'s move` : "finished";
+      const sub = st === "ask" ? "Tap Play to start" : st === "wait" ? "The game opens when they accept" : st === "done" ? "See how it ended" : r.lm ? `<span class="ago" data-ts="${r.lm}">${name} moved ${agoText(r.lm)}</span>` : "Game on";
+      const btn = st === "ask" ? `<span class="play" data-act="gmaccept" data-gid="${r.gid}">PLAY</span>` : st === "wait" ? `<span class="play off" data-act="gmdecline" data-gid="${r.gid}">CANCEL</span>` : `<span class="play ${hot ? "" : "calm"}">${st === "done" ? "RESULT" : hot ? "PLAY" : "OPEN"}</span>`;
+      return `<div class="gcard ${hot ? "hot" : ""}" ${st === "ask" || st === "wait" ? "" : `data-act="gmopen" data-gid="${r.gid}"`}>${miniBoard(r)}<div class="gt"><b>${gname} \xB7 ${txt}</b><small>${sub}</small></div>${btn}</div>`;
+    }).join("");
+    el.hidden = false;
+  }
+  setInterval(() => {
+    for (const e of document.querySelectorAll(".ago[data-ts]")) {
+      const n = e.textContent.match(/^(.*?) moved /);
+      e.textContent = (n ? n[1] : "") + " moved " + agoText(+e.dataset.ts);
+    }
+  }, 5e3);
   function gmNote(r, text, vib) {
     try {
       navigator.vibrate && navigator.vibrate(vib);
@@ -31153,15 +31240,6 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (!c || !d) return panCartridges();
     const seg = d.group ? `<div class="gseg">${GAMEGROUPS[d.group].map((k) => `<span class="${k === kind ? "on" : ""}" data-act="gamepick" data-kind="${k}">${GAMEDEF[k].variant}</span>`).join("")}</div>` : "";
     pan(`<div class="hd"><span class="gback" data-act="cartopen">\u2039 Games</span><div class="xb" data-act="closepan">${svg("x")}</div></div><div class="gart gbig">${GAMEARTS[kind]}</div><div class="gdet"><h3>${d.name}</h3><p>${d.blurb}</p></div>${seg}<div class="ghowbox"><b>How to play</b><ol>${d.how.map((x) => `<li>${esc3(x)}</li>`).join("")}</ol></div><span class="gbtn on" data-act="gamenew" data-kind="${kind}">Challenge ${esc3(dn(c))}</span><span class="gbtn" data-act="gamebot" data-kind="${kind}">Practice against the computer</span>`, true);
-  }
-  function gameCards() {
-    return [...GM.values()].filter((r) => C2.get(r.pk) && r.st !== "over").map((r) => {
-      const n = esc3(dn(C2.get(r.pk))), g = gmName(r);
-      if (r.st === "asked") return `<div class="req"><div class="h"><b>${n} challenges you to ${g}</b><small>GAME</small></div><div class="acts"><span class="pb on" data-act="gmaccept" data-gid="${r.gid}">Play</span><span class="pb g" data-act="gmdecline" data-gid="${r.gid}">Not now</span></div></div>`;
-      if (r.st === "invited") return `<div class="req"><div class="h"><b>Waiting for ${n} to accept ${g}</b><small>GAME</small></div><div class="acts"><span class="pb g" data-act="gmdecline" data-gid="${r.gid}">Cancel</span></div></div>`;
-      const fin = (r.game ? r.game.phase : r.g && r.g.phase) === "over";
-      return `<div class="req"><div class="h"><b>${g} with ${n}</b><small>${fin ? "FINISHED" : "IN PLAY"}</small></div><div class="acts"><span class="pb on" data-act="gmopen" data-gid="${r.gid}">${fin ? "See the result" : "Back to the game"}</span></div></div>`;
-    }).join("");
   }
   eng.addEventListener("game", (e) => {
     const { pk, gid, msg, at } = e.detail;
@@ -31539,6 +31617,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const el = log.querySelector("[data-dec]");
     if (el) decode3(el, el.dataset.dec);
     fresh = null;
+    renderStrip();
   }
   function renderInfo(c) {
     const el = $("#info");
@@ -31555,7 +31634,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const log = $("#log"), chat = $("#chat");
     if (!log || !sel) return;
     const t = Math.floor(Date.now() / 1e3), n = msgsOf(sel).filter((x) => t - x.t < 120 && x.kind !== "sys").length;
-    const lvl = n >= 7 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0;
+    let lvl = n >= 7 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0;
+    if (gmFor(sel).some((r) => ["your", "ask"].includes(gmState(r)))) lvl = Math.max(lvl, 2);
     if (log.dataset.heat !== String(lvl)) log.dataset.heat = String(lvl);
     chat.dataset.heat = String(lvl);
   }
