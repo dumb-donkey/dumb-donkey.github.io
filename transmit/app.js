@@ -12836,10 +12836,10 @@
     if (pstart === -1)
       return null;
     let start = idx6 + 7 + 1 + pstart;
-    let pend = json.slice(start + 1, 80).indexOf(`"`);
-    if (pend === -1)
+    let pend2 = json.slice(start + 1, 80).indexOf(`"`);
+    if (pend2 === -1)
       return null;
-    let end = start + 1 + pend;
+    let end = start + 1 + pend2;
     return json.slice(start + 1, end);
   }
   function makeAuthEvent(relayURL, challenge2) {
@@ -30591,7 +30591,37 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var enc2 = new TextEncoder();
   var b64u = (u8) => btoa(String.fromCharCode(...new Uint8Array(u8))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   var unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  var NA = () => typeof window !== "undefined" && window.TxAndroid && typeof window.TxAndroid.bioAvailable === "function" ? window.TxAndroid : null;
+  var pend = {};
+  if (typeof window !== "undefined") window.__txBio = (id, ok) => {
+    const r = pend[id];
+    delete pend[id];
+    if (r) r(!!ok);
+  };
+  var nativeAuth = () => new Promise((res) => {
+    const id = Math.random().toString(36).slice(2, 10);
+    pend[id] = res;
+    setTimeout(() => {
+      if (pend[id]) {
+        delete pend[id];
+        res(false);
+      }
+    }, 7e4);
+    try {
+      NA().bioAuth(id);
+    } catch (e) {
+      delete pend[id];
+      res(false);
+    }
+  });
   async function bioSupported() {
+    if (NA()) {
+      try {
+        return !!NA().bioAvailable();
+      } catch (e) {
+        return false;
+      }
+    }
     try {
       return !!(window.PublicKeyCredential && navigator.credentials && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
     } catch (e) {
@@ -30599,6 +30629,10 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   }
   async function bioEnroll() {
+    if (NA()) {
+      if (await nativeAuth()) return "android";
+      throw new Error("not confirmed");
+    }
     const cred = await navigator.credentials.create({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
       rp: { name: "Transmit" },
@@ -30612,6 +30646,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return b64u(cred.rawId);
   }
   async function bioCheck(id) {
+    if (id === "android") return NA() ? nativeAuth() : false;
     try {
       const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: unb64u(id) }], userVerification: "required", timeout: 6e4 } });
       if (!a) return false;
@@ -30641,8 +30676,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3y1fn7" : "dev";
-  var VERSION = true ? "0.18.68" : "";
+  var BUILD = true ? "my3zie2t" : "dev";
+  var VERSION = true ? "0.18.69" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -32149,7 +32184,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var FPSVG = '<svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7v3M12 7a3 3 0 0 0-3 3v6M12 11v6a4 4 0 0 0 1 2.5M16 9.5V14a8 8 0 0 1-1.5 4.5M19 12.5V10a7 7 0 0 0-3-5.7M8 21c.5-.8 1-2 1-3.5"/></svg>';
   async function lockBoot() {
     LK.cfg = await metaGet("lockcfg") || null;
-    LK.bio = !!(LK.cfg && LK.cfg.cred) && await bioSupported();
+    LK.sup = await bioSupported();
+    LK.bio = !!(LK.cfg && LK.cfg.cred) && LK.sup;
     if (lkOn() && Date.now() - lkLast() >= (LK.cfg.after || 0) * 1e3) lockShow();
     lkTouch();
   }
@@ -32269,6 +32305,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       lkTouch();
       if (await bioSupported()) {
         try {
+          LK.grace = Date.now() + 12e4;
           const id = await bioEnroll();
           await lockSave({ cred: id });
           LK.bio = true;
@@ -32296,7 +32333,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var panSetRefresh = () => {
     if ($("#pan").classList.contains("on") && /Settings/.test($("#pan").textContent.slice(0, 40))) panSet();
   };
-  var lockRows = () => `<div class="sec">Security</div><div class="grp">${switchRow("lock", "Lock Transmit", "Ask for fingerprint, face or PIN when you open it.", lkOn(), "lockset")}${lkOn() ? rowH("lock", "Ask again after", "How long you can be away", lkAfterName(LK.cfg.after) + " \u203A", 'data-act="lockafter"') + rowH("lock", "Backup PIN", "Used if your fingerprint does not work", "Change \u203A", 'data-act="lockpin"') + (LK.cfg.cred ? "" : rowH("lock", "Add fingerprint or face", "Turn on the quick unlock", "Set up \u203A", 'data-act="lockbioadd"')) : ""}</div>${lkOn() ? '<p class="warn" style="font-size:12.5px;margin:6px 8px">This keeps other people out of the app if they pick up your phone. Your messages are already scrambled end to end.</p>' : ""}`;
+  var lockRows = () => `<div class="sec">Security</div><div class="grp">${switchRow("lock", "Lock Transmit", "Ask for fingerprint, face or PIN when you open it.", lkOn(), "lockset")}${lkOn() ? rowH("lock", "Ask again after", "How long you can be away", lkAfterName(LK.cfg.after) + " \u203A", 'data-act="lockafter"') + rowH("lock", "Backup PIN", "Used if your fingerprint does not work", "Change \u203A", 'data-act="lockpin"') + (LK.cfg.cred ? "" : LK.sup ? rowH("lock", "Add fingerprint or face", "Turn on the quick unlock", "Set up \u203A", 'data-act="lockbioadd"') : rowH("lock", "Fingerprint or face", AND ? "Needs the newest Android app. Settings, then Update the app." : "Not available on this device. Your PIN is used.", "", "")) : ""}</div>${lkOn() ? '<p class="warn" style="font-size:12.5px;margin:6px 8px">This keeps other people out of the app if they pick up your phone. Your messages are already scrambled end to end.</p>' : ""}`;
   var rq = {};
   var rqTimer = null;
   function queueReceipt(pk, state, id) {
@@ -34847,13 +34884,15 @@ Then tap + and choose Enter a code.`;
     }
     if (a === "lockbioadd") {
       try {
+        LK.grace = Date.now() + 12e4;
         const id2 = await bioEnroll();
         await lockSave({ cred: id2 });
         LK.bio = true;
+        return panSet();
       } catch (e2) {
         error();
+        return pan(`${head("Fingerprint not set up")}<p class="warn" style="margin-top:0">${AND ? "Your phone did not confirm a fingerprint or face. Check that one is set up in your phone Settings, then try again." : "This device did not allow it."} The lock keeps working with your PIN.</p><span class="pb on" data-act="closepan">OK</span>`, true);
       }
-      return panSet();
     }
     if (a === "snd") {
       S.sound = !S.sound;
