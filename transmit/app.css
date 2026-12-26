@@ -656,7 +656,7 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 
 
 /* home strip: friend cards, and the big card that opens when you pick one */
-.hstrip{display:flex;gap:10px;margin:0 -14px;padding:9px 14px 10px;overflow-x:auto;scrollbar-width:none;flex:none;-webkit-overflow-scrolling:touch}.hstrip::-webkit-scrollbar{display:none}
+.hstrip{display:flex;gap:10px;margin:0;padding:9px 0 10px;overflow-x:auto;scrollbar-width:none;flex:none;-webkit-overflow-scrolling:touch}.hstrip::-webkit-scrollbar{display:none}
 .sc{flex:none;width:92px;padding:10px 6px 9px;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:transform .15s}.sc:active{transform:scale(.96)}
 .sc .a{position:relative;width:52px;height:52px;border-radius:17px;background:#12171f;border:2px solid var(--c);color:var(--c);display:flex;align-items:center;justify-content:center;font:700 20px "In",sans-serif;box-shadow:0 0 14px -2px var(--c)}
 .sc .a i{position:absolute;right:-6px;top:-6px;min-width:18px;height:18px;border-radius:9px;background:#ffab5e;color:#2a1600;font:700 10px "In",sans-serif;font-style:normal;display:flex;align-items:center;justify-content:center;padding:0 4px}
@@ -708,7 +708,6 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 .lkdots{display:flex;gap:14px;margin:22px 0 6px}.lkdots i{width:14px;height:14px;border-radius:50%;border:2px solid #5fd4ff}.lkdots i.on{background:#5fd4ff;box-shadow:0 0 12px #5fd4ff}.lkdots.bad{animation:lks .4s}.lkdots.bad i{border-color:#ff7a7a}@keyframes lks{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
 .lkpad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;margin-top:22px}.lkpad button{height:62px;border-radius:50%;border:1px solid #2a3340;background:rgba(255,255,255,.05);color:#fff;font:600 22px "In",sans-serif;cursor:pointer}.lkpad button:active{background:rgba(95,212,255,.2)}
 .lkfg{margin-top:26px!important;max-width:260px;font-size:11.5px!important;opacity:.75}
-@media (min-width:761px){.hstrip{margin:0 -8px;padding:2px 8px 10px}}
 
 /* top row = starred people + whoever is live now */
 .sc{position:relative}
@@ -718,3 +717,6 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 .sc.live.hot{border-color:rgba(255,171,94,.7)}.sc.live.hot .lv{background:#ffab5e}
 .elab{display:flex;align-items:center;gap:10px;height:26px;padding:0 8px;margin-top:2px;font:600 10px "In",sans-serif;letter-spacing:.24em;color:var(--mu)}.elab span{flex:1;height:1px;background:rgba(255,255,255,.09)}
 .ucard .ux.st{font-size:16px;color:#cfd8e4}.ucard .ux.st.on{color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:0 0 12px -2px var(--c)}
+
+/* the chat list never slides sideways */
+.rows,#dir{overflow-x:hidden}
