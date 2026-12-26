@@ -763,3 +763,9 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 .fr .fi{flex:none;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.07);display:grid;place-items:center;font-size:18px}.fr .ft{flex:1;min-width:0}.fr .ft b{display:block;font-size:14px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fr .ft small{color:var(--mu);font-size:12px}.fr .fgo{font:700 10px "In",sans-serif;letter-spacing:.12em;color:var(--c)}
 .fr mark{background:color-mix(in srgb,var(--c) 40%,transparent);color:#fff;border-radius:4px;padding:0 2px}
 .fsec{padding:0 2px 6px}
+
+/* the big card shows the whole message (scrolls when long), and every unread message */
+.ucard .uq{display:block;max-height:36vh;overflow-y:auto;-webkit-line-clamp:unset}
+.ucard .uq p{margin:0 0 9px;white-space:pre-wrap;overflow-wrap:anywhere}.ucard .uq p:last-child{margin-bottom:0}
+.ucard .uq p small{display:block;font:600 9.5px "In",sans-serif;letter-spacing:.12em;color:var(--mu);margin-bottom:2px;text-transform:uppercase}
+.ucard .uact{flex-wrap:wrap}

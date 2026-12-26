@@ -30859,9 +30859,18 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var now3 = () => Math.floor(Date.now() / 1e3);
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
+  var navDepth = 0;
+  var navPush = () => {
+    if (!WEB) return;
+    try {
+      history.pushState({ tx: "nav" }, "");
+      navDepth = Math.min(navDepth + 1, 30);
+    } catch (e) {
+    }
+  };
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my49pqrw" : "dev";
-  var VERSION = true ? "0.18.80" : "";
+  var BUILD = true ? "my4crezs" : "dev";
+  var VERSION = true ? "0.18.81" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -31019,12 +31028,20 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return `<div class="hstrip" id="hstrip">${cards}</div>${homeSel && C2.get(homeSel) ? userCard(homeSel) : ""}`;
   }
   function userCard(pk) {
+    const c0 = C2.get(pk);
+    if (c0 && isLocal(c0)) {
+      const files = isFiles(c0), col0 = files ? "#2de6c1" : "#b9a2ff";
+      const n = files ? msgsOf(FILES_PK).filter((m) => vis(m) && m.dir === "out").length : 0, nf = FOLDERS.length;
+      const line0 = files ? "YOUR PRIVATE NOTEBOOK" : "BUILT-IN HELP", quote0 = files ? `${n} item${n === 1 ? "" : "s"} in ${nf + 1} place${nf ? "s" : ""}: Inbox${nf ? " and " + nf + " folder" + (nf === 1 ? "" : "s") : ""}. Only you can see it.` : "Ask me anything about the app.";
+      return `<div class="ucard" style="--c:${col0}"><div class="ut"><div class="ua">${files ? "\u{1F4C1}" : "\u2726"}</div><div class="ui"><b>${esc3(dn(c0))}</b><small>${line0}</small></div><span class="ux st ${c0.pin ? "on" : ""}" data-act="pin" data-pk="${pk}" aria-label="${c0.pin ? "Unstar" : "Star"}">${c0.pin ? "\u2605" : "\u2606"}</span><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${esc3(quote0)}</div><div class="uact"><div class="p" data-act="open" data-pk="${pk}">${files ? "OPEN FILES" : "ASK THE GUIDE"}</div>${files ? '<div data-act="fsearchgo">SEARCH</div>' : ""}</div></div>`;
+    }
     const c = C2.get(pk), col = isAI(c) ? "#b9a2ff" : pkColor(pk), rs = gmFor(pk), r = rs.find((x) => ["your", "ask"].includes(gmState(x))) || rs[0], st = r && gmState(r), l = lastMsg(c), u = unreadOf(c);
     const line2 = r && (st === "your" || st === "ask") ? `\u25B6 ${esc3(gmShort(r.kind)).toUpperCase()} \xB7 ${st === "ask" ? "CHALLENGE" : "YOUR MOVE"}` : r && st === "their" ? `\u25B6 ${esc3(gmShort(r.kind)).toUpperCase()} \xB7 THEIR MOVE` : u ? u + " NEW MESSAGE" + (u > 1 ? "S" : "") : l ? "LAST MESSAGE " + rowTime(l.t).toUpperCase() : "NO MESSAGES YET";
-    const quote = l ? esc3(prev(l)).slice(0, 110) : "Say hi to start the conversation";
-    const solo = !c.group && !isAI(c);
+    const full = (m) => m.kind === "text" ? String(m.text || "") : prev(m), shown = u ? msgsOf(pk).filter((m) => vis(m) && m.dir === "in" && m.t > (c.read || 0)).slice(-5) : l ? [l] : [];
+    const quote = shown.length ? shown.map((m) => `<p><small>${esc3(rowTime(m.t))}</small>${esc3(full(m))}</p>`).join("") : "<p>Say hi to start the conversation</p>";
+    const solo = !c.group && !isAI(c) && !isLocal(c);
     const gbtn = r && (st === "your" || st === "their" || st === "done") ? `<div class="p" data-act="gmopen" data-gid="${r.gid}">${st === "your" ? "PLAY" : st === "done" ? "RESULT" : "OPEN GAME"}</div>` : r && st === "ask" ? `<div class="p" data-act="open" data-pk="${pk}">ANSWER</div>` : solo ? `<div data-act="homegame" data-pk="${pk}">GAME</div>` : "";
-    return `<div class="ucard" style="--c:${col}"><div class="ut"><div class="ua">${isFiles(c) ? "\u{1F4C1}" : isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}</div><div class="ui"><b>${esc3(dn(c))}</b><small>${line2}</small></div><span class="ux st ${c.pin ? "on" : ""}" data-act="pin" data-pk="${pk}" aria-label="${c.pin ? "Unstar" : "Star"}">${c.pin ? "\u2605" : "\u2606"}</span><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${quote}</div><div class="uact">${gbtn}<div class="${r ? "" : "p"}" data-act="open" data-pk="${pk}">REPLY</div>${solo ? `<div data-act="hometalk" data-pk="${pk}">TALK</div>` : ""}</div></div>`;
+    return `<div class="ucard" style="--c:${col}"><div class="ut"><div class="ua">${isFiles(c) ? "\u{1F4C1}" : isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}</div><div class="ui"><b>${esc3(dn(c))}</b><small>${line2}</small></div><span class="ux st ${c.pin ? "on" : ""}" data-act="pin" data-pk="${pk}" aria-label="${c.pin ? "Unstar" : "Star"}">${c.pin ? "\u2605" : "\u2606"}</span><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${quote}</div><div class="uact">${gbtn}<div class="${r ? "" : "p"}" data-act="open" data-pk="${pk}">REPLY</div>${u ? `<div data-act="homeread" data-pk="${pk}">MARK READ</div>` : ""}${solo ? `<div data-act="hometalk" data-pk="${pk}">TALK</div>` : ""}</div></div>`;
   }
   function linkCard(raw) {
     const m = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/.exec(raw || "");
@@ -31480,6 +31497,23 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     el.innerHTML = `<b>${d.name}${d.variant ? " (" + d.variant + ")" : ""}: how to play</b><ol>${d.how.map((x) => `<li>${esc3(x)}</li>`).join("")}</ol><span class="gbtn on" data-act="gmhow" data-kind="${kind}">Got it</span>`;
     el.hidden = false;
   }
+  function gmNudgeAll(force) {
+    if (window.__txNoNudge) return;
+    for (const r of GM.values()) {
+      if (r.st !== "on" || !r.game || typeof r.game.nudge !== "function") continue;
+      if (r.game.phase === "playing") {
+        if (force || !r.game.myTurn) r.game.nudge();
+      } else if (r.game.verdict !== "forfeit") {
+        r.nn = (r.nn || 0) + 1;
+        if (force || r.nn <= 6) r.game.nudge();
+      }
+    }
+  }
+  setInterval(() => gmNudgeAll(), 1e4);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) gmNudgeAll(true);
+  });
+  addEventListener("online", () => gmNudgeAll(true));
   function gmOpen(r) {
     const c = C2.get(r.pk), d = gmDef(r);
     if (!c) return;
@@ -32260,6 +32294,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   async function open(pk) {
     const c = C2.get(pk);
     if (!c) return;
+    if (sel !== pk) navPush();
     if (pk === FILES_PK && sel !== FILES_PK) {
       FV.f = void 0;
       FV.sel = false;
@@ -32939,6 +32974,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   async function filesGo(f, id) {
     if (sel !== FILES_PK) await open(FILES_PK);
+    if (FV.f === void 0) navPush();
     FV.f = f;
     FV.q = "";
     FV.sel = false;
@@ -33487,6 +33523,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     doSend({ kind: "voice", audio: out.audio, mime: out.mime, ms: out.ms });
   }
   function pan(h, sheet = false) {
+    if (!$("#pan").classList.contains("on")) navPush();
     $("#pan").classList.remove("gamem");
     $("#pan").innerHTML = `<div class="pcard">${sheet ? '<div class="grab"></div>' : ""}${h}</div>`;
     $("#pan").classList.toggle("sheetm", !!sheet);
@@ -35526,6 +35563,26 @@ Then tap + and choose Enter a code.`;
       return;
     }
     if (a === "reveal") return panSet(true);
+    if (a === "homeread") {
+      const c = C2.get(t.dataset.pk);
+      if (c) {
+        c.markedUnread = false;
+        c.read = readMark(c);
+        await contactPut(c);
+        ackRead(c.pk);
+        all();
+      }
+      return;
+    }
+    if (a === "fsearchgo") {
+      homeSel = null;
+      await open(FILES_PK);
+      FV.f = void 0;
+      FV.q = "";
+      renderChat();
+      setTimeout(() => $("#fsq")?.focus(), 150);
+      return;
+    }
     if (a === "fgo") {
       const id2 = t.dataset.id || "";
       $("#fq").value = "";
@@ -35533,6 +35590,7 @@ Then tap + and choose Enter a code.`;
       return filesGo(t.dataset.f, id2);
     }
     if (a === "fopen") {
+      if (FV.f === void 0) navPush();
       FV.f = t.dataset.f;
       FV.sel = false;
       FV.picked.clear();
@@ -36045,20 +36103,16 @@ Then tap + and choose Enter a code.`;
       return false;
     }
     if (WEB) {
-      const trap = () => {
-        try {
-          history.pushState({ tx: "trap" }, "");
-        } catch (e) {
-        }
-      };
       try {
         history.replaceState({ tx: "root" }, "");
       } catch (e) {
       }
-      trap();
+      navPush();
       addEventListener("popstate", () => {
-        if (backOnce()) trap();
-        else history.back();
+        navDepth = Math.max(0, navDepth - 1);
+        if (backOnce()) {
+          if (navDepth < 1) navPush();
+        } else history.back();
       });
     }
     if (WEB) {
@@ -36085,7 +36139,7 @@ Then tap + and choose Enter a code.`;
       addEventListener("pageshow", () => catchUp());
       setInterval(() => catchUp(true), 6e4);
     }
-    window.TX = { get folders() {
+    window.TX = { gmNudgeAll, get folders() {
       return FOLDERS;
     }, get fv() {
       return FV;
