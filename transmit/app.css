@@ -699,3 +699,4 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 
 .log .sysline.gr.bad{border-color:rgba(255,90,90,.55);background:rgba(255,90,90,.08);color:#ff9a9a;box-shadow:0 0 14px rgba(255,90,90,.16)}
 .rsub.sok{color:#5dffb0!important;text-shadow:0 0 10px rgba(93,255,176,.6)}.rsub.sbad{color:#ff8a8a!important}
+#dir .row .av.files svg,.av.files svg{width:55%;height:55%}.av.files{display:grid;place-items:center}

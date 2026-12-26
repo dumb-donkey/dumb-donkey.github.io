@@ -30592,8 +30592,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3vzs8q" : "dev";
-  var VERSION = true ? "0.18.66" : "";
+  var BUILD = true ? "my3x9049" : "dev";
+  var VERSION = true ? "0.18.67" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30635,6 +30635,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var known = () => [...C2.values()].filter((c) => c.status !== "unknown" && c.status !== "blocked");
   var unknownList = () => [...C2.values()].filter((c) => c.status === "unknown");
   var isGuide = (c) => c && c.pk === GUIDE_PK;
+  var FILES_PK = "files";
+  var isFiles = (c) => c && c.pk === FILES_PK;
+  var isLocal = (c) => isGuide(c) || isFiles(c);
   var isAI = (c) => c && (c.ai || isGuide(c));
   function dn(c) {
     if (c.group) return c.name || "Group";
@@ -30662,7 +30665,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   var COLS3 = ["#6fb7ff", "#7fe3c0", "#ffb86f", "#f58fb0", "#9ad07a", "#e0a3ff", "#7ad0e8", "#f0d36a", "#ff9c8a"];
   var hash3 = (s) => [...s].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
-  var av = (c, cls = "") => c.group ? `<div class="av ${cls}" style="background:${COLS3[hash3(c.pk) % COLS3.length]}">${ICO.grp}</div>` : isAI(c) ? `<div class="av ${cls} ai">\u2726</div>` : `<div class="av ${cls}" style="background:${COLS3[hash3(c.pk) % COLS3.length]}">${esc3((dn(c)[0] || "?").toUpperCase())}</div>`;
+  var av = (c, cls = "") => isFiles(c) ? `<div class="av ${cls} files">${ICO.file}</div>` : c.group ? `<div class="av ${cls}" style="background:${COLS3[hash3(c.pk) % COLS3.length]}">${ICO.grp}</div>` : isAI(c) ? `<div class="av ${cls} ai">\u2726</div>` : `<div class="av ${cls}" style="background:${COLS3[hash3(c.pk) % COLS3.length]}">${esc3((dn(c)[0] || "?").toUpperCase())}</div>`;
   var readMark = (c) => {
     const l = msgsOf(c.pk).slice(-1)[0];
     return l ? Math.max(l.t, c.read || 0) : now3() - 1;
@@ -30714,7 +30717,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       if (st === "your" || st === "ask") out.push({ k: "game", pk: r.pk, gid: r.gid, st, kind: r.kind, lm: r.lm || r.at, rank: 0 });
     }
     for (const c of known()) {
-      if (c.archived || c.muted || isGuide(c)) continue;
+      if (c.archived || c.muted || isLocal(c)) continue;
       const u = unreadOf(c);
       if (u > 0) out.push({ k: "msg", pk: c.pk, n: u, text: prev(lastMsg(c)), rank: 1, at: (lastMsg(c) || {}).t || 0 });
     }
@@ -30746,7 +30749,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const cards = list.map(({ c, at }) => {
       const u = unreadOf(c), g = need.get(c.pk), col = isAI(c) ? "#b9a2ff" : pkColor(c.pk), typing = isTyping(c.pk);
       const stt = g ? g.st === "ask" ? "CHALLENGE" : "YOUR MOVE" : typing ? "TYPING\u2026" : u ? u + " NEW" : at ? rowTime(at).toUpperCase() : "";
-      return `<div class="sc ${g ? "hot" : ""} ${u ? "unr" : ""} ${homeSel === c.pk ? "sel" : ""}" style="--c:${col}" data-act="homesel" data-pk="${c.pk}"><div class="a">${isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}${u ? `<i>${u > 9 ? "9+" : u}</i>` : ""}</div><b>${esc3((dn(c) || "").slice(0, 8)).toUpperCase()}</b><small>${esc3(stt)}</small></div>`;
+      return `<div class="sc ${g ? "hot" : ""} ${u ? "unr" : ""} ${homeSel === c.pk ? "sel" : ""}" style="--c:${col}" data-act="homesel" data-pk="${c.pk}"><div class="a">${isFiles(c) ? "\u{1F4C1}" : isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}${u ? `<i>${u > 9 ? "9+" : u}</i>` : ""}</div><b>${esc3((dn(c) || "").slice(0, 8)).toUpperCase()}</b><small>${esc3(stt)}</small></div>`;
     }).join("");
     return `<div class="hstrip" id="hstrip">${cards}</div>${homeSel && C2.get(homeSel) ? userCard(homeSel) : ""}`;
   }
@@ -30756,7 +30759,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const quote = l ? esc3(prev(l)).slice(0, 110) : "Say hi to start the conversation";
     const solo = !c.group && !isAI(c);
     const gbtn = r && (st === "your" || st === "their" || st === "done") ? `<div class="p" data-act="gmopen" data-gid="${r.gid}">${st === "your" ? "PLAY" : st === "done" ? "RESULT" : "OPEN GAME"}</div>` : r && st === "ask" ? `<div class="p" data-act="open" data-pk="${pk}">ANSWER</div>` : solo ? `<div data-act="homegame" data-pk="${pk}">GAME</div>` : "";
-    return `<div class="ucard" style="--c:${col}"><div class="ut"><div class="ua">${isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}</div><div class="ui"><b>${esc3(dn(c))}</b><small>${line2}</small></div><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${quote}</div><div class="uact">${gbtn}<div class="${r ? "" : "p"}" data-act="open" data-pk="${pk}">REPLY</div>${solo ? `<div data-act="hometalk" data-pk="${pk}">TALK</div>` : ""}</div></div>`;
+    return `<div class="ucard" style="--c:${col}"><div class="ut"><div class="ua">${isFiles(c) ? "\u{1F4C1}" : isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}</div><div class="ui"><b>${esc3(dn(c))}</b><small>${line2}</small></div><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${quote}</div><div class="uact">${gbtn}<div class="${r ? "" : "p"}" data-act="open" data-pk="${pk}">REPLY</div>${solo ? `<div data-act="hometalk" data-pk="${pk}">TALK</div>` : ""}</div></div>`;
   }
   function linkCard(raw) {
     const m = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/.exec(raw || "");
@@ -31730,7 +31733,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       log.scrollTop = 0;
       return;
     }
-    head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc3(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc3(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${!isGroup(c) && c.vanish > 0 ? `<span class="vtag" data-act="vanishopen" data-pk="${c.pk}">VANISH ${vshort(c.vanish)}</span>` : ""}${!isGroup(c) && c.score && c.score.w + c.score.l > 0 ? `<button type="button" class="scorechip" data-act="scoreopen" data-pk="${c.pk}">${c.score.w} \u2013 ${c.score.l}</button>` : ""}${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc3(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
+    head2.innerHTML = `<button type="button" class="back" data-act="home">${ICO.back}Chats</button>${av(c)}<div><h2 id="who">${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}</h2><small>${isGroup(c) ? esc3(c.removed ? "You were removed from this group" : c.members.map((x) => personName(c, x)).join(", ")) : isGuide(c) ? "Built-in help. Ask me anything." : isFiles(c) ? "Notes to yourself \xB7 only on this device" : isTyping(c.pk) ? '<span class="typ">typing\u2026</span>' : isAI(c) ? "Answers instantly" : c.theirName && c.theirName.toLowerCase() !== (c.name || "").toLowerCase() ? "Goes by " + esc3(c.theirName) : lastMsg(c) ? "Last message " + rowTime(lastMsg(c).t) : "No messages yet"}</small></div><span class="sp"></span>${!isGroup(c) && c.vanish > 0 ? `<span class="vtag" data-act="vanishopen" data-pk="${c.pk}">VANISH ${vshort(c.vanish)}</span>` : ""}${!isGroup(c) && c.score && c.score.w + c.score.l > 0 ? `<button type="button" class="scorechip" data-act="scoreopen" data-pk="${c.pk}">${c.score.w} \u2013 ${c.score.l}</button>` : ""}${isGroup(c) ? "" : `<button type="button" class="btn" id="pg" data-act="page">${ICO.bell}<span>Page<span class="nm2"> ${esc3(dn(c))}</span></span></button>`}<button type="button" class="btn" id="opts" data-act="chatopts" data-pk="${c.pk}">${ICO.dots}<span>Options</span></button>`;
     renderInfo(c);
     const ms = msgsOf(c.pk).filter(vis), n = ms.length, d = dv[c.pk] || 0;
     curCols = chatColors(c);
@@ -31770,8 +31773,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       return;
     }
     const ms = msgsOf(c.pk).filter(vis), files = ms.filter((m) => m.kind === "file" && m.data).slice(-6).reverse(), imgs = ms.filter((m) => m.kind === "img" && m.data).slice(-9).reverse();
-    const who = c.group ? `${c.members.length} people` : isAI(c) ? "Built-in helper" : npubOf(c.pk).slice(0, 12) + "\u2026" + npubOf(c.pk).slice(-6);
-    el.innerHTML = `<div class="ihead">${av(c, "xl")}<b>${esc3(dn(c))}</b><small>${esc3(who)}</small><div class="iact">${c.group || isGuide(c) ? "" : `<button type="button" class="rb" data-act="page" title="Page ${esc3(dn(c))}">${ICO.bell}</button>`}<button type="button" class="rb" data-act="chatopts" data-pk="${c.pk}" title="Options">${ICO.dots}</button></div></div>` + (c.group ? `<h4>People</h4>${c.members.map((x) => `<div class="imem">${av({ pk: x, name: personName(c, x) }, "sm")}<span>${esc3(personName(c, x))}${(c.admins || []).includes(x) ? " \xB7 admin" : ""}</span></div>`).join("")}` : "") + `<h4>Files</h4>${files.map((m) => `<div class="ifile"><span>${ICO.file}</span><b>${esc3(m.name)}<small>${kb(m.size)}</small></b><button type="button" data-act="savefile" data-id="${esc3(m.id)}">Save</button></div>`).join("") || '<small style="color:var(--mu)">None yet</small>'}<h4>Images</h4>${imgs.length ? `<div class="igrid">${imgs.map((m) => `<img src="${blobUrl(m)}" alt="" data-act="viewimg" data-id="${esc3(m.id)}">`).join("")}</div>` : '<small style="color:var(--mu)">None yet</small>'}`;
+    const who = c.group ? `${c.members.length} people` : isFiles(c) ? "Your private notebook" : isAI(c) ? "Built-in helper" : npubOf(c.pk).slice(0, 12) + "\u2026" + npubOf(c.pk).slice(-6);
+    el.innerHTML = `<div class="ihead">${av(c, "xl")}<b>${esc3(dn(c))}</b><small>${esc3(who)}</small><div class="iact">${c.group || isLocal(c) ? "" : `<button type="button" class="rb" data-act="page" title="Page ${esc3(dn(c))}">${ICO.bell}</button>`}<button type="button" class="rb" data-act="chatopts" data-pk="${c.pk}" title="Options">${ICO.dots}</button></div></div>` + (c.group ? `<h4>People</h4>${c.members.map((x) => `<div class="imem">${av({ pk: x, name: personName(c, x) }, "sm")}<span>${esc3(personName(c, x))}${(c.admins || []).includes(x) ? " \xB7 admin" : ""}</span></div>`).join("")}` : "") + `<h4>Files</h4>${files.map((m) => `<div class="ifile"><span>${ICO.file}</span><b>${esc3(m.name)}<small>${kb(m.size)}</small></b><button type="button" data-act="savefile" data-id="${esc3(m.id)}">Save</button></div>`).join("") || '<small style="color:var(--mu)">None yet</small>'}<h4>Images</h4>${imgs.length ? `<div class="igrid">${imgs.map((m) => `<img src="${blobUrl(m)}" alt="" data-act="viewimg" data-id="${esc3(m.id)}">`).join("")}</div>` : '<small style="color:var(--mu)">None yet</small>'}`;
   }
   function heatNow() {
     const log = $("#log"), chat = $("#chat");
@@ -31927,7 +31930,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     const rm = !!(c && c.removed);
     i4.disabled = !c || rm;
-    i4.placeholder = rm ? "You are no longer in this group" : c ? `Message ${dn(c)}\u2026` : "Pick a chat to write";
+    i4.placeholder = rm ? "You are no longer in this group" : c ? isFiles(c) ? "Paste a link or write a note\u2026" : `Message ${dn(c)}\u2026` : "Pick a chat to write";
     $("#mic").disabled = !c || rm;
     $("#att").disabled = !c || rm;
     syncSend();
@@ -32030,6 +32033,39 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     all();
   }
+  async function ensureFiles() {
+    if (C2.has(FILES_PK) || await metaGet("filesMade")) return;
+    const t = now3() - 2, c = { pk: FILES_PK, name: "Files", status: "known", pin: true, ts: t, read: t + 5, files: true };
+    C2.set(c.pk, c);
+    await contactPut(c);
+    await metaSet("filesMade", true);
+    const m = { id: "fw" + Date.now(), pk: c.pk, dir: "in", t, kind: "text", text: "This is your notebook. Paste links, notes, pictures and files here to keep them. Only you can see this, and it stays on this device.", local: true };
+    await msgAdd(m);
+    (M2.get(c.pk) || M2.set(c.pk, []).get(c.pk)).push(m);
+    all();
+  }
+  async function filesAdd(opts) {
+    const c = C2.get(FILES_PK);
+    if (!c) return;
+    if (opts.kind === "voice" || opts.kind === "page") {
+      error();
+      return;
+    }
+    const t = now3(), id = "f" + Date.now() + Math.random().toString(36).slice(2, 6), file = opts.kind === "file";
+    const img = file && IMG_TYPES.includes(opts.mime);
+    const m = file ? { id, pk: c.pk, dir: "out", from: eng.pk, t, kind: img ? "img" : "file", name: opts.name, mime: img ? opts.mime : "application/octet-stream", size: opts.size, text: opts.caption || "", data: opts.data, sent: 1, total: 1, state: "read", local: true } : { id, pk: c.pk, dir: "out", from: eng.pk, t, kind: "text", text: (opts.text || "").trim(), sent: 1, total: 1, state: "read", local: true };
+    if (!file && !m.text) return;
+    if (opts.reply) m.replyTo = opts.reply;
+    await msgAdd(m);
+    putMsg(m);
+    flyAt.set(m.id, Date.now() + 1500);
+    c.ts = t;
+    c.read = t;
+    dv[c.pk] = 0;
+    await contactPut(c);
+    carriage();
+    all();
+  }
   async function guideAsk(text) {
     const c = C2.get(GUIDE_PK);
     if (!c || !text.trim()) return;
@@ -32048,7 +32084,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var rqTimer = null;
   function queueReceipt(pk, state, id) {
     const c = C2.get(pk);
-    if (!c || c.status !== "known" || isGuide(c)) return;
+    if (!c || c.status !== "known" || isLocal(c)) return;
     if (state === "read" && S.receipts === false) return;
     (rq[pk + "|" + state] = rq[pk + "|" + state] || /* @__PURE__ */ new Set()).add(id);
     clearTimeout(rqTimer);
@@ -32073,7 +32109,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   function onTypingKey() {
     const c = C2.get(sel);
-    if (!c || isGuide(c) || S.typing === false || !$("#inp").value.trim()) return;
+    if (!c || isLocal(c) || S.typing === false || !$("#inp").value.trim()) return;
     if (Date.now() - lastTypingSent < 3500) return;
     lastTypingSent = Date.now();
     eng.control(c.pk, "typing");
@@ -32114,7 +32150,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     closePan();
     hideRx();
     renderChat();
-    if (c && !isGuide(c)) eng.control(c.pk, "react", { id: m.id, emoji: next });
+    if (c && !isLocal(c)) eng.control(c.pk, "react", { id: m.id, emoji: next });
   }
   async function doEdit(v) {
     const m = findMsg(editing);
@@ -32130,7 +32166,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     clearCtx();
     renderChat();
     renderList();
-    if (!isGuide(c)) eng.control(c.pk, "edit", { id: m.id, text: v });
+    if (!isLocal(c)) eng.control(c.pk, "edit", { id: m.id, text: v });
   }
   async function delForMe(id) {
     const m = findMsg(id);
@@ -32155,7 +32191,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     await msgPut(m);
     closePan();
     all();
-    if (!isGuide(c)) eng.control(c.pk, "del", { id: m.id });
+    if (!isLocal(c)) eng.control(c.pk, "del", { id: m.id });
   }
   function panReact(id) {
     pan(`<h3>React</h3><div class="emg big">${QUICK2.map((e) => `<button type="button" data-act="react" data-id="${esc3(id)}" data-e="${e}">${e}</button>`).join("")}</div><br><span class="pb g" data-act="closepan">Close</span>`);
@@ -32167,11 +32203,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     pan(`<h3>Message</h3><div class="addr" style="font-family:var(--msg)">${esc3(prev({ ...m, dir: "in" }).slice(0, 160))}</div>
   ${own && txt ? `<span class="pb" data-act="medit" data-id="${esc3(id)}">Edit</span>` : ""}${txt ? `<span class="pb" data-act="mcopy" data-id="${esc3(id)}">Copy</span><span class="pb" data-act="mfwd" data-id="${esc3(id)}">Forward\u2026</span>` : ""}
   ${m.data ? `<span class="pb" data-act="savefile" data-id="${esc3(id)}">Save ${m.kind === "img" ? "picture" : "file"}</span>` : ""}
-  <span class="pb" data-act="mdelme" data-id="${esc3(id)}">Delete for me</span>${own && !m.recalled && c && !isGuide(c) ? `<span class="pb" style="color:var(--bad)" data-act="mdelall" data-id="${esc3(id)}">Delete for everyone\u2026</span>` : ""}
+  <span class="pb" data-act="mdelme" data-id="${esc3(id)}">Delete for me</span>${own && !m.recalled && c && !isLocal(c) ? `<span class="pb" style="color:var(--bad)" data-act="mdelall" data-id="${esc3(id)}">Delete for everyone\u2026</span>` : ""}
   <br><span class="pb g" data-act="closepan">Close</span>`);
   }
   function panFwd(id) {
-    const list = known().filter((c) => !isGuide(c)).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const list = known().filter((c) => !isLocal(c)).sort((a, b) => (b.ts || 0) - (a.ts || 0));
     pan(`<h3>Forward to\u2026</h3>${list.map((c) => `<div class="row" data-act="fwdgo" data-pk="${c.pk}" data-id="${esc3(id)}">${av(c, "sm")}<div class="nm"><b>${esc3(dn(c))}</b></div></div>`).join("") || '<div class="empty">No other chats yet.</div>'}<br><span class="pb g" data-act="closepan">Cancel</span>`);
   }
   function panEmoji() {
@@ -32473,7 +32509,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function panAtt() {
     const p = pendingAtt, c = C2.get(p.to);
     if (!p || !c) return closePan();
-    pan(`<h3>Send to ${esc3(dn(c))}</h3>${p.img ? `<img class="bigimg" src="${p.preview}" alt="">` : `<div class="afile" style="margin:10px 0"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc3(p.name)}</b><small>${kb(p.size)}</small></span></div>`}<div class="warn">${esc3(p.name)} \xB7 ${kb(p.size)}${p.img ? "" : " \xB7 files are saved by the other person, never opened automatically"}</div><label>Add a message (optional)</label><input type="text" id="acap" maxlength="500" autocomplete="off" placeholder="Say something about it"><span class="pb on" data-act="attsend">Send</span><span class="pb g" data-act="attcancel">Cancel</span>`);
+    pan(`<h3>${isFiles(c) ? "Save to" : "Send to"} ${esc3(dn(c))}</h3>${p.img ? `<img class="bigimg" src="${p.preview}" alt="">` : `<div class="afile" style="margin:10px 0"><span class="afi">${ICO.file}</span><span class="afn"><b>${esc3(p.name)}</b><small>${kb(p.size)}</small></span></div>`}<div class="warn">${esc3(p.name)} \xB7 ${kb(p.size)}${p.img ? "" : " \xB7 files are saved by the other person, never opened automatically"}</div><label>Add a message (optional)</label><input type="text" id="acap" maxlength="500" autocomplete="off" placeholder="Say something about it"><span class="pb on" data-act="attsend">${isFiles(c) ? "Save" : "Send"}</span><span class="pb g" data-act="attcancel">Cancel</span>`);
     $("#acap").addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -32516,6 +32552,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       error();
       return;
     }
+    if (isFiles(c)) return filesAdd(opts);
     if (isGuide(c)) {
       if (opts.kind === "voice") return guideSay("Voice messages are for real people. Add someone, then hold the mic button to talk to them.");
       if (opts.kind === "page") return guideSay("The Page button rings another person's device with a bell and a flashing banner. Try it with someone you have added.");
@@ -33133,9 +33170,9 @@ ${inviteLink()}`;
     const c = C2.get(pk);
     if (!c) return closePan();
     if (c.group) return panGroup(pk, msg);
-    const g = isGuide(c);
+    const g = isLocal(c), gtxt = isFiles(c) ? "This is your private notes chat. It lives only on this device." : "This is the built-in help chat. It lives only on this device.";
     const tile = (ic, label, act, on2) => `<div class="tile ${on2 ? "on" : ""}" data-act="${act}" data-pk="${c.pk}">${svg(ic)}${label}</div>`;
-    pan(`${head(esc3(dn(c)))}${g ? '<p class="warn">This is the built-in help chat. It lives only on this device.</p>' : `<div class="grp"><div class="prof"><div class="pi"><input type="text" id="rn" value="${esc3(c.name || "")}" maxlength="24" placeholder="Rename" autocomplete="off"><div class="addr">${esc3(npubOf(c.pk))}</div></div></div><div class="row2 st"><span class="t"></span><span class="pbtn on" data-act="rename" data-pk="${c.pk}">Save name</span><span class="pbtn" data-act="copyaddr" data-pk="${c.pk}">Copy address</span></div></div>`}<div class="msgline" id="optmsg">${esc3(msg)}</div>
+    pan(`${head(esc3(dn(c)))}${g ? '<p class="warn">${gtxt}</p>' : `<div class="grp"><div class="prof"><div class="pi"><input type="text" id="rn" value="${esc3(c.name || "")}" maxlength="24" placeholder="Rename" autocomplete="off"><div class="addr">${esc3(npubOf(c.pk))}</div></div></div><div class="row2 st"><span class="t"></span><span class="pbtn on" data-act="rename" data-pk="${c.pk}">Save name</span><span class="pbtn" data-act="copyaddr" data-pk="${c.pk}">Copy address</span></div></div>`}<div class="msgline" id="optmsg">${esc3(msg)}</div>
   <div class="sec">This chat</div><div class="tiles">${tile("pin", c.pin ? "Unpin" : "Pin", "optpin", c.pin)}${tile("mute", c.muted ? "Unmute" : "Mute", "optmute", c.muted)}${tile("arch", c.archived ? "Unarchive" : "Archive", "optarch", c.archived)}${tile("unread", "Unread", "optunread")}</div>
   ${g ? "" : `<div class="grp">${rowH("lock", "Vanishing messages", c.vanish > 0 ? "On: new messages disappear after " + fmtSecs(c.vanish) : "Off", "\u203A", `data-act="vanishopen" data-pk="${c.pk}"`)}</div>`}
   <div class="grp">${rowH("trash", "Delete chat\u2026", "", "", `data-act="delask" data-pk="${c.pk}"`, "danger")}${g ? "" : rowH("block", "Block\u2026", "", "", `data-act="blockask" data-pk="${c.pk}"`, "danger")}</div>`, true);
@@ -33152,14 +33189,14 @@ ${inviteLink()}`;
   <div class="grp" style="margin-top:14px">${rowH("trash", c.removed ? "Delete group\u2026" : "Leave group\u2026", "", "", `data-act="gleaveask" data-pk="${pk}"`, "danger")}</div>`, true);
   }
   function panNewGroup(sel0 = [], name = "", err = "") {
-    const list = known().filter((c) => !isGuide(c) && !c.group).sort((a, b) => dn(a).localeCompare(dn(b)));
+    const list = known().filter((c) => !isLocal(c) && !c.group).sort((a, b) => dn(a).localeCompare(dn(b)));
     pan(`${head("New group")}${addSeg("group")}
   <label>Group name</label><input type="text" id="gname" maxlength="40" placeholder="e.g. Help desk" autocomplete="off" value="${esc3(name)}">
   <label>Choose people (up to 11)</label>${list.map((c) => `<label class="rl" style="cursor:pointer;gap:10px"><input type="checkbox" class="gpick" value="${c.pk}" ${sel0.includes(c.pk) ? "checked" : ""}>${esc3(dn(c))}</label>`).join("") || '<div class="warn">Add a person first, then you can make a group.</div>'}
   <div class="msgline bad" id="gerr">${esc3(err)}</div><span class="pb on" data-act="gcreate">Create group</span><span class="pb g" data-act="closepan">Cancel</span>`, true);
   }
   function panGroupAdd(pk) {
-    const c = C2.get(pk), list = known().filter((x) => !isGuide(x) && !x.group && !c.members.includes(x.pk));
+    const c = C2.get(pk), list = known().filter((x) => !isLocal(x) && !x.group && !c.members.includes(x.pk));
     pan(`<h3>Add people</h3>${list.map((x) => `<label class="rl" style="cursor:pointer;gap:10px"><input type="checkbox" class="gpick" value="${x.pk}">${esc3(dn(x))}</label>`).join("") || '<div class="warn">Everyone you know is already in this group.</div>'}<div class="msgline bad" id="gerr"></div><span class="pb on" data-act="gaddgo" data-pk="${pk}">Add</span><span class="pb g" data-act="chatopts" data-pk="${pk}">Back</span>`);
   }
   async function gSay(c, text) {
@@ -33293,7 +33330,7 @@ ${inviteLink()}`;
     const st = ledState(bkStat, bkFolder);
     let cls = { g: "ok", a: "tap", r: "err" }[st.c], text = { ok: "Backup saved", tap: "Back up now", err: "Backup problem" }[cls], tip = st.t;
     if (!bkStat?.at) {
-      if (![...C2.values()].some((c) => c.pk !== GUIDE_PK)) {
+      if (![...C2.values()].some((c) => c.pk !== GUIDE_PK && c.pk !== FILES_PK)) {
         cls = "off";
         text = "Backup";
         tip = "Nothing to back up yet";
@@ -33489,6 +33526,7 @@ ${inviteLink()}`;
     andSync();
     wire();
     await ensureGuide();
+    await ensureFiles();
     all();
   }
   async function finishRestore(bytes, secret) {
@@ -34920,6 +34958,7 @@ Then tap + and choose Enter a code.`;
       andSync();
       wire();
       await ensureGuide();
+      await ensureFiles();
       all();
       openPendingInvite();
       setTimeout(() => {
