@@ -30591,8 +30591,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3q3sdk" : "dev";
-  var VERSION = true ? "0.18.60" : "";
+  var BUILD = true ? "my3rkpk8" : "dev";
+  var VERSION = true ? "0.18.61" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30692,6 +30692,63 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var QUICK2 = ["\u{1F44D}", "\u2764\uFE0F", "\u{1F602}", "\u{1F62E}", "\u{1F622}", "\u{1F64F}", "\u2705", "\u{1F440}"];
   var EMOJI = "\u{1F600} \u{1F603} \u{1F604} \u{1F601} \u{1F606} \u{1F605} \u{1F602} \u{1F923} \u{1F642} \u{1F609} \u{1F60A} \u{1F607} \u{1F970} \u{1F60D} \u{1F618} \u{1F60B} \u{1F60E} \u{1F913} \u{1F914} \u{1F610} \u{1F634} \u{1F62E} \u{1F62F} \u{1F622} \u{1F62D} \u{1F624} \u{1F621} \u{1F973} \u{1F62C} \u{1F644} \u{1F91D} \u{1F44D} \u{1F44E} \u{1F44F} \u{1F64C} \u{1F64F} \u{1F4AA} \u{1F44C} \u270C\uFE0F \u{1F91E} \u{1F440} \u2764\uFE0F \u{1F9E1} \u{1F49B} \u{1F49A} \u{1F499} \u{1F49C} \u{1F5A4} \u{1F494} \u{1F525} \u2728 \u2B50 \u{1F389} \u{1F382} \u2615 \u{1F355} \u{1F354} \u{1F37A} \u2705 \u274C \u26A0\uFE0F \u2753 \u2757 \u{1F4A1} \u{1F4CC} \u{1F4CE} \u{1F512} \u{1F511} \u{1F4BB} \u{1F5A5}\uFE0F \u{1F4F1} \u{1F5A8}\uFE0F \u{1F50C} \u{1F50B} \u{1F4F6} \u{1F310} \u{1F6E0}\uFE0F \u{1F41B} \u{1F680} \u23F0 \u{1F4C5} \u{1F4DE} \u{1F4DD}".split(" ");
   var linkify = (t) => esc3(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  var homeView = () => S.homeView === "radar" || S.homeView === "list" ? S.homeView : navigator.webdriver ? "list" : "radar";
+  var radarOn = () => homeView() === "radar" && tab === "all" && !q && window.matchMedia("(max-width:760px)").matches;
+  var pkColor = (pk) => {
+    const c = C2.get(pk);
+    return NEON[c && c.color >= 0 && c.color < 10 ? c.color : hash3(pk) % 10];
+  };
+  function heatLevel(c) {
+    const t = Math.floor(Date.now() / 1e3), n = msgsOf(c.pk).filter((m) => m.kind !== "sys" && t - m.t < 7200).length;
+    return n >= 10 ? 5 : n >= 6 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0;
+  }
+  var heatBar = (c) => {
+    const h = c.group ? 0 : heatLevel(c);
+    return h ? `<span class="hbar" style="--c:${pkColor(c.pk)}" title="Busy chat">${[1, 2, 3, 4, 5].map((i4) => `<i class="${i4 <= h ? "on" : ""}"></i>`).join("")}</span>` : "";
+  };
+  function needsList() {
+    const t = Math.floor(Date.now() / 1e3), out = [];
+    for (const r of GM.values()) {
+      if (r.st === "over" || !C2.get(r.pk)) continue;
+      const st = gmState(r);
+      if (st === "your" || st === "ask") out.push({ k: "game", pk: r.pk, gid: r.gid, st, kind: r.kind, lm: r.lm || r.at, rank: 0 });
+    }
+    for (const c of known()) {
+      if (c.archived || c.muted || isGuide(c)) continue;
+      const u = unreadOf(c);
+      if (u > 0) out.push({ k: "msg", pk: c.pk, n: u, text: prev(lastMsg(c)), rank: 1, at: (lastMsg(c) || {}).t || 0 });
+    }
+    const van = {};
+    for (const [pk, arr] of M2) for (const m of arr) if (m.exp && m.exp > t && m.exp - t < 900 && (!van[pk] || m.exp < van[pk])) van[pk] = m.exp;
+    for (const [pk, exp] of Object.entries(van)) if (C2.get(pk)) out.push({ k: "van", pk, exp, rank: 2 });
+    return out.sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
+  }
+  function needsHtml() {
+    const L3 = needsList();
+    if (!L3.length) return "";
+    const show = L3.slice(0, 3), card2 = (x) => {
+      const c = C2.get(x.pk), nm = esc3(dn(c));
+      if (x.k === "game") return `<div class="nd" data-act="${x.st === "ask" ? "open" : "gmopen"}" data-pk="${x.pk}" data-gid="${x.gid}"><div class="ic">\u25B6</div><div class="tx"><b>${nm} \xB7 ${esc3(gmShort(x.kind))}</b><small>${x.st === "ask" ? "Challenges you" : "Your move" + (x.lm ? " \xB7 " + agoText(x.lm) : "")}</small></div><div class="go">${x.st === "ask" ? "ANSWER" : "PLAY"}</div></div>`;
+      if (x.k === "msg") return `<div class="nd b" data-act="open" data-pk="${x.pk}"><div class="ic">\u2709</div><div class="tx"><b>${nm} \xB7 ${x.n} new</b><small>${esc3(x.text).slice(0, 60)}</small></div><div class="go">OPEN</div></div>`;
+      return `<div class="nd v" data-act="open" data-pk="${x.pk}"><div class="ic">\u23F1</div><div class="tx"><b>${nm} \xB7 vanishing</b><small>A message disappears in ${fmtLeft(x.exp - Math.floor(Date.now() / 1e3)).toLowerCase()}</small></div><div class="go">SEE</div></div>`;
+    };
+    return `<div class="needs"><div class="nlab">NEEDS YOU \xB7 ${L3.length}<span></span></div>${show.map(card2).join("")}${L3.length > 3 ? `<div class="nmore">+${L3.length - 3} more below</div>` : ""}</div>`;
+  }
+  function radarHtml() {
+    const list = known().filter((c) => !c.archived).map((c) => ({ c, at: (lastMsg(c) || {}).t || c.ts || 0 })).sort((a, b) => b.at - a.at).slice(0, 13);
+    if (!list.length) return '<div class="empty">No chats yet.<br>Press <b>New</b> to add someone.</div>';
+    const caps = [3, 5, 5], R2 = [27, 45, 64], need = new Map(needsList().filter((x) => x.k === "game").map((x) => [x.pk, x]));
+    let i4 = 0, blips = "";
+    caps.forEach((cap, ring) => {
+      const grp = list.slice(i4, i4 + cap);
+      i4 += cap;
+      grp.forEach((it, j) => {
+        const c = it.c, ang = (j + 0.5) / Math.max(grp.length, 1) * Math.PI * 2 + ring * 0.9 + hash3(c.pk) % 100 / 400, x = 50 + R2[ring] * Math.cos(ang) * 0.92, y = 50 + R2[ring] * Math.sin(ang) * 0.92, u = unreadOf(c), g = need.get(c.pk), col = isAI(c) ? "#b9a2ff" : pkColor(c.pk);
+        blips += `<div class="bl ${g ? "hot" : ""}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--c:${col}" data-act="open" data-pk="${c.pk}"><div class="a">${isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}${u ? `<span class="rn">${u > 9 ? "9+" : u}</span>` : ""}${g ? `<span class="rg2">${g.st === "ask" ? "CHALLENGE" : "YOUR MOVE"}</span>` : ""}</div><small>${esc3((dn(c) || "").slice(0, 9)).toUpperCase()}</small>${isTyping(c.pk) ? '<span class="rty"><i></i><i></i><i></i></span>' : ""}</div>`;
+      });
+    });
+    return `<div class="radar"><div class="rr1"></div><div class="rr2"></div><div class="rr3"></div><div class="rsw"></div>${blips}<div class="rme"><span></span></div></div>`;
+  }
   function linkCard(raw) {
     const m = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/.exec(raw || "");
     if (!m) return null;
@@ -30707,7 +30764,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   }
   function row(c, k) {
     const u = unreadOf(c), l = lastMsg(c), gb = gmBadge(c.pk);
-    return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${gb && gb.hot ? "turn" : ""} ${q && k === hl ? "hl" : ""}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${isTyping(c.pk) ? '<em class="typ">typing\u2026</em>' : gb ? gb.html : drafts[c.pk] ? `<em class="dr">Draft:</em> ${esc3(drafts[c.pk])}` : esc3(prev(l))}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div></div>`;
+    return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${gb && gb.hot ? "turn" : ""} ${q && k === hl ? "hl" : ""}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${isTyping(c.pk) ? '<em class="typ">typing\u2026</em>' : gb ? gb.html : drafts[c.pk] ? `<em class="dr">Draft:</em> ${esc3(drafts[c.pk])}` : esc3(prev(l))}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div>${heatBar(c)}</div>`;
   }
   function card(c) {
     const ms = msgsOf(c.pk).slice(-3);
@@ -30769,9 +30826,20 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     hl = Math.min(hl, Math.max(0, r.length - 1));
     document.body.classList.toggle("talktab", tab === "talk");
     if (tab !== "talk") talkLeave();
+    {
+      const hs = $("#hseg");
+      if (hs) {
+        hs.hidden = !(tab === "all" && !q) || !window.matchMedia("(max-width:760px)").matches;
+        for (const b of hs.children) b.classList.toggle("on", b.dataset.v === homeView());
+      }
+      if (tab === "all" && !q && radarOn()) $("#bigtx").textContent = "Tuned in";
+    }
     if (tab === "talk") renderTalk();
     else if (tab === "un") $("#dir").innerHTML = unr.length ? unr.map(card).join("") : `<div class="empty">All caught up.<br>Nothing unread.</div>`;
-    else $("#dir").innerHTML = r.map(row).join("") || `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`;
+    else {
+      const nh = tab === "all" && !q ? needsHtml() : "";
+      $("#dir").innerHTML = radarOn() ? radarHtml() + nh : nh + (r.map(row).join("") || `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`);
+    }
     for (const [pk, v] of Object.entries(keep)) {
       const i4 = document.querySelector(`[data-reply="${pk}"]`);
       if (i4) i4.value = v;
@@ -33680,6 +33748,11 @@ ${inviteLink()}`;
     const a = t.dataset.act, id = t.id;
     if (a === "gq") return guideAsk(t.dataset.q);
     if (a === "home") return goHome();
+    if (a === "homeview") {
+      S.homeView = t.dataset.v;
+      await saveSettings();
+      return renderList();
+    }
     if (a === "open") return open(t.dataset.pk);
     if (a === "qreply") return quickReply(t.dataset.pk);
     if (a === "addtab") return panAdd(t.dataset.v);
