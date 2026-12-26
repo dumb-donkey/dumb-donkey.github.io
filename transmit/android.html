@@ -11,6 +11,8 @@ h1{font-size:30px;letter-spacing:.01em}.by{color:var(--mu);font-size:14px;margin
 a.big{display:block;background:var(--ac);color:var(--on);font-weight:700;border-radius:16px;padding:16px;font-size:18px;text-decoration:none}
 .who{background:var(--p1);border:1px solid var(--bd);border-radius:14px;padding:10px 14px;margin-bottom:14px}
 .card{text-align:left;background:var(--p1);border:1px solid var(--bd);border-radius:16px;padding:14px 16px;margin-top:16px}.card>b{display:block;margin-bottom:6px}.card ol{padding-left:20px}.card li{margin:5px 0;font-size:15px}
+.tabs{display:flex;gap:6px;background:var(--p1);border:1px solid var(--bd);border-radius:16px;padding:5px;margin:0 0 16px}.tabs button{flex:1;border:0;background:transparent;color:var(--mu);font:600 15px system-ui,Roboto,sans-serif;padding:11px 4px;border-radius:12px}.tabs button.on{background:var(--ac);color:var(--on)}
+html{height:auto;overflow-y:auto;-webkit-overflow-scrolling:touch}body{min-height:100%}
 .plat{display:none}.plat.on{display:block}
 .other{margin-top:22px}.other>b{font-size:16px;margin-bottom:10px}.dev{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--bd)}.dev:first-of-type{border-top:0}.dev>span{font-size:24px;line-height:1.2}.dev>div>i{font-style:normal;font-weight:700;display:block;margin-bottom:2px}.dev p{font-size:14px;color:var(--mu);margin:0 0 8px;line-height:1.45}.dev a.sm{display:inline-block;border:1px solid var(--ac);color:var(--ac);border-radius:12px;padding:7px 14px;font-size:14px;font-weight:600;text-decoration:none}.other .note{font-size:13px;color:var(--mu);margin-top:6px}
 .fine{color:var(--mu);font-size:13px;margin-top:18px}.brand{margin-top:26px;font-size:15px;color:var(--mu)}.brand b{color:var(--tx)}
@@ -27,19 +29,21 @@ a.big{display:block;background:var(--ac);color:var(--on);font-weight:700;border-
 <h1>Transmit</h1><div class="by">by Dumb Donkey 🐴</div>
 <p class="tag">Private messages for your team.<br>No account. No phone number. Alerts on any Wi-Fi.</p>
 <p class="who" id="who" hidden></p>
-<ul class="pts">
-<li><b>Locked end to end</b><small>Only you and the person you write to can read it.</small></li>
-<li><b>No sign-up</b><small>No account, no phone number, no email. Ready in 30 seconds.</small></li>
-<li><b>Alerts even when it is closed</b><small>On Android, on any Wi-Fi, even at work. On iPhone and computers while it is open or installed.</small></li>
-<li><b>Connect with a short code</b><small>Send someone a code like K7P-4M9Q. No scanning.</small></li>
-<li><b>Free</b><small>Your chats stay on your own devices.</small></li>
-</ul>
+<div class="tabs" id="tabs" role="tablist" aria-label="Your device"><button type="button" data-t="android">Android</button><button type="button" data-t="ios">iPhone</button><button type="button" data-t="desktop">Computer</button></div>
+
 <div class="plat" data-for="android"><a class="big" id="dl" href="transmit.apk" download>Download Transmit for Android</a>
 <div class="card"><b>After it downloads</b><ol><li>Open the file (tap <i>Open</i>, or find it in Downloads).</li><li>Android asks once to allow installs from Chrome: tap <i>Settings</i>, switch it on, go back, tap <i>Install</i>.</li><li>Open Transmit, tap <i>Create my address</i>, then tap <b>+</b> and <i>Enter a code</i>.</li></ol></div></div>
 <div class="plat" data-for="ios"><a class="big" href="https://dumbdonkey.fyi/transmit/">Open Transmit</a>
 <div class="card"><b>Put it on your Home Screen (iPhone)</b><ol><li>Open this page in <b>Safari</b>.</li><li>Tap the Share button, then <i>Add to Home Screen</i>.</li><li>Open Transmit from the new icon, tap <i>Create my address</i>, then tap <b>+</b> and <i>Enter a code</i>.</li></ol></div><p class="fine">iPhone shows new messages when you open Transmit. Alerts while it is closed need an Android phone.</p></div>
 <div class="plat" data-for="desktop"><a class="big" href="https://dumbdonkey.fyi/transmit/">Open Transmit in your browser</a>
 <div class="card"><b>On a computer</b><ol><li>Open Transmit in Chrome or Edge and tap <i>Install</i> in the address bar to make it an app.</li><li>Tap <i>Create my address</i>, then <b>+</b> and <i>Enter a code</i>.</li></ol></div></div>
+<ul class="pts" style="margin-top:20px">
+<li><b>Locked end to end</b><small>Only you and the person you write to can read it.</small></li>
+<li><b>No sign-up</b><small>No account, no phone number, no email. Ready in 30 seconds.</small></li>
+<li><b>Alerts even when it is closed</b><small>On Android, on any Wi-Fi, even at work. On iPhone and computers while it is open or installed.</small></li>
+<li><b>Connect with a short code</b><small>Send someone a code like K7P-4M9Q. No scanning.</small></li>
+<li><b>Free</b><small>Your chats stay on your own devices.</small></li>
+</ul>
 <div class="card other"><b>Not on Android? Transmit works on every device</b>
 <div class="dev"><span>📱</span><div><i>iPhone or iPad</i><p>Open <b>dumbdonkey.fyi/transmit</b> in Safari, tap the Share button, then <i>Add to Home Screen</i>. Open it from the new icon.</p><a class="sm" href="https://dumbdonkey.fyi/transmit/">Open Transmit</a></div></div>
 <div class="dev"><span>💻</span><div><i>Computer or Chromebook</i><p>Open it in Chrome or Edge. Click <i>Install</i> in the address bar to make it an app, or just keep it in a tab.</p><a class="sm" href="https://dumbdonkey.fyi/transmit/">Open Transmit</a></div></div>
@@ -58,4 +62,13 @@ a.big{display:block;background:var(--ac);color:var(--on);font-weight:700;border-
   var w = document.getElementById('who'); w.hidden = false; w.textContent = name ? 'This installs Transmit and connects you with ' + name + '.' : 'This installs Transmit and connects you with the person who invited you.';
   var d = document.getElementById('dl'); if (d) d.addEventListener('click', function () { try { navigator.clipboard.writeText('https://dumbdonkey.fyi/transmit/#' + code).catch(function () {}); } catch (e) {} });
 })();
-</script></body></html>
+</script><script>
+// the buttons at the top let anyone switch device without scrolling (some in-app browsers show only the first screen)
+(function () {
+  var t = document.getElementById('tabs'); if (!t) return;
+  function mark() { var p = document.documentElement.getAttribute('data-p'); [].forEach.call(t.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === p); }); }
+  t.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; document.documentElement.setAttribute('data-p', b.getAttribute('data-t')); mark(); });
+  mark();
+})();
+</script>
+</body></html>

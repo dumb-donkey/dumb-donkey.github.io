@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Get Transmit</title>
+<meta name="description" content="Transmit by Dumb Donkey: private messages for your team. No account, no phone number, alerts on any Wi-Fi.">
+<meta property="og:title" content="Transmit by Dumb Donkey"><meta property="og:description" content="Private messages for your team. No account, no phone number, alerts on any Wi-Fi."><meta property="og:image" content="https://dumbdonkey.fyi/transmit/icons/icon512.png">
+<style>
+:root{--bg:#03060a;--p1:#08141b;--bd:#122f3b;--tx:#e6f1f7;--mu:#8a959b;--ac:#4fd1ff;--on:#021018}
+@media (prefers-color-scheme:light){:root{--bg:#eef2f7;--p1:#fff;--bd:#dde2ea;--tx:#18202b;--mu:#5d6b7e;--ac:#0e7da0;--on:#fff}}
+*{box-sizing:border-box;margin:0}body{font:16px/1.5 system-ui,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding:26px 20px 40px}
+.w{max-width:460px;margin:0 auto;text-align:center}img.logo{width:92px;height:92px;border-radius:24px;margin:14px 0 12px;box-shadow:0 0 34px #4fd1ff44}
+h1{font-size:30px;letter-spacing:.01em}.by{color:var(--mu);font-size:14px;margin-top:2px}.tag{font-size:18px;margin:16px 0 20px;line-height:1.4}
+.pts{list-style:none;padding:0;text-align:left;background:var(--p1);border:1px solid var(--bd);border-radius:16px;margin:0 0 20px}.pts li{padding:11px 14px 11px 44px;position:relative;border-top:1px solid var(--bd);font-size:15px}.pts li:first-child{border-top:0}.pts li:before{content:"✓";position:absolute;left:15px;top:11px;color:var(--ac);font-weight:700}.pts b{display:block}.pts small{color:var(--mu);font-size:13px}
+a.big{display:block;background:var(--ac);color:var(--on);font-weight:700;border-radius:16px;padding:16px;font-size:18px;text-decoration:none}
+.who{background:var(--p1);border:1px solid var(--bd);border-radius:14px;padding:10px 14px;margin-bottom:14px}
+.card{text-align:left;background:var(--p1);border:1px solid var(--bd);border-radius:16px;padding:14px 16px;margin-top:16px}.card>b{display:block;margin-bottom:6px}.card ol{padding-left:20px}.card li{margin:5px 0;font-size:15px}
+.tabs{display:flex;gap:6px;background:var(--p1);border:1px solid var(--bd);border-radius:16px;padding:5px;margin:0 0 16px}.tabs button{flex:1;border:0;background:transparent;color:var(--mu);font:600 15px system-ui,Roboto,sans-serif;padding:11px 4px;border-radius:12px}.tabs button.on{background:var(--ac);color:var(--on)}
+html{height:auto;overflow-y:auto;-webkit-overflow-scrolling:touch}body{min-height:100%}
+.plat{display:none}.plat.on{display:block}
+.other{margin-top:22px}.other>b{font-size:16px;margin-bottom:10px}.dev{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--bd)}.dev:first-of-type{border-top:0}.dev>span{font-size:24px;line-height:1.2}.dev>div>i{font-style:normal;font-weight:700;display:block;margin-bottom:2px}.dev p{font-size:14px;color:var(--mu);margin:0 0 8px;line-height:1.45}.dev a.sm{display:inline-block;border:1px solid var(--ac);color:var(--ac);border-radius:12px;padding:7px 14px;font-size:14px;font-weight:600;text-decoration:none}.other .note{font-size:13px;color:var(--mu);margin-top:6px}
+.fine{color:var(--mu);font-size:13px;margin-top:18px}.brand{margin-top:26px;font-size:15px;color:var(--mu)}.brand b{color:var(--tx)}
+</style>
+<script>
+(function () {
+  var ua = navigator.userAgent, android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // a personal invite (#TX1-...) on a phone or computer that is not Android goes straight to the web app with the invite
+  if (!android && /#TX1-/.test(location.hash)) location.replace('https://dumbdonkey.fyi/transmit/' + location.hash);
+  document.documentElement.setAttribute('data-p', android ? 'android' : ios ? 'ios' : 'desktop');
+})();
+</script></head><body><div class="w">
+<img class="logo" src="icons/icon192.png" alt="Transmit">
+<h1>Transmit</h1><div class="by">by Dumb Donkey 🐴</div>
+<p class="tag">Private messages for your team.<br>No account. No phone number. Alerts on any Wi-Fi.</p>
+<p class="who" id="who" hidden></p>
+<div class="tabs" id="tabs" role="tablist" aria-label="Your device"><button type="button" data-t="android">Android</button><button type="button" data-t="ios">iPhone</button><button type="button" data-t="desktop">Computer</button></div>
+
+<div class="plat" data-for="android"><a class="big" id="dl" href="transmit.apk" download>Download Transmit for Android</a>
+<div class="card"><b>After it downloads</b><ol><li>Open the file (tap <i>Open</i>, or find it in Downloads).</li><li>Android asks once to allow installs from Chrome: tap <i>Settings</i>, switch it on, go back, tap <i>Install</i>.</li><li>Open Transmit, tap <i>Create my address</i>, then tap <b>+</b> and <i>Enter a code</i>.</li></ol></div></div>
+<div class="plat" data-for="ios"><a class="big" href="https://dumbdonkey.fyi/transmit/">Open Transmit</a>
+<div class="card"><b>Put it on your Home Screen (iPhone)</b><ol><li>Open this page in <b>Safari</b>.</li><li>Tap the Share button, then <i>Add to Home Screen</i>.</li><li>Open Transmit from the new icon, tap <i>Create my address</i>, then tap <b>+</b> and <i>Enter a code</i>.</li></ol></div><p class="fine">iPhone shows new messages when you open Transmit. Alerts while it is closed need an Android phone.</p></div>
+<div class="plat" data-for="desktop"><a class="big" href="https://dumbdonkey.fyi/transmit/">Open Transmit in your browser</a>
+<div class="card"><b>On a computer</b><ol><li>Open Transmit in Chrome or Edge and tap <i>Install</i> in the address bar to make it an app.</li><li>Tap <i>Create my address</i>, then <b>+</b> and <i>Enter a code</i>.</li></ol></div></div>
+<ul class="pts" style="margin-top:20px">
+<li><b>Locked end to end</b><small>Only you and the person you write to can read it.</small></li>
+<li><b>No sign-up</b><small>No account, no phone number, no email. Ready in 30 seconds.</small></li>
+<li><b>Alerts even when it is closed</b><small>On Android, on any Wi-Fi, even at work. On iPhone and computers while it is open or installed.</small></li>
+<li><b>Connect with a short code</b><small>Send someone a code like K7P-4M9Q. No scanning.</small></li>
+<li><b>Free</b><small>Your chats stay on your own devices.</small></li>
+</ul>
+<div class="card other"><b>Not on Android? Transmit works on every device</b>
+<div class="dev"><span>📱</span><div><i>iPhone or iPad</i><p>Open <b>dumbdonkey.fyi/transmit</b> in Safari, tap the Share button, then <i>Add to Home Screen</i>. Open it from the new icon.</p><a class="sm" href="https://dumbdonkey.fyi/transmit/">Open Transmit</a></div></div>
+<div class="dev"><span>💻</span><div><i>Computer or Chromebook</i><p>Open it in Chrome or Edge. Click <i>Install</i> in the address bar to make it an app, or just keep it in a tab.</p><a class="sm" href="https://dumbdonkey.fyi/transmit/">Open Transmit</a></div></div>
+<div class="dev"><span>🌐</span><div><i>Any phone, without installing</i><p>Use it right in the browser. You only miss alerts while it is closed.</p><a class="sm" href="https://dumbdonkey.fyi/transmit/">Open in the browser</a></div></div>
+<p class="note">Then tap <b>Create my address</b>, then <b>+</b> and <i>Enter a code</i>. Your chats and codes work the same on every device.</p></div>
+<p class="fine">Already have it? Open it, tap the <b>+</b> button, and choose <i>Enter a code</i>.</p>
+<p class="brand">Made by <b>Dumb Donkey</b> 🐴 · dumbdonkey.fyi</p>
+</div>
+<style>html[data-p=android] .plat[data-for=android],html[data-p=ios] .plat[data-for=ios],html[data-p=desktop] .plat[data-for=desktop]{display:block}</style>
+<script>
+// A personal invite rides along in the link (#TX1-...): show who it is for, and copy it when Download is tapped so the app can pick it up on first launch
+(function () {
+  var m = /#(TX1-[A-Za-z0-9_-]{20,})/.exec(location.hash); if (!m) return;
+  var code = m[1], name = '';
+  try { name = JSON.parse(atob(code.slice(4).replace(/-/g, '+').replace(/_/g, '/'))).n || ''; } catch (e) {}
+  var w = document.getElementById('who'); w.hidden = false; w.textContent = name ? 'This installs Transmit and connects you with ' + name + '.' : 'This installs Transmit and connects you with the person who invited you.';
+  var d = document.getElementById('dl'); if (d) d.addEventListener('click', function () { try { navigator.clipboard.writeText('https://dumbdonkey.fyi/transmit/#' + code).catch(function () {}); } catch (e) {} });
+})();
+</script><script>
+// the buttons at the top let anyone switch device without scrolling (some in-app browsers show only the first screen)
+(function () {
+  var t = document.getElementById('tabs'); if (!t) return;
+  function mark() { var p = document.documentElement.getAttribute('data-p'); [].forEach.call(t.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === p); }); }
+  t.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; document.documentElement.setAttribute('data-p', b.getAttribute('data-t')); mark(); });
+  mark();
+})();
+</script>
+</body></html>

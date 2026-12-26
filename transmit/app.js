@@ -30869,14 +30869,14 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   };
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my4yssq2" : "dev";
-  var VERSION = true ? "0.18.82" : "";
+  var BUILD = true ? "my4z7g3n" : "dev";
+  var VERSION = true ? "0.18.83" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
   var SKINS = [["sonar", "Sonar", "#4fd1ff", "#03060a"], ["phosphor", "Phosphor", "#5dff8f", "#010502"], ["ember", "Ember", "#ff7a2f", "#07090d"], ["helm", "Helm", "#ff9c00", "#000000"], ["mirage", "Mirage", "#e0b070", "#0c0805"], ["blackout", "Blackout", "#ff3b3b", "#050505"], ["frost", "Frost", "#dfe7ee", "#0a0d10"], ["aurora", "Aurora", "#6aa8ff", "#05070d"], ["circuit", "Circuit", "#2ee6ff", "#02060f"], ["cascade", "Cascade", "#19d36a", "#020a05"], ["abyss", "Abyss", "#1ee3cf", "#020a0e"], ["graphite", "Graphite", "#e6edf5", "#0e1013"], ["paper", "Paper", "#1f5fd1", "#eef2f7"]];
   var WEB_URL = "https://dumbdonkey.fyi/transmit/";
-  var SHARE_URL = WEB_URL + "android.html";
+  var SHARE_URL = WEB_URL + "get.html";
   var drafts = {};
   var qdrafts = {};
   var myName = "";
