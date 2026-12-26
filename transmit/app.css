@@ -668,3 +668,21 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 .bl .rty{display:flex;gap:2px}.bl .rty i{width:4px;height:4px;border-radius:50%;background:#ffab5e;animation:db 1s infinite}.bl .rty i:nth-child(2){animation-delay:.15s}.bl .rty i:nth-child(3){animation-delay:.3s}
 .row{position:relative}.hbar{position:absolute;right:16px;bottom:7px;display:flex;gap:2px}.hbar i{width:9px;height:3px;border-radius:2px;background:var(--c);opacity:.2}.hbar i.on{opacity:.95;box-shadow:0 0 6px var(--c)}
 @media (prefers-reduced-motion:reduce){.radar .rsw,.radar .rme span,.bl .a,.bl.hot .a::after{animation:none}}
+
+/* radar v2: fills the width, rings you can read, friends sit on the rings */
+.radar{width:min(430px,100vw)!important;margin:0 auto 2px!important}
+.radar .rdisc{position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle,rgba(95,212,255,.13) 0,rgba(95,212,255,.05) 55%,rgba(95,212,255,0) 71%);pointer-events:none}
+.radar .rtk{position:absolute;inset:2%;border-radius:50%;background:repeating-conic-gradient(rgba(95,212,255,.5) 0 .5deg,transparent .5deg 6deg);-webkit-mask:radial-gradient(circle,transparent 0 94%,#000 95% 100%);mask:radial-gradient(circle,transparent 0 94%,#000 95% 100%);opacity:.55;pointer-events:none}
+.radar .rr1,.radar .rr2,.radar .rr3{border-color:rgba(95,212,255,.38)!important}.radar .rr1{width:34%!important;height:34%!important}.radar .rr2{width:64%!important;height:64%!important}.radar .rr3{width:92%!important;height:92%!important}
+.radar .rr1 b,.radar .rr2 b,.radar .rr3 b{position:absolute;left:50%;top:-1px;transform:translate(-50%,-50%);padding:0 6px;background:#05080d;font:600 8.5px "In",sans-serif;letter-spacing:.22em;color:rgba(143,227,255,.7)}
+.radar .rsw{width:50%!important;height:50%!important;background:conic-gradient(from 0deg at 0 0,rgba(95,212,255,0) 0deg,rgba(95,212,255,.30) 55deg,rgba(95,212,255,.0) 56deg)!important}
+.radar .rme em{position:absolute;top:24px;left:50%;transform:translateX(-50%);font:700 9px "In",sans-serif;letter-spacing:.2em;font-style:normal;color:var(--ac)}
+.bl .a{width:52px!important;height:52px!important;border-radius:17px!important;font-size:20px!important}
+.bl small{font-size:10.5px!important}
+.bl .rmsg{position:absolute;bottom:calc(100% - 6px);left:50%;transform:translateX(-50%);max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 10px;border-radius:12px 12px 12px 3px;background:rgba(18,23,31,.96);border:1px solid var(--c);color:#eef4fa;font:500 11px "In",sans-serif;box-shadow:0 0 12px -2px var(--c);z-index:3;animation:rmi .5s ease-out}@keyframes rmi{from{opacity:0;transform:translateX(-50%) translateY(6px)}}
+
+.radar .rr1{width:39%!important;height:39%!important}.radar .rr2{width:66%!important;height:66%!important}
+.bl .rmsg.dn{bottom:auto;top:calc(100% - 4px);border-radius:3px 12px 12px 12px}
+.radar .rme em{top:22px}
+.radar{width:min(430px,100%)!important}
+.bl .rmsg{bottom:calc(100% + 1px)!important}.bl .rmsg.dn{bottom:auto!important;top:calc(100% - 2px)!important}

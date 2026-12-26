@@ -30591,8 +30591,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3rkpk8" : "dev";
-  var VERSION = true ? "0.18.61" : "";
+  var BUILD = true ? "my3rz40l" : "dev";
+  var VERSION = true ? "0.18.62" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30737,17 +30737,40 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   function radarHtml() {
     const list = known().filter((c) => !c.archived).map((c) => ({ c, at: (lastMsg(c) || {}).t || c.ts || 0 })).sort((a, b) => b.at - a.at).slice(0, 13);
     if (!list.length) return '<div class="empty">No chats yet.<br>Press <b>New</b> to add someone.</div>';
-    const caps = [3, 5, 5], R2 = [27, 45, 64], need = new Map(needsList().filter((x) => x.k === "game").map((x) => [x.pk, x]));
-    let i4 = 0, blips = "";
+    const caps = [3, 5, 5], R2 = [19.5, 33, 46], need = new Map(needsList().filter((x) => x.k === "game").map((x) => [x.pk, x]));
+    const pts = [];
+    let k = 0;
     caps.forEach((cap, ring) => {
-      const grp = list.slice(i4, i4 + cap);
-      i4 += cap;
+      const grp = list.slice(k, k + cap);
+      k += cap;
       grp.forEach((it, j) => {
-        const c = it.c, ang = (j + 0.5) / Math.max(grp.length, 1) * Math.PI * 2 + ring * 0.9 + hash3(c.pk) % 100 / 400, x = 50 + R2[ring] * Math.cos(ang) * 0.92, y = 50 + R2[ring] * Math.sin(ang) * 0.92, u = unreadOf(c), g = need.get(c.pk), col = isAI(c) ? "#b9a2ff" : pkColor(c.pk);
-        blips += `<div class="bl ${g ? "hot" : ""}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--c:${col}" data-act="open" data-pk="${c.pk}"><div class="a">${isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}${u ? `<span class="rn">${u > 9 ? "9+" : u}</span>` : ""}${g ? `<span class="rg2">${g.st === "ask" ? "CHALLENGE" : "YOUR MOVE"}</span>` : ""}</div><small>${esc3((dn(c) || "").slice(0, 9)).toUpperCase()}</small>${isTyping(c.pk) ? '<span class="rty"><i></i><i></i><i></i></span>' : ""}</div>`;
+        const ang = (j + 0.5) / Math.max(grp.length, 1) * Math.PI * 2 + ring * 1.3 + hash3(it.c.pk) % 100 / 500 - 1.2;
+        pts.push({ c: it.c, ring, x: 50 + R2[ring] * Math.cos(ang), y: 50 + R2[ring] * Math.sin(ang) });
       });
     });
-    return `<div class="radar"><div class="rr1"></div><div class="rr2"></div><div class="rr3"></div><div class="rsw"></div>${blips}<div class="rme"><span></span></div></div>`;
+    for (let it = 0; it < 40; it++) for (let p = 0; p < pts.length; p++) for (let q2 = p + 1; q2 < pts.length; q2++) {
+      const A = pts[p], B = pts[q2], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 0.01, min = 17.5;
+      if (d >= min) continue;
+      const push = (min - d) / 2, ux = dx / d, uy = dy / d;
+      A.x -= ux * push;
+      A.y -= uy * push;
+      B.x += ux * push;
+      B.y += uy * push;
+    }
+    for (const P of pts) {
+      const dx = P.x - 50, dy = P.y - 50, r = Math.hypot(dx, dy) || 1, want = Math.min(Math.max(r, R2[P.ring] - 5), R2[P.ring] + 5), f = want / r;
+      P.x = 50 + dx * f;
+      P.y = 50 + dy * f;
+      P.x = Math.min(Math.max(P.x, 9), 91);
+      P.y = Math.min(Math.max(P.y, 9), 91);
+    }
+    let blips = "", n = 0;
+    for (const P of pts) {
+      const c = P.c, x = P.x, y = P.y, u = unreadOf(c), g = need.get(c.pk), col = isAI(c) ? "#b9a2ff" : pkColor(c.pk), l = lastMsg(c);
+      const snip = u && l && l.dir === "in" && n < 1 && l.kind === "text" && !isAI(c) && !isGuide(c) ? (n++, `<span class="rmsg ${y > 50 ? "" : "dn"}">${esc3(String(l.text).slice(0, 22))}</span>`) : "";
+      blips += `<div class="bl ${g ? "hot" : ""} ${isAI(c) || isGuide(c) ? "ai" : ""}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--c:${col}" data-act="open" data-pk="${c.pk}">${snip}<div class="a">${isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}${u ? `<span class="rn">${u > 9 ? "9+" : u}</span>` : ""}${g ? `<span class="rg2">${g.st === "ask" ? "CHALLENGE" : "YOUR MOVE"}</span>` : ""}</div><small>${esc3((dn(c) || "").slice(0, 9)).toUpperCase()}</small>${isTyping(c.pk) ? '<span class="rty"><i></i><i></i><i></i></span>' : ""}</div>`;
+    }
+    return `<div class="radar"><div class="rdisc"></div><div class="rtk"></div><div class="rr1"><b>NOW</b></div><div class="rr2"><b>TODAY</b></div><div class="rr3"><b>EARLIER</b></div><div class="rsw"></div>${blips}<div class="rme"><span></span></div></div>`;
   }
   function linkCard(raw) {
     const m = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/.exec(raw || "");
