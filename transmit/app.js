@@ -30591,8 +30591,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3uxufd" : "dev";
-  var VERSION = true ? "0.18.64" : "";
+  var BUILD = true ? "my3vfko9" : "dev";
+  var VERSION = true ? "0.18.65" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30605,6 +30605,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var typingAt = {};
   var lastTypingSent = 0;
   var isTyping = (pk) => Date.now() - (typingAt[pk] || 0) < 6e3;
+  var freshAt = {};
   var replying = null;
   var editing = null;
   var sel = null;
@@ -30770,8 +30771,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return { url: m[1], only: raw.trim() === m[1], html: `<a class="lcard" href="${esc3(m[1])}" target="_blank" rel="noopener noreferrer"><span class="lc-ic">${svg("link")}</span><span class="lc-t"><b>${esc3(host)}</b><small>${esc3(short || "Tap to open")}</small></span><span class="lc-go">\u2197</span></a>` };
   }
   function row(c, k) {
-    const u = unreadOf(c), l = lastMsg(c), gb = gmBadge(c.pk);
-    return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${gb && gb.hot ? "turn" : ""} ${q && k === hl ? "hl" : ""}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${isTyping(c.pk) ? '<em class="typ">typing\u2026</em>' : gb ? gb.html : drafts[c.pk] ? `<em class="dr">Draft:</em> ${esc3(drafts[c.pk])}` : esc3(prev(l))}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div>${heatBar(c)}</div>`;
+    const u = unreadOf(c), l = lastMsg(c), gb = gmBadge(c.pk), age = l ? Math.floor(Date.now() / 1e3) - l.t : 1e9, hotG = gb && gb.hot;
+    const quiet2 = !isAI(c) && !c.pin && !u && !gb && l && age > 7 * 86400, days = Math.floor(age / 86400), heat = c.group ? 0 : heatLevel(c);
+    const alive = !quiet2 && (age < 7200 || u || hotG), fresh2 = Date.now() - (freshAt[c.pk] || 0) < 5e3;
+    const sub = isTyping(c.pk) ? '<em class="typ">typing<i></i><i></i><i></i></em>' : gb ? gb.html : drafts[c.pk] ? `<em class="dr">Draft:</em> ${esc3(drafts[c.pk])}` : quiet2 ? `It's been a while \xB7 ${days} days` : esc3(prev(l));
+    return `<div class="row ${c.pk === sel ? "sel" : ""} ${u ? "un" : ""} ${hotG ? "turn" : ""} ${alive ? "alive" : ""} ${quiet2 ? "qt" : ""} ${fresh2 && u ? "fresh" : ""} ${q && k === hl ? "hl" : ""}" style="--c:${isAI(c) ? "#b9a2ff" : pkColor(c.pk)}" data-pk="${c.pk}">${av(c)}<div class="nm"><b>${esc3(dn(c))}${isAI(c) ? '<span class="tag">AI</span>' : ""}${c.muted ? '<span class="mutei" title="Muted">\u{1F515}</span>' : ""}</b><span>${sub}</span></div><div class="meta"><span class="mt"><button type="button" class="pinb ${c.pin ? "on" : ""}" data-act="pin" data-pk="${c.pk}" title="${c.pin ? "Unpin" : "Pin to the top"}">${ICO.pin}</button>${l ? rowTime(l.t) : ""}</span>${u ? `<span class="badge">${u}</span>` : ""}</div>${heatBar(c)}${heat >= 3 ? '<svg class="rpl" viewBox="0 0 200 14" aria-hidden="true"><path d="M0 7 H70 l6-6 8 12 6-6 H200"/></svg>' : ""}</div>`;
   }
   function card(c) {
     const ms = msgsOf(c.pk).slice(-3);
@@ -33560,6 +33564,7 @@ ${inviteLink()}`;
       }
       if (msg.kind === "page" ? !contact.muted : !qt) webNotify(msg.kind === "page" ? "Page from " + dn(contact) : "New message from " + dn(contact), contact.pk);
       delete typingAt[contact.pk];
+      freshAt[contact.pk] = Date.now();
       all();
     });
     eng.addEventListener("selfmsg", (e) => {

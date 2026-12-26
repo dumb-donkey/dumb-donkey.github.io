@@ -676,3 +676,23 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 .ucard .uact{display:flex;gap:8px}.ucard .uact div{flex:1;text-align:center;padding:11px 0;border-radius:15px;font:700 12.5px "In",sans-serif;letter-spacing:.1em;background:rgba(255,255,255,.08);color:#cfd8e4;cursor:pointer}.ucard .uact div:active{transform:scale(.97)}
 .ucard .uact .p{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));color:#10141a}
 @media (prefers-reduced-motion:reduce){.sc.hot,.sc.hot .a::after,.ucard{animation:none}}
+
+/* alive chat list: each person's colour, breathing when they are active, fading when quiet */
+#dir .row{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 9%,var(--p1)),var(--p1) 62%)}
+#dir .row::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--c);box-shadow:0 0 10px var(--c);opacity:.75;pointer-events:none}
+#dir .row .av{border:2px solid var(--c)!important;color:var(--c)!important;background:#10141b!important;box-shadow:0 0 10px -2px var(--c)!important;position:relative}
+#dir .row .av svg{stroke:var(--c)!important}
+#dir .row.alive{border-color:color-mix(in srgb,var(--c) 30%,var(--rim))}
+#dir .row.alive .av{animation:rbr 3s ease-in-out infinite}
+#dir .row.alive .av::after{content:"";position:absolute;inset:-6px;border-radius:inherit;border:2px solid var(--c);opacity:0;animation:rrg 3s ease-out infinite;pointer-events:none}
+@keyframes rbr{0%,100%{box-shadow:0 0 6px -2px var(--c)}50%{box-shadow:0 0 22px 1px var(--c)}}
+@keyframes rrg{0%{transform:scale(.9);opacity:.7}70%,100%{transform:scale(1.25);opacity:0}}
+#dir .row.turn .av::after{border-color:#ffab5e;animation:rg 1.3s ease-out infinite}
+#dir .row.qt{opacity:.62}#dir .row.qt .av{box-shadow:none!important;border-color:#5b6676!important;color:#8a96a6!important}#dir .row.qt::before{background:#5b6676;box-shadow:none;opacity:.35}
+#dir .row.fresh{animation:rfr 1.4s ease-out 1}@keyframes rfr{0%{transform:translateY(-12px);opacity:0;box-shadow:0 0 0 transparent}25%{transform:none;opacity:1;box-shadow:0 0 30px var(--c)}100%{box-shadow:none}}
+#dir .row .badge{background:var(--c);color:#0a0d12;animation:rnb 1.5s ease-in-out infinite}@keyframes rnb{50%{transform:scale(1.14)}}
+.nm span .typ{color:var(--c);font-style:normal;font-weight:600}.nm span .typ i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--c);margin-left:3px;animation:rdt 1.2s infinite}.nm span .typ i:nth-child(2){animation-delay:.2s}.nm span .typ i:nth-child(3){animation-delay:.4s}
+@keyframes rdt{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+#dir .row .rpl{position:absolute;left:84px;right:80px;bottom:5px;height:12px;opacity:.5;pointer-events:none}
+#dir .row .rpl path{fill:none;stroke:var(--c);stroke-width:1.5;stroke-dasharray:6 8;animation:rfl 1.5s linear infinite}@keyframes rfl{to{stroke-dashoffset:-28}}
+@media (prefers-reduced-motion:reduce){#dir .row.alive .av,#dir .row.alive .av::after,#dir .row.fresh,#dir .row .badge,.nm span .typ i,#dir .row .rpl path{animation:none!important}}
