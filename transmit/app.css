@@ -700,3 +700,16 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 .log .sysline.gr.bad{border-color:rgba(255,90,90,.55);background:rgba(255,90,90,.08);color:#ff9a9a;box-shadow:0 0 14px rgba(255,90,90,.16)}
 .rsub.sok{color:#5dffb0!important;text-shadow:0 0 10px rgba(93,255,176,.6)}.rsub.sbad{color:#ff8a8a!important}
 #dir .row .av.files svg,.av.files svg{width:55%;height:55%}.av.files{display:grid;place-items:center}
+
+/* app lock */
+#lock{position:fixed;inset:0;z-index:99999;background:radial-gradient(120% 60% at 80% 0,#16202c,#0a0d12 60%);display:flex;align-items:center;justify-content:center;color:#eef1f6}#lock[hidden]{display:none}
+.lkw{display:flex;flex-direction:column;align-items:center;width:min(340px,92vw);padding:20px}
+.lkl{font:700 15px "In",sans-serif;letter-spacing:.4em;color:#fff;margin-bottom:54px}
+.lkfp{width:118px;height:118px;border-radius:50%;border:2px solid #5fd4ff;background:transparent;display:grid;place-items:center;cursor:pointer;box-shadow:0 0 40px -4px #5fd4ff,inset 0 0 30px -10px #5fd4ff;animation:lkb 3s ease-in-out infinite}
+@keyframes lkb{50%{box-shadow:0 0 64px 2px #5fd4ff,inset 0 0 40px -6px #5fd4ff}}
+.lkfp svg{width:62px;height:62px;stroke:#5fd4ff;fill:none;stroke-width:1.6;stroke-linecap:round}
+.lkw p{margin-top:30px;font:600 17px "In",sans-serif}.lkw small{margin-top:8px;color:#8a96a6;font-size:13px;text-align:center;min-height:16px}
+.lkalt{margin-top:44px;padding:11px 26px;border-radius:22px;border:1px solid #2f3a48;background:transparent;color:#cfd8e4;font:600 13px "In",sans-serif;cursor:pointer}
+.lkdots{display:flex;gap:14px;margin:22px 0 6px}.lkdots i{width:14px;height:14px;border-radius:50%;border:2px solid #5fd4ff}.lkdots i.on{background:#5fd4ff;box-shadow:0 0 12px #5fd4ff}.lkdots.bad{animation:lks .4s}.lkdots.bad i{border-color:#ff7a7a}@keyframes lks{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.lkpad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;margin-top:22px}.lkpad button{height:62px;border-radius:50%;border:1px solid #2a3340;background:rgba(255,255,255,.05);color:#fff;font:600 22px "In",sans-serif;cursor:pointer}.lkpad button:active{background:rgba(95,212,255,.2)}
+.lkfg{margin-top:26px!important;max-width:260px;font-size:11.5px!important;opacity:.75}

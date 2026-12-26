@@ -30586,14 +30586,63 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
 
   // src/ui.js
   var import_jsqr = __toESM(require_jsQR());
+
+  // src/lock.js
+  var enc2 = new TextEncoder();
+  var b64u = (u8) => btoa(String.fromCharCode(...new Uint8Array(u8))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  var unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  async function bioSupported() {
+    try {
+      return !!(window.PublicKeyCredential && navigator.credentials && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+    } catch (e) {
+      return false;
+    }
+  }
+  async function bioEnroll() {
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: "Transmit" },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "transmit-lock", displayName: "Transmit lock" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+      timeout: 6e4,
+      attestation: "none"
+    } });
+    if (!cred) throw new Error("no credential");
+    return b64u(cred.rawId);
+  }
+  async function bioCheck(id) {
+    try {
+      const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: unb64u(id) }], userVerification: "required", timeout: 6e4 } });
+      if (!a) return false;
+      const flags = new Uint8Array(a.response.authenticatorData)[32];
+      return !!(flags & 4);
+    } catch (e) {
+      return false;
+    }
+  }
+  var derive = async (pin, salt) => {
+    const k = await crypto.subtle.importKey("raw", enc2.encode(pin), "PBKDF2", false, ["deriveBits"]);
+    return b64u(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 15e4, hash: "SHA-256" }, k, 256));
+  };
+  async function pinMake(pin) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    return { salt: b64u(salt), hash: await derive(pin, salt) };
+  }
+  async function pinOk(pin, cfg) {
+    if (!cfg || !cfg.salt) return false;
+    return await derive(pin, unb64u(cfg.salt)) === cfg.hash;
+  }
+
+  // src/ui.js
   var $ = (s) => document.querySelector(s);
   var esc3 = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var now3 = () => Math.floor(Date.now() / 1e3);
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3x9049" : "dev";
-  var VERSION = true ? "0.18.67" : "";
+  var BUILD = true ? "my3y1fn7" : "dev";
+  var VERSION = true ? "0.18.68" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -32080,6 +32129,174 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     all();
     setTimeout(() => guideSay(answer(text, { npub: eng.npub })), 650);
   }
+  var LK = { cfg: null, locked: false, hiddenAt: 0, graced: false, grace: 0, wrong: 0, until: 0, pin: "", mode: "bio", bio: false, busy: false };
+  var LK_AFTER = [[0, "Right away", "Every time you leave the app"], [60, "1 minute", "A quick look at another app is fine"], [300, "5 minutes", "Good for everyday use"], [900, "15 minutes", "Least asking"]];
+  var lkAfterName = (n) => (LK_AFTER.find((x) => x[0] === n) || LK_AFTER[1])[1];
+  var lkTouch = () => {
+    try {
+      localStorage.setItem("txlk", String(Date.now()));
+    } catch (e) {
+    }
+  };
+  var lkLast = () => {
+    try {
+      return +localStorage.getItem("txlk") || 0;
+    } catch (e) {
+      return 0;
+    }
+  };
+  var lkOn = () => !!(LK.cfg && LK.cfg.on && LK.cfg.hash);
+  var FPSVG = '<svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7v3M12 7a3 3 0 0 0-3 3v6M12 11v6a4 4 0 0 0 1 2.5M16 9.5V14a8 8 0 0 1-1.5 4.5M19 12.5V10a7 7 0 0 0-3-5.7M8 21c.5-.8 1-2 1-3.5"/></svg>';
+  async function lockBoot() {
+    LK.cfg = await metaGet("lockcfg") || null;
+    LK.bio = !!(LK.cfg && LK.cfg.cred) && await bioSupported();
+    if (lkOn() && Date.now() - lkLast() >= (LK.cfg.after || 0) * 1e3) lockShow();
+    lkTouch();
+  }
+  function lockShow() {
+    if (!lkOn()) return;
+    LK.locked = true;
+    LK.pin = "";
+    LK.mode = LK.bio ? "bio" : "pin";
+    lockPaint();
+    $("#lock").hidden = false;
+    if (LK.mode === "bio") setTimeout(lockBio, 250);
+  }
+  function lockPaint() {
+    const el = $("#lock"), wait = Math.ceil((LK.until - Date.now()) / 1e3), len = LK.cfg.len || 4;
+    const dots = Array.from({ length: len }, (_, i4) => `<i class="${i4 < LK.pin.length ? "on" : ""}"></i>`).join("");
+    const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "\u232B"].map((k) => k === "" ? "<span></span>" : `<button type="button" data-lk="${k === "\u232B" ? "del" : "d" + k}">${k}</button>`).join("");
+    el.innerHTML = `<div class="lkw"><div class="lkl">TRANSMIT</div>` + (LK.mode === "bio" ? `<button type="button" class="lkfp" data-lk="bio" aria-label="Unlock with fingerprint or face">${FPSVG}</button><p>Touch to open</p><small id="lkmsg">Use your fingerprint or face</small><button type="button" class="lkalt" data-lk="usepin">Use PIN instead</button>` : `<p>Enter your PIN</p><div class="lkdots ${LK.shake ? "bad" : ""}" id="lkdots">${dots}</div><small id="lkmsg">${wait > 0 ? "Too many tries. Wait " + wait + "s" : ""}</small><div class="lkpad">${keys}</div>${LK.bio ? '<button type="button" class="lkalt" data-lk="usebio">Use fingerprint instead</button>' : ""}<small class="lkfg">Forgot it? Log out of this device and restore from your backup file.</small>`) + "</div>";
+    LK.shake = false;
+  }
+  function lockOpen() {
+    LK.locked = false;
+    LK.wrong = 0;
+    LK.pin = "";
+    $("#lock").hidden = true;
+    $("#lock").innerHTML = "";
+    lkTouch();
+  }
+  async function lockBio() {
+    if (!LK.locked || LK.busy || !LK.cfg || !LK.cfg.cred) return;
+    LK.busy = true;
+    const ok = await bioCheck(LK.cfg.cred);
+    LK.busy = false;
+    if (ok) return lockOpen();
+    const m = $("#lkmsg");
+    if (m && LK.mode === "bio") m.textContent = "Not recognised. Try again or use your PIN.";
+  }
+  async function lockKey(k) {
+    if (LK.mode !== "pin" || Date.now() < LK.until) return lockPaint();
+    const len = LK.cfg.len || 4;
+    if (k === "del") LK.pin = LK.pin.slice(0, -1);
+    else if (LK.pin.length < len) LK.pin += k;
+    lockPaint();
+    if (LK.pin.length === len) {
+      if (await pinOk(LK.pin, LK.cfg)) return lockOpen();
+      LK.pin = "";
+      LK.shake = true;
+      LK.wrong++;
+      error();
+      try {
+        navigator.vibrate && navigator.vibrate([30, 40, 30]);
+      } catch (e) {
+      }
+      if (LK.wrong >= 5) {
+        LK.until = Date.now() + 3e4;
+        LK.wrong = 0;
+        setTimeout(() => LK.locked && lockPaint(), 30100);
+      }
+      lockPaint();
+    }
+  }
+  $("#lock").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-lk]");
+    if (!b) return;
+    const k = b.dataset.lk;
+    if (k === "bio") lockBio();
+    else if (k === "usepin") {
+      LK.mode = "pin";
+      lockPaint();
+    } else if (k === "usebio") {
+      LK.mode = "bio";
+      lockPaint();
+      lockBio();
+    } else if (k === "del" || /^d\d$/.test(k)) lockKey(k === "del" ? "del" : k.slice(1));
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!lkOn()) return;
+    if (document.hidden) {
+      if (LK.locked) return;
+      LK.hiddenAt = Date.now();
+      LK.graced = Date.now() < LK.grace;
+      lkTouch();
+      if (!(LK.cfg.after > 0) && !LK.graced) lockShow();
+    } else if (!LK.locked && LK.hiddenAt && !LK.graced && Date.now() - LK.hiddenAt >= (LK.cfg.after || 0) * 1e3) lockShow();
+    else if (LK.locked && LK.mode === "bio") setTimeout(lockBio, 250);
+  });
+  setInterval(() => {
+    if (lkOn() && !LK.locked && !document.hidden) lkTouch();
+  }, 1e4);
+  {
+    const oc = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function() {
+      if (this.type === "file") LK.grace = Date.now() + 12e4;
+      return oc.apply(this, arguments);
+    };
+  }
+  async function lockSave(patch) {
+    LK.cfg = { ...LK.cfg || {}, ...patch };
+    await metaSet("lockcfg", LK.cfg);
+  }
+  async function panLock(mode) {
+    const first = mode === "new", sup = await bioSupported();
+    pan(`${head(first ? "Set a PIN" : "Change PIN")}<p class="warn" style="margin-top:0">${first ? "This PIN opens Transmit if your fingerprint does not work." : "Pick a new PIN."} Use 4 to 6 numbers.</p><label>PIN</label><input type="password" id="lkp1" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="4 to 6 numbers"><label>Type it again</label><input type="password" id="lkp2" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Same PIN"><div class="msgline" id="lkerr"></div><span class="pb on" data-act="lockpinsave" data-mode="${mode}">Save</span>${first && !sup ? '<p class="warn" style="font-size:12.5px">Fingerprint is not available in this app yet, so the lock will use your PIN.</p>' : ""}`, true);
+    setTimeout(() => $("#lkp1")?.focus(), 150);
+  }
+  async function lockPinSave(mode) {
+    const a = $("#lkp1").value.trim(), b = $("#lkp2").value.trim(), err = (t) => {
+      $("#lkerr").className = "msgline bad";
+      $("#lkerr").textContent = t;
+      error();
+    };
+    if (!/^\d{4,6}$/.test(a)) return err("Use 4 to 6 numbers only.");
+    if (a !== b) return err("The two PINs are not the same.");
+    const ph = await pinMake(a);
+    let note = "";
+    if (mode === "new") {
+      await lockSave({ ...ph, len: a.length, on: true, after: (LK.cfg && LK.cfg.after) ?? 60 });
+      lkTouch();
+      if (await bioSupported()) {
+        try {
+          const id = await bioEnroll();
+          await lockSave({ cred: id });
+          LK.bio = true;
+          note = "Fingerprint or face is ready too.";
+        } catch (e) {
+          LK.bio = false;
+          await lockSave({ cred: "" });
+          note = "Fingerprint was not set up. The lock will use your PIN. You can add it from Settings.";
+        }
+      } else {
+        LK.bio = false;
+        note = "Fingerprint is not available here, so the lock uses your PIN.";
+      }
+      pan(`${head("Lock is on")}<div class="bkst g"><b>TRANSMIT WILL ASK TO OPEN</b>${esc3(note)}</div><span class="pb on" data-act="closepan">Done</span>`, true);
+    } else {
+      await lockSave({ ...ph, len: a.length });
+      closePan();
+    }
+    panSetRefresh();
+  }
+  function panLockAfter() {
+    const opt = ([v, t, sub]) => `<div class="bigopt ${(LK.cfg && LK.cfg.after || 0) === v ? "on" : ""}" data-act="lockafterset" data-v="${v}"><b>${t}</b><small>${sub}</small></div>`;
+    pan(`${head("Ask again after")}<p class="warn" style="margin-top:0">How long you can be in another app before Transmit asks for your fingerprint or PIN again.</p>${LK_AFTER.map(opt).join("")}`, true);
+  }
+  var panSetRefresh = () => {
+    if ($("#pan").classList.contains("on") && /Settings/.test($("#pan").textContent.slice(0, 40))) panSet();
+  };
+  var lockRows = () => `<div class="sec">Security</div><div class="grp">${switchRow("lock", "Lock Transmit", "Ask for fingerprint, face or PIN when you open it.", lkOn(), "lockset")}${lkOn() ? rowH("lock", "Ask again after", "How long you can be away", lkAfterName(LK.cfg.after) + " \u203A", 'data-act="lockafter"') + rowH("lock", "Backup PIN", "Used if your fingerprint does not work", "Change \u203A", 'data-act="lockpin"') + (LK.cfg.cred ? "" : rowH("lock", "Add fingerprint or face", "Turn on the quick unlock", "Set up \u203A", 'data-act="lockbioadd"')) : ""}</div>${lkOn() ? '<p class="warn" style="font-size:12.5px;margin:6px 8px">This keeps other people out of the app if they pick up your phone. Your messages are already scrambled end to end.</p>' : ""}`;
   var rq = {};
   var rqTimer = null;
   function queueReceipt(pk, state, id) {
@@ -32657,15 +32874,15 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var switchRow = (ic, title, sub, on2, act) => rowH(ic, title, sub, tgH(on2), `data-act="${act}"`);
   var segH = (act, opts, cur2) => `<div class="seg2">${opts.map(([v, l]) => `<span class="${String(cur2) === String(v) ? "on" : ""}" data-act="${act}" data-v="${v}">${l}</span>`).join("")}</div>`;
   var head = (t) => `<div class="hd"><h3>${t}</h3><div class="xb" data-act="closepan">${svg("x")}</div></div>`;
-  var b64u = (t) => {
+  var b64u2 = (t) => {
     let r = "";
     new TextEncoder().encode(t).forEach((x) => {
       r += String.fromCharCode(x);
     });
     return btoa(r).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   };
-  var unb64u = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
-  var makeInvite = () => "TX1-" + b64u(JSON.stringify({ v: 1, n: myName || "", k: eng.npub }));
+  var unb64u2 = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
+  var makeInvite = () => "TX1-" + b64u2(JSON.stringify({ v: 1, n: myName || "", k: eng.npub }));
   var INVITE_RE = /TX1-[A-Za-z0-9_-]{20,}/;
   function parseInvite(text) {
     const t = String(text || "").trim();
@@ -32673,7 +32890,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const m = t.match(INVITE_RE);
     if (m) {
       try {
-        const j = JSON.parse(unb64u(m[0].slice(4))), pk2 = parseAddress(j.k);
+        const j = JSON.parse(unb64u2(m[0].slice(4))), pk2 = parseAddress(j.k);
         if (pk2) return { pk: pk2, name: String(j.n || "").replace(/[\u0000-\u001f]/g, "").slice(0, 40), invite: true };
       } catch (e) {
       }
@@ -33149,6 +33366,7 @@ ${inviteLink()}`;
 </div>
   <div class="sec">Quiet</div><div class="grp">${switchRow("bell", "Sound", "", S.sound, "snd")}<div class="row2 st"><span class="ic2">${svg("moon")}</span><span class="t">Do not disturb${dndOn() ? `<small>Quiet until ${new Date(S.dndUntil * 1e3).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Pages still ring.</small>` : ""}</span></div>${segH("dnd", [[0, "Off"], [3600, "1 hour"], ["tomorrow", "Until tomorrow"]], dndOn() ? dndV : 0)}</div>
   <div class="sec">Look</div><div class="grp"><div class="skinrow">${SKINS.map(([v, l, ac2, bg]) => `<div class="${S.skin === v ? "on" : ""}" data-act="skin" data-v="${v}"><i style="background:linear-gradient(135deg,${bg} 55%,${ac2} 56%)"></i>${l}</div>`).join("")}</div>${switchRow("chip", "Live wallpaper", calmMotion ? "Off: your phone asks for less motion" : "Faint pulses of electricity along the background lines.", wallOn, "livewall")}<div class="row2 st"><span class="ic2">${svg("eye")}</span><span class="t">Background in chats<small>So the glow never sits behind your words</small></span></div>${segH("chatbg", [["edges", "Edges"], ["soft", "Soft"], ["full", "Full"], ["off", "Off"]], S.chatbg || "edges")}<div class="row2 st"><span class="ic2">${svg("type")}</span><span class="t">Lettering</span></div>${segH("font", [["type", "Typewriter"], ["clean", "Clean"]], S.font === "clean" ? "clean" : "type")}<div class="row2 st"><span class="ic2">${svg("pen")}</span><span class="t">Text size</span></div>${segH("size", [["s", "Small"], ["m", "Medium"], ["l", "Large"]], S.size)}</div>
+  ${lockRows()}
   <div class="sec">Privacy</div><div class="grp">${switchRow("eye", "Read receipts", "They see you read their message.", S.receipts !== false, "receipts")}${switchRow("pen", "Typing indicator", "They see when you are typing. When off, you do not see theirs either.", S.typing !== false, "typingset")}${WEB ? "" : `<div class="row2 st"><span class="t">Check for messages when this window is closed</span></div>${segH("sweep", [[0, "Off"], [1, "1 min"], [10, "10 min"], [30, "30 min"]], S.sweepMin)}`}</div>
   ${blocked.length ? `<div class="sec">Blocked people</div><div class="grp">${blocked.map((c) => `<div class="row2 st"><span class="t">${esc3(dn(c))}<small>${esc3(npubOf(c.pk).slice(0, 14))}\u2026</small></span><span class="pbtn" data-act="unblock" data-pk="${c.pk}">Unblock</span></div>`).join("")}</div>` : ""}
   <div class="sec">About</div><div class="grp"><div class="row2 st"><span class="t">Transmit ${esc3(VERSION)}<small>Updates itself when you open it.</small></span></div></div>
@@ -34613,6 +34831,30 @@ Then tap + and choose Enter a code.`;
       return;
     }
     if (a === "reveal") return panSet(true);
+    if (a === "lockset") {
+      if (lkOn()) {
+        await lockSave({ on: false });
+        return panSet();
+      }
+      return panLock("new");
+    }
+    if (a === "lockpin") return panLock("change");
+    if (a === "lockpinsave") return lockPinSave(t.dataset.mode);
+    if (a === "lockafter") return panLockAfter();
+    if (a === "lockafterset") {
+      await lockSave({ after: +t.dataset.v });
+      return panSet();
+    }
+    if (a === "lockbioadd") {
+      try {
+        const id2 = await bioEnroll();
+        await lockSave({ cred: id2 });
+        LK.bio = true;
+      } catch (e2) {
+        error();
+      }
+      return panSet();
+    }
     if (a === "snd") {
       S.sound = !S.sound;
       await saveSettings();
@@ -34950,6 +35192,7 @@ Then tap + and choose Enter a code.`;
     applySize();
     applySkin();
     applyWall();
+    await lockBoot();
     myName = (await metaGet("profile") || {}).name || "";
     if (await eng.load()) {
       await loadData();
@@ -34970,6 +35213,7 @@ Then tap + and choose Enter a code.`;
     }
     await bkLoad();
     function backOnce() {
+      if (LK.locked) return true;
       if ($("#onb").classList.contains("on")) return false;
       if ($("#pan").classList.contains("on")) {
         closePan();
@@ -35033,7 +35277,7 @@ Then tap + and choose Enter a code.`;
       addEventListener("pageshow", () => catchUp());
       setInterval(() => catchUp(true), 6e4);
     }
-    window.TX = { prac: () => gmPractice.ui, gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
+    window.TX = { lock: LK, lockShow, prac: () => gmPractice.ui, gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
       all();
     }, C: () => C2, M: () => M2, open, S: () => S, ui: { tab: () => tab, sel: () => sel }, bk: { setStat: (o) => {
