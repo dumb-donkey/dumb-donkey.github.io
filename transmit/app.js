@@ -18530,9 +18530,39 @@ zoo`.split("\n");
       this.dispatchEvent(new CustomEvent("msg", { detail: { msg: m, contact: c } }));
       return m;
     }
+    // The Files notebook is a note to myself: text and links saved on one device show up on my others. Sent as private messages to my own address.
+    async filesNote(m) {
+      if (!await this.syncOn()) return;
+      const tpl = { kind: 14, created_at: now2(), tags: [["p", this.pk], ["fnote", String(m.id).slice(0, 40), String(m.t)]], content: JSON.stringify({ text: String(m.text || "").slice(0, 8e3) }) };
+      await Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
+    }
+    async filesDel(id) {
+      if (!await this.syncOn()) return;
+      const tpl = { kind: 14, created_at: now2(), tags: [["p", this.pk], ["fdel", String(id).slice(0, 40)]], content: "" };
+      await Promise.allSettled(this.getPool().publish(RELAYS, wrapEvent(tpl, this.sk, this.pk)));
+    }
+    async ingestFiles(r, fn) {
+      if (!await this.syncOn()) return null;
+      if (fn[0] === "fdel") {
+        this.dispatchEvent(new CustomEvent("filesdel", { detail: { id: String(fn[1] || "") } }));
+        return null;
+      }
+      let o = {};
+      try {
+        o = JSON.parse(r.content || "{}");
+      } catch (e) {
+        return null;
+      }
+      const text = String(o.text || "").slice(0, 8e3), t = parseInt(fn[2], 10) || r.created_at;
+      if (!text) return null;
+      this.dispatchEvent(new CustomEvent("filesnote", { detail: { id: String(fn[1] || "").slice(0, 40), t, text } }));
+      return null;
+    }
     // A private copy of something I sent from another computer of mine (same account): bring this computer in step.
     async ingestSelf(r) {
       const tag = (n) => r.tags.find((t) => t[0] === n);
+      const fn = tag("fnote") || tag("fdel");
+      if (fn) return this.ingestFiles(r, fn);
       const peer = r.tags.find((t) => t[0] === "p")?.[1];
       if (!peer || peer === this.pk || !/^[0-9a-f]{64}$/.test(peer) || tag("typing") || tag("talk")) return null;
       let c = await contactGet(peer);
@@ -28605,7 +28635,13 @@ zoril zoris zorro zouks zowie zulus zupan zupas zurfs zuzim zygal zygon zymes zy
   async function snapshot() {
     const [id, settings, lastSync, contacts, msgs, profile, tomb, guideMade] = await Promise.all([metaGet("id"), metaGet("settings"), metaGet("lastSync"), contactsAll(), msgsAll(), metaGet("profile"), metaGet("tomb"), metaGet("guideMade")]);
     const acct = await metaGet("acct") || null;
-    return { app: "transmit", v: 4, acct, at: Math.floor(Date.now() / 1e3), id, settings: settings || {}, lastSync: lastSync || 0, profile: profile || null, tomb: tomb || {}, guideMade: !!guideMade, contacts, msgs, check: await integrity(contacts, msgs) };
+    const gmidx = await metaGet("gmidx") || [], games = {};
+    for (const g of gmidx) {
+      const s = await metaGet("gm:" + g);
+      if (s) games[g] = s;
+    }
+    const extras = { team: await metaGet("team") || null, filesMade: !!await metaGet("filesMade"), ftomb: await metaGet("ftomb") || null, gmseen: await metaGet("gmseen") || [], games };
+    return { app: "transmit", v: 4, acct, at: Math.floor(Date.now() / 1e3), id, settings: settings || {}, lastSync: lastSync || 0, profile: profile || null, tomb: tomb || {}, guideMade: !!guideMade, extras, contacts, msgs, check: await integrity(contacts, msgs) };
   }
   function peek(bytes) {
     bytes = new Uint8Array(bytes);
@@ -28695,6 +28731,15 @@ zoril zoris zorro zouks zowie zulus zupan zupas zurfs zuzim zygal zygon zymes zy
     if (snap.profile) await metaSet("profile", snap.profile);
     if (snap.tomb) await metaSet("tomb", snap.tomb);
     if (snap.guideMade) await metaSet("guideMade", true);
+    const x = snap.extras || {};
+    if (x.team) await metaSet("team", x.team);
+    if (x.filesMade) await metaSet("filesMade", true);
+    if (x.ftomb) await metaSet("ftomb", x.ftomb);
+    if (x.gmseen && x.gmseen.length) await metaSet("gmseen", x.gmseen);
+    if (x.games && Object.keys(x.games).length) {
+      for (const [g, s] of Object.entries(x.games)) await metaSet("gm:" + g, s);
+      await metaSet("gmidx", Object.keys(x.games));
+    }
     await bulk("contacts", snap.contacts);
     await bulk("msgs", snap.msgs);
   }
@@ -30768,8 +30813,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my44i1lu" : "dev";
-  var VERSION = true ? "0.18.76" : "";
+  var BUILD = true ? "my4542sb" : "dev";
+  var VERSION = true ? "0.18.77" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -32236,6 +32281,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     await msgAdd(m);
     putMsg(m);
     flyAt.set(m.id, Date.now() + 1500);
+    if (!file) eng.filesNote(m).catch(() => {
+    });
     c.ts = t;
     c.read = t;
     dv[c.pk] = 0;
@@ -32591,9 +32638,21 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     renderList();
     if (!isLocal(c)) eng.control(c.pk, "edit", { id: m.id, text: v });
   }
+  async function filesTomb(id) {
+    const t = await metaGet("ftomb") || {};
+    t[id] = 1;
+    const k = Object.keys(t);
+    if (k.length > 500) delete t[k[0]];
+    await metaSet("ftomb", t);
+  }
   async function delForMe(id) {
     const m = findMsg(id);
     if (!m) return;
+    if (m.pk === FILES_PK) {
+      eng.filesDel(id).catch(() => {
+      });
+      filesTomb(id);
+    }
     m.gone = true;
     m.text = "";
     m.audio = null;
@@ -34149,6 +34208,30 @@ ${inviteLink()}`;
       freshAt[contact.pk] = Date.now();
       all();
     });
+    eng.addEventListener("filesnote", async (e) => {
+      const { id, t, text } = e.detail, c = C2.get(FILES_PK);
+      if (!c || !id || findMsg(id) || (await metaGet("ftomb") || {})[id]) return;
+      const m = { id, pk: FILES_PK, dir: "out", from: eng.pk, t, kind: "text", text, sent: 1, total: 1, state: "read", local: true };
+      await msgAdd(m);
+      putMsg(m);
+      if (t > (c.ts || 0)) c.ts = t;
+      c.read = Math.max(c.read || 0, t);
+      await contactPut(c);
+      all();
+    });
+    eng.addEventListener("filesdel", async (e) => {
+      const { id } = e.detail;
+      if (!id) return;
+      await filesTomb(id);
+      const m = findMsg(id);
+      if (m && m.pk === FILES_PK && !m.gone) {
+        m.gone = true;
+        m.text = "";
+        m.data = null;
+        await msgPut(m);
+        all();
+      }
+    });
     eng.addEventListener("selfmsg", (e) => {
       const { msg, contact } = e.detail;
       C2.set(contact.pk, contact);
@@ -35574,7 +35657,7 @@ Then tap + and choose Enter a code.`;
       addEventListener("pageshow", () => catchUp());
       setInterval(() => catchUp(true), 6e4);
     }
-    window.TX = { acct: accounts_exports, lock: LK, lockShow, prac: () => gmPractice.ui, gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
+    window.TX = { delForMe, acct: accounts_exports, lock: LK, lockShow, prac: () => gmPractice.ui, gm: GM, talk: TK, join: (v) => panAdd("join", "", v), invitePanel: () => panAdd("invite"), qrSvg, inviteLink, decodeQr, eng, store: store_exports, backup: backup_exports, guide: guide_exports, snd: sound_exports, makeInvite, parseInvite, drafts, flush: flushReceipts, reload: async () => {
       await loadData();
       all();
     }, C: () => C2, M: () => M2, open, S: () => S, ui: { tab: () => tab, sel: () => sel }, bk: { setStat: (o) => {
