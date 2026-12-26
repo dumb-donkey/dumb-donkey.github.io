@@ -30591,8 +30591,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var eng = new Engine();
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my3u9gog" : "dev";
-  var VERSION = true ? "0.18.63" : "";
+  var BUILD = true ? "my3uxufd" : "dev";
+  var VERSION = true ? "0.18.64" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -30726,9 +30726,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (!L3.length) return "";
     const show = L3.slice(0, 3), card2 = (x) => {
       const c = C2.get(x.pk), nm = esc3(dn(c));
-      if (x.k === "game") return `<div class="nd" data-act="${x.st === "ask" ? "open" : "gmopen"}" data-pk="${x.pk}" data-gid="${x.gid}"><div class="ic">\u25B6</div><div class="tx"><b>${nm} \xB7 ${esc3(gmShort(x.kind))}</b><small>${x.st === "ask" ? "Challenges you" : "Your move" + (x.lm ? " \xB7 " + agoText(x.lm) : "")}</small></div><div class="go">${x.st === "ask" ? "ANSWER" : "PLAY"}</div></div>`;
-      if (x.k === "msg") return `<div class="nd b" data-act="open" data-pk="${x.pk}"><div class="ic">\u2709</div><div class="tx"><b>${nm} \xB7 ${x.n} new</b><small>${esc3(x.text).slice(0, 60)}</small></div><div class="go">OPEN</div></div>`;
-      return `<div class="nd v" data-act="open" data-pk="${x.pk}"><div class="ic">\u23F1</div><div class="tx"><b>${nm} \xB7 vanishing</b><small>A message disappears in ${fmtLeft(x.exp - Math.floor(Date.now() / 1e3)).toLowerCase()}</small></div><div class="go">SEE</div></div>`;
+      if (x.k === "game") return `<div class="nq" data-act="${x.st === "ask" ? "open" : "gmopen"}" data-pk="${x.pk}" data-gid="${x.gid}"><div class="ic">\u25B6</div><div class="tx"><b>${nm} \xB7 ${esc3(gmShort(x.kind))}</b><small>${x.st === "ask" ? "Challenges you" : "Your move" + (x.lm ? " \xB7 " + agoText(x.lm) : "")}</small></div><div class="go">${x.st === "ask" ? "ANSWER" : "PLAY"}</div></div>`;
+      if (x.k === "msg") return `<div class="nq b" data-act="open" data-pk="${x.pk}"><div class="ic">\u2709</div><div class="tx"><b>${nm} \xB7 ${x.n} new</b><small>${esc3(x.text).slice(0, 60)}</small></div><div class="go">OPEN</div></div>`;
+      return `<div class="nq v" data-act="open" data-pk="${x.pk}"><div class="ic">\u23F1</div><div class="tx"><b>${nm} \xB7 vanishing</b><small>A message disappears in ${fmtLeft(x.exp - Math.floor(Date.now() / 1e3)).toLowerCase()}</small></div><div class="go">SEE</div></div>`;
     };
     return `<div class="needs"><div class="nlab">NEEDS YOU \xB7 ${L3.length}<span></span></div>${show.map(card2).join("")}${L3.length > 3 ? `<div class="nmore">+${L3.length - 3} more below</div>` : ""}</div>`;
   }
