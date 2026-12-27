@@ -18440,6 +18440,11 @@ zoo`.split("\n");
       }
       const ctl = ["typing", "talk", "receipt", "edit", "del", "react", "vanish"].find((n) => tag(n));
       if (ctl) {
+        if (ctl === "talk" && tag("tg")) {
+          const [, id, seq, end] = tag("talk");
+          this.dispatchEvent(new CustomEvent("talk", { detail: { pk: from, id, seq: +seq || 0, end: end === "1", mime: tag("mime")?.[1] || "", data: r.content || "", ack: !!tag("ack"), ch: String(tag("tg")[1] || "").slice(0, 80) } }));
+          return null;
+        }
         if (!c || c.status !== "known") return null;
         if (ctl === "talk") {
           const [, id, seq, end] = tag("talk");
@@ -18783,6 +18788,28 @@ zoo`.split("\n");
         return m;
       });
       return { m, done };
+    }
+    // Talk to a group or a team: every piece goes to each member (at most 8) as a short-lived private event
+    async talkChannel(ch, p = {}) {
+      let members = [];
+      if (ch.startsWith("g:")) {
+        const g = await contactGet(ch);
+        if (!g || !g.members || g.removed) return [];
+        members = g.members;
+      } else {
+        const t = await this.team();
+        if (!t || "team:" + t.tid !== ch) return [];
+        members = t.members.map((m) => m.k);
+      }
+      members = members.filter((x) => x !== this.pk && /^[0-9a-f]{64}$/.test(x)).slice(0, 8);
+      const mk = (m) => {
+        const tk = [["p", m], ["talk", p.id, String(p.seq), p.end ? "1" : "0"], ["tg", ch]];
+        if (p.mime) tk.push(["mime", p.mime]);
+        return this.wrapEphemeral({ kind: 14, created_at: now2(), tags: tk, content: p.data || "" }, m);
+      };
+      const res = await Promise.all(members.map((m) => firstOk(this.getPool().publish(RELAYS, mk(m)))));
+      if (members.length && !res.some(Boolean)) throw new Error("no relay took it");
+      return [];
     }
     async groupControl(gpk, type, p = {}) {
       const g = await contactGet(gpk);
@@ -19275,6 +19302,7 @@ zoo`.split("\n");
     }
     // control messages: edit / delete for everyone / reaction / delivery + read receipts / typing. Never shown as chat messages.
     async control(toPk, type, p = {}) {
+      if (type === "talk" && (String(toPk).startsWith("g:") || String(toPk).startsWith("team:"))) return this.talkChannel(toPk, p);
       if (String(toPk).startsWith("g:")) return this.groupControl(toPk, type, p);
       if (type === "game") {
         const gt = [["p", toPk], ["game", String(p.gid).slice(0, 32)]];
@@ -19290,6 +19318,7 @@ zoo`.split("\n");
         const tk = [["p", toPk], ["talk", p.id, String(p.seq), p.end ? "1" : "0"]];
         if (p.mime) tk.push(["mime", p.mime]);
         if (p.ack) tk.push(["ack", "1"]);
+        if (p.ch) tk.push(["tg", String(p.ch).slice(0, 80)]);
         await firstOk(this.getPool().publish(RELAYS, this.wrapEphemeral({ kind: 14, created_at: now2(), tags: tk, content: p.data || "" }, toPk)));
         return [];
       }
@@ -30877,8 +30906,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   };
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my5qrqn0" : "dev";
-  var VERSION = true ? "0.18.86" : "";
+  var BUILD = true ? "my5rj30t" : "dev";
+  var VERSION = true ? "0.18.87" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -31692,19 +31721,63 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     seenGm.add(gid);
     metaSet("gmseen", [...seenGm].slice(-60));
   };
-  var TK = { pk: null, tx: null, rx: null, rxPk: null, rxId: null, sig: "", lvl: 0, busy: false };
-  var talkPeers = () => known().filter((c) => !c.group && c.pk !== eng.pk).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  var TK = { pk: null, tx: null, rx: null, rxPk: null, rxId: null, rxCh: null, rxName: "", rxLast: 0, sig: "", lvl: 0, busy: false };
+  var teamCache = null;
+  var teamLoad = async () => {
+    try {
+      const t = await eng.team();
+      if (JSON.stringify(t) !== JSON.stringify(teamCache)) {
+        teamCache = t;
+        if (tab === "talk") {
+          TK.sig = "";
+          renderTalk();
+        }
+      }
+    } catch (e) {
+    }
+  };
+  function talkChans() {
+    const out = [];
+    for (const c of known().sort((a, b) => (b.ts || 0) - (a.ts || 0))) {
+      if (c.pk === eng.pk || isLocal(c)) continue;
+      if (c.group) {
+        if (c.removed || !c.members) continue;
+        const others = c.members.filter((x) => x !== eng.pk);
+        if (!others.length || c.members.length > 8) continue;
+        out.push({ pk: c.pk, c, name: dn(c), kind: "group", members: others });
+      } else out.push({ pk: c.pk, c, name: dn(c), kind: "one", members: [c.pk] });
+    }
+    if (teamCache && teamCache.members) {
+      const others = teamCache.members.map((m) => m.k).filter((k) => k !== eng.pk);
+      if (others.length) out.push({ pk: "team:" + teamCache.tid, c: null, name: teamCache.name || "Team", kind: "team", members: others.slice(0, 8), names: Object.fromEntries(teamCache.members.map((m) => [m.k, m.n])) });
+    }
+    return out;
+  }
   var talkCur = () => {
-    const l = talkPeers();
+    const l = talkChans();
     return l.find((c) => c.pk === TK.pk) || l[0] || null;
   };
+  var chanById = (id) => talkChans().find((c) => c.pk === id) || null;
+  var memName = (chan, pk) => {
+    const c = C2.get(pk);
+    if (c && c.status === "known") return dn(c);
+    if (chan && chan.kind === "group") return personName(chan.c, pk);
+    if (chan && chan.names && chan.names[pk]) return chan.names[pk];
+    return npubOf(pk).slice(5, 11);
+  };
   function talkStatus() {
-    return TK.tx ? "TRANSMITTING" : TK.rx ? "RECEIVING" : TK.err ? TK.err : "READY";
+    return TK.err ? TK.err : TK.tx ? "TRANSMITTING" : TK.rx ? "RECEIVING" : "READY";
   }
   function renderTalk() {
-    const l = talkPeers(), c = talkCur();
+    if (tab === "talk" && !renderTalk.t) {
+      renderTalk.t = 1;
+      teamLoad().finally(() => {
+        renderTalk.t = 0;
+      });
+    }
+    const l = talkChans(), c = talkCur();
     if (c) TK.pk = c.pk;
-    const idx6 = c ? l.indexOf(c) : 0, sig = [l.map((x) => x.pk).join(), c && c.pk, c && dn(c)].join("|");
+    const idx6 = c ? l.indexOf(c) : 0, sig = [l.map((x) => x.pk + x.name).join(), c && c.pk, c && c.members.join()].join("|");
     if ($("#dir .radio") && TK.sig === sig) return;
     TK.sig = sig;
     if ($("#req")) $("#req").innerHTML = "";
@@ -31713,12 +31786,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       return;
     }
     const holes = Array.from({ length: 56 }, () => "<i></i>").join(""), bars = Array.from({ length: 12 }, () => '<i class="o"></i>').join("");
+    const who = c.kind === "one" ? "" : `<div class="rwho" id="rwho">${c.members.map((pk) => `<span data-pk="${pk}">${esc3(memName(c, pk).toUpperCase().slice(0, 7))}</span>`).join("")}<span class="me">YOU</span></div>`;
     $("#dir").innerHTML = `<div class="radio"><div class="rant"></div><div class="rknob"></div><div class="rled"></div>
-   <div class="rscr"><div class="r1"><span>CH ${String(idx6 + 1).padStart(2, "0")} / ${String(l.length).padStart(2, "0")}</span><span id="rsig">READY</span></div><div class="rch">${esc3(dn(c).toUpperCase().slice(0, 12))}</div><div class="rsub" id="rsub"></div><div class="rml" id="rml">${bars}</div></div>
+   <div class="rscr"><div class="r1"><span>CH ${String(idx6 + 1).padStart(2, "0")} / ${String(l.length).padStart(2, "0")}</span><span id="rsig">READY</span></div><div class="rch">${esc3(c.name.toUpperCase().slice(0, 12))}</div><div class="rsub" id="rsub"></div>${who}<div class="rml" id="rml">${bars}</div></div>
    <div class="rgrille">${holes}</div>
    <div class="rctl"><div class="rdw"><div class="rdial" data-act="talknext" style="--rot:${idx6 * 40 % 360}deg"><b></b></div><span class="rlab">CHANNEL</span></div>
-   <div class="rbtns"><div class="rk" data-act="talkprev">\u25C2 PREV</div><div class="rk" data-act="talknext">NEXT \u25B8</div><div class="rk" data-act="talkchat">OPEN CHAT</div></div></div>
-   <div class="rptt" id="rptt">PUSH TO TALK<small>HOLD</small></div></div>`;
+   <div class="rbtns"><div class="rk" data-act="talkprev">\u25C2 PREV</div><div class="rk" data-act="talknext">NEXT \u25B8</div>${c.kind === "team" ? '<div class="rk off">TEAM</div>' : '<div class="rk" data-act="talkchat">OPEN CHAT</div>'}</div></div>
+   <div class="rptt" id="rptt">PUSH TO TALK<small>${c.kind === "one" ? "HOLD" : "HOLD \xB7 EVERYONE ON THE CHANNEL HEARS"}</small></div></div>`;
     talkPaint();
   }
   function talkPaint() {
@@ -31728,7 +31802,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       sub.classList.toggle("sok", !!sn && !TK.sent.fail);
       sub.classList.toggle("sbad", !!sn && !!TK.sent.fail);
     }
-    if (sub) sub.textContent = TK.tx ? "TX " + String(Math.floor((Date.now() - (TK.txAt || Date.now())) / 1e3)).padStart(2, "0") + "s  \u25CF ON AIR" : TK.rx ? "INCOMING VOICE" : TK.sent && Date.now() - TK.sent.at < 2e4 ? tkSentStatus() : TK.heard ? "LAST HEARD " + TK.heard : "STANDBY  \xB7  HOLD TO TALK";
+    if (sub) sub.textContent = TK.tx ? "TX " + String(Math.floor((Date.now() - (TK.txAt || Date.now())) / 1e3)).padStart(2, "0") + "s  \u25CF ON AIR" : TK.rx ? TK.rxName ? "\u25CF " + TK.rxName.toUpperCase().slice(0, 14) + " IS TALKING" : "INCOMING VOICE" : TK.sent && Date.now() - TK.sent.at < 2e4 ? tkSentStatus() : TK.heard ? "LAST HEARD " + TK.heard : "STANDBY  \xB7  HOLD TO TALK";
+    for (const s of document.querySelectorAll("#rwho span[data-pk]")) s.classList.toggle("on", !!TK.rx && s.dataset.pk === TK.rxPk);
     const sg = $("#rsig");
     if (sg) {
       sg.textContent = talkStatus();
@@ -31740,7 +31815,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     bs.forEach((b, i4) => b.classList.toggle("o", i4 >= on2));
   }
   function talkStep(d) {
-    const l = talkPeers();
+    const l = talkChans();
     if (!l.length || TK.tx) return;
     try {
       navigator.vibrate && navigator.vibrate(8);
@@ -31752,8 +31827,9 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     renderTalk();
   }
   var fmtTk = (ms) => Math.max(1, Math.round(ms / 1e3)) + "s";
-  function tkLine(pk, id, text, fail, dir2) {
-    const msg = { id: "tk-" + id, pk, dir: dir2, from: dir2 === "out" ? eng.pk : pk, t: Math.floor(Date.now() / 1e3), kind: "sys", text, local: true, fail: !!fail };
+  function tkLine(pk, id, text, fail, dir2, from) {
+    if (!C2.get(pk)) return;
+    const msg = { id: "tk-" + id, pk, dir: dir2, from: from || (dir2 === "out" ? eng.pk : pk), t: Math.floor(Date.now() / 1e3), kind: "sys", text, local: true, fail: !!fail };
     const old = (M2.get(pk) || []).find((x) => x.id === msg.id);
     if (old) msg.t = old.t;
     putMsg(msg);
@@ -31765,13 +31841,24 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const s = TK.sent;
     if (!s) return "";
     const ago = Date.now() - s.at;
-    return s.fail ? "\u2715 NOT SENT \xB7 TRY AGAIN" : s.heard ? "\u2713\u2713 HEARD \xB7 " + s.len : ago < 6e3 ? "\u2713 SENT \xB7 " + s.len + " \xB7 WAITING\u2026" : "\u2713 SENT \xB7 " + s.len + " \xB7 NOT HEARD YET";
+    if (s.fail) return "\u2715 NOT SENT \xB7 TRY AGAIN";
+    if (s.kind !== "one") return s.acks.size ? `\u2713\u2713 HEARD BY ${s.acks.size}/${s.total} \xB7 ${s.len}` : ago < 6e3 ? "\u2713 SENT \xB7 " + s.len + " \xB7 WAITING\u2026" : "\u2713 SENT \xB7 " + s.len + " \xB7 NOT HEARD YET";
+    return s.heard ? "\u2713\u2713 HEARD \xB7 " + s.len : ago < 6e3 ? "\u2713 SENT \xB7 " + s.len + " \xB7 WAITING\u2026" : "\u2713 SENT \xB7 " + s.len + " \xB7 NOT HEARD YET";
   }
   async function talkDown() {
     const c = talkCur();
     if (!c || TK.tx || TK.busy) return;
     if (!talkSupported()) {
       TK.err = "NO MIC HERE";
+      return talkPaint();
+    }
+    if (c.kind !== "one" && TK.rx && Date.now() - TK.rxLast < 1500) {
+      TK.err = "CHANNEL BUSY";
+      error();
+      setTimeout(() => {
+        TK.err = "";
+        talkPaint();
+      }, 1200);
       return talkPaint();
     }
     if (TK.rx) {
@@ -31786,7 +31873,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
         navigator.vibrate && navigator.vibrate(18);
       } catch (e) {
       }
-      TK.tx = { pk: c.pk };
+      TK.tx = { pk: c.pk, chan: c };
       TK.txAt = Date.now();
       talkPaint();
       const st = { ok: 0, bad: 0 };
@@ -31824,7 +31911,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       TK.upEarly = true;
       return;
     }
-    const h = TK.tx.h, st = TK.tx.st || { ok: 0, bad: 0 }, pk = TK.tx.pk, ms = Date.now() - (TK.txAt || Date.now());
+    const h = TK.tx.h, st = TK.tx.st || { ok: 0, bad: 0 }, pk = TK.tx.pk, chan = TK.tx.chan, ms = Date.now() - (TK.txAt || Date.now());
     TK.tx = null;
     TK.lvl = 0;
     talkPaint();
@@ -31838,8 +31925,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       talkPaint();
       return;
     }
-    const fail = st.ok === 0 || st.bad > 0, len = fmtTk(ms), me = C2.get(pk), who = me ? dn(me) : "";
-    TK.sent = { id: h.id, pk, at: Date.now(), len, fail, heard: false };
+    const fail = st.ok === 0 || st.bad > 0, len = fmtTk(ms), who = chan ? chan.name : "";
+    TK.sent = { id: h.id, pk, at: Date.now(), len, fail, heard: false, acks: /* @__PURE__ */ new Set(), total: chan ? chan.members.length : 1, kind: chan ? chan.kind : "one", members: new Set(chan ? chan.members : [pk]), name: who };
     tkLine(pk, h.id, fail ? "\u{1F4FB} Talk to " + who + " (" + len + ") was NOT sent" : "\u{1F4FB} You talked to " + who + " \xB7 " + len + " \xB7 sent", fail, "out");
     if (fail) error();
     else try {
@@ -31849,8 +31936,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const mine = TK.sent;
     talkPaint();
     if (!fail) setTimeout(() => {
-      if (TK.sent === mine && !mine.heard) {
-        tkLine(pk, mine.id, "\u{1F4FB} You talked to " + who + " \xB7 " + len + " \xB7 sent, not heard (they were not listening)", false, "out");
+      if (TK.sent === mine && !mine.heard && !mine.acks.size) {
+        tkLine(pk, mine.id, "\u{1F4FB} You talked to " + who + " \xB7 " + len + " \xB7 sent, not heard (" + (mine.kind === "one" ? "they were not listening)" : "nobody was listening)"), false, "out");
         talkPaint();
       }
     }, 6e3);
@@ -31866,21 +31953,34 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     TK.sig = "";
   }
   eng.addEventListener("talk", (e) => {
-    const d = e.detail, c = C2.get(d.pk);
+    const d = e.detail, chan = d.ch ? chanById(d.ch) : null;
+    if (d.ch && (!chan || chan.kind === "one" || !chan.members.includes(d.pk))) return;
+    const c = C2.get(d.pk);
+    if (!d.ch && (!c || c.status !== "known")) return;
+    const name = d.ch ? memName(chan, d.pk) : dn(c);
     if (d.ack) {
       const s = TK.sent;
-      if (c && s && s.id === d.id && s.pk === d.pk && !s.heard) {
+      if (!s || s.id !== d.id) return;
+      if (s.kind === "one") {
+        if (s.pk !== d.pk || s.heard) return;
         s.heard = true;
-        tkLine(d.pk, s.id, "\u{1F4FB} You talked to " + dn(c) + " \xB7 " + s.len + " \xB7 heard \u2713\u2713", false, "out");
-        try {
-          navigator.vibrate && navigator.vibrate([10, 30, 10, 30]);
-        } catch (e2) {
-        }
-        talkPaint();
+        tkLine(d.pk, s.id, "\u{1F4FB} You talked to " + name + " \xB7 " + s.len + " \xB7 heard \u2713\u2713", false, "out");
+      } else {
+        if (!s.members.has(d.pk) || s.acks.has(d.pk)) return;
+        s.acks.add(d.pk);
+        s.heard = true;
+        tkLine(s.pk, s.id, "\u{1F4FB} You talked to " + s.name + " \xB7 " + s.len + " \xB7 heard by " + s.acks.size + " of " + s.total + (s.acks.size === s.total ? " \u2713\u2713" : ""), false, "out");
       }
+      try {
+        navigator.vibrate && navigator.vibrate([10, 30, 10, 30]);
+      } catch (e2) {
+      }
+      talkPaint();
       return;
     }
-    if (!c || c.status !== "known" || TK.tx) return;
+    if (TK.tx) return;
+    if (TK.rx && TK.rxId !== d.id && Date.now() - TK.rxLast < 1500) return;
+    TK.rxLast = Date.now();
     if (!TK.rx || TK.rxId !== d.id) {
       if (d.seq !== 0 && !TK.rx) {
         if (!TK.late) TK.late = {};
@@ -31889,13 +31989,17 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       if (TK.rx) TK.rx.stop();
       TK.rxId = d.id;
       TK.rxPk = d.pk;
+      TK.rxName = d.ch ? name : "";
+      TK.rxCh = chan ? chan.pk : null;
       const rxAt = Date.now();
       TK.rx = new Rx(d.mime, () => {
         if (TK.rxId === d.id) {
-          tkLine(d.pk, d.id, "\u{1F4FB} " + dn(c) + " talked to you \xB7 " + fmtTk(Date.now() - rxAt), false, "in");
-          eng.control(d.pk, "talk", { id: d.id, seq: 0, end: true, ack: true }).catch(() => {
+          const chatPk = chan ? chan.kind === "group" ? chan.pk : null : d.pk;
+          if (chatPk) tkLine(chatPk, d.id, chan ? "\u{1F4FB} " + name + " talked \xB7 " + fmtTk(Date.now() - rxAt) : "\u{1F4FB} " + name + " talked to you \xB7 " + fmtTk(Date.now() - rxAt), false, "in", d.pk);
+          eng.control(d.pk, "talk", { id: d.id, seq: 0, end: true, ack: true, ch: chan ? chan.pk : void 0 }).catch(() => {
           });
           TK.rx = null;
+          TK.rxName = "";
           TK.lvl = 0;
           rxOff();
           TK.heard = (/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -31908,13 +32012,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       } catch (e2) {
       }
       if (tab === "talk") {
-        TK.pk = d.pk;
+        TK.pk = chan ? chan.pk : d.pk;
         TK.sig = "";
         renderTalk();
       } else {
         const b = $("#updone");
         if (b) {
-          b.textContent = "\u{1F4FB} " + dn(c) + " is talking. Open Talk to answer.";
+          b.textContent = "\u{1F4FB} " + name + (chan ? " on " + chan.name : "") + " is talking. Open Talk to answer.";
           b.hidden = false;
           setTimeout(() => {
             b.hidden = true;
@@ -32050,8 +32154,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
   var isTkLine = (m) => m.kind === "sys" && String(m.id).startsWith("tk-");
   function tkGroup(list, c) {
     const rows = list.map((m) => {
-      const out = m.dir === "out", len = (/(\d+s)/.exec(m.text) || [])[1] || "", st = m.fail ? "not sent" : /heard ✓✓/.test(m.text) ? "heard \u2713\u2713" : /not heard/.test(m.text) ? "not heard" : out ? "sent \u2713" : "";
-      return `<div class="tkr ${out ? "out" : "in"} ${m.fail ? "bad" : ""}"><span class="ar">${out ? "\u2191" : "\u2193"}</span><b>${out ? "You" : esc3(dn(c))}</b><span class="ln">${len}</span><span class="st ${st === "not heard" ? "nh" : ""}">${st}</span><small>${hhmm(m.t)}</small></div>`;
+      const out = m.dir === "out", len = (/(\d+s)/.exec(m.text) || [])[1] || "", hb = /heard by (\d+) of (\d+)( ✓✓)?/.exec(m.text), st = m.fail ? "not sent" : hb ? "heard by " + hb[1] + " of " + hb[2] + (hb[3] || "") : /heard ✓✓/.test(m.text) ? "heard \u2713\u2713" : /not heard/.test(m.text) ? "not heard" : out ? "sent \u2713" : "";
+      return `<div class="tkr ${out ? "out" : "in"} ${m.fail ? "bad" : ""}"><span class="ar">${out ? "\u2191" : "\u2193"}</span><b>${out ? "You" : esc3(isGroup(c) ? personName(c, m.from) : dn(c))}</b><span class="ln">${len}</span><span class="st ${st === "not heard" ? "nh" : ""}">${st}</span><small>${hhmm(m.t)}</small></div>`;
     });
     const more = rows.length > 5 ? `<div class="tkm">+${rows.length - 5} earlier</div>` : "";
     return `<div class="tkg"><div class="tkh">\u{1F4FB} TALK</div>${more}${rows.slice(-5).join("")}</div>`;
@@ -35042,7 +35146,7 @@ Then tap + and choose Enter a code.`;
     if (a === "talkprev") return talkStep(-1);
     if (a === "talkchat") {
       const c = talkCur();
-      if (c) {
+      if (c && c.kind !== "team") {
         tab = "all";
         open(c.pk);
       }
@@ -36102,6 +36206,7 @@ Then tap + and choose Enter a code.`;
       await ensureGuide();
       await ensureFiles();
       await filesLoad();
+      teamLoad();
       all();
       acctSync();
       openPendingInvite();

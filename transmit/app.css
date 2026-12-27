@@ -777,3 +777,8 @@ body[data-chatbg="off"] .app.open .wall{opacity:0}
 .tkr .ar{color:#2de6c1;font-weight:700}.tkr.in .ar{color:#8fe3ff}.tkr b{font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tkr .ln{color:var(--mu);font-variant-numeric:tabular-nums}.tkr .st{font-size:11.5px;color:#5dffb0;min-width:62px;text-align:right}.tkr small{color:var(--mu);font-size:10.5px}
 .tkr.bad .st{color:#ff8a8a}.tkr .st:empty{min-width:0}
 .tkr .st.nh{color:#ffcf8a}
+
+/* Talk on a group or team channel: who is on it, and who is on air */
+.rwho{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.rwho span{font:700 9px "In",sans-serif;letter-spacing:.1em;padding:3px 8px;border-radius:9px;border:1px solid rgba(111,217,194,.3);color:#8fb8b0}.rwho span.me{opacity:.6}
+.rwho span.on{background:#2de6c1;border-color:#2de6c1;color:#06100f;box-shadow:0 0 12px #2de6c1}
+.rbtns .rk.off{opacity:.4;pointer-events:none}
