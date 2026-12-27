@@ -30877,8 +30877,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   };
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my5h8fez" : "dev";
-  var VERSION = true ? "0.18.85" : "";
+  var BUILD = true ? "my5qrqn0" : "dev";
+  var VERSION = true ? "0.18.86" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -31315,8 +31315,12 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     setTimeout(gmCleanup, 2500);
     setTimeout(gmCleanup, 9e3);
   }
-  var gmSend = (r, msg, alert = false) => eng.control(r.pk, "game", { gid: r.gid, msg, alert }).catch(() => {
-  });
+  var gmQuiet = false;
+  var gmSend = (r, msg, alert = false) => {
+    if (!gmQuiet) r.lastSent = Date.now();
+    return eng.control(r.pk, "game", { gid: r.gid, msg, alert: alert && !gmQuiet }).catch(() => {
+    });
+  };
   function gmCreate(r) {
     const d = gmDef(r), o = { send: (m) => gmSend(r, m, d.alert(m)), onSave: () => {
       gmSave(r);
@@ -31509,11 +31513,19 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     if (window.__txNoNudge) return;
     for (const r of GM.values()) {
       if (r.st !== "on" || !r.game || typeof r.game.nudge !== "function") continue;
-      if (r.game.phase === "playing") {
-        if (force || !r.game.myTurn) r.game.nudge();
-      } else if (r.game.verdict !== "forfeit") {
-        r.nn = (r.nn || 0) + 1;
-        if (force || r.nn <= 6) r.game.nudge();
+      const idle = Date.now() - Math.max(r.lastSent || 0, r.lastGot || 0, r.at ? r.at * 1e3 : 0), gap = idle < 12e4 ? 1e4 : idle < 18e5 ? 6e4 : 3e5;
+      if (!force && Date.now() - (r.lastNudge || 0) < gap - 500) continue;
+      r.lastNudge = Date.now();
+      gmQuiet = true;
+      try {
+        if (r.game.phase === "playing") {
+          if (force || !r.game.myTurn) r.game.nudge();
+        } else if (r.game.verdict !== "forfeit") {
+          r.nn = (r.nn || 0) + 1;
+          if (force || r.nn <= 6) r.game.nudge();
+        }
+      } finally {
+        gmQuiet = false;
       }
     }
   }
@@ -31671,6 +31683,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       (r.q = r.q || []).push(msg);
       return;
     }
+    r.lastGot = Date.now();
     if (!r.game) gmCreate(r);
     r.game.receive(msg);
   });
