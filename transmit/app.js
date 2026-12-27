@@ -30877,8 +30877,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   };
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my5gupbx" : "dev";
-  var VERSION = true ? "0.18.84" : "";
+  var BUILD = true ? "my5h8fez" : "dev";
+  var VERSION = true ? "0.18.85" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -32034,6 +32034,15 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       if (logAtBottom) stickBurst();
     });
   }
+  var isTkLine = (m) => m.kind === "sys" && String(m.id).startsWith("tk-");
+  function tkGroup(list, c) {
+    const rows = list.map((m) => {
+      const out = m.dir === "out", len = (/(\d+s)/.exec(m.text) || [])[1] || "", st = m.fail ? "not sent" : /heard ✓✓/.test(m.text) ? "heard \u2713\u2713" : /not heard/.test(m.text) ? "not heard" : out ? "sent \u2713" : "";
+      return `<div class="tkr ${out ? "out" : "in"} ${m.fail ? "bad" : ""}"><span class="ar">${out ? "\u2191" : "\u2193"}</span><b>${out ? "You" : esc3(dn(c))}</b><span class="ln">${len}</span><span class="st ${st === "not heard" ? "nh" : ""}">${st}</span><small>${hhmm(m.t)}</small></div>`;
+    });
+    const more = rows.length > 5 ? `<div class="tkm">+${rows.length - 5} earlier</div>` : "";
+    return `<div class="tkg"><div class="tkh">\u{1F4FB} TALK</div>${more}${rows.slice(-5).join("")}</div>`;
+  }
   function renderChat() {
     const c = C2.get(sel), log = $("#log"), head2 = $("#chhead");
     stickBottom = shownPk !== sel || (log.clientHeight > 0 ? log.scrollHeight - log.scrollTop - log.clientHeight < 140 : logAtBottom);
@@ -32074,13 +32083,32 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
     let h = "", day = "";
     const lastOutId = (ms.filter((x) => x.dir === "out" && x.kind !== "sys" && x.kind !== "page").pop() || {}).id;
+    let tkRun = [];
     ms.forEach((m, i4) => {
       const dl = dayLabel(m.t);
       if (dl !== day) {
+        if (tkRun.length) {
+          h += tkGroup(tkRun, c);
+          tkRun = [];
+        }
         day = dl;
         h += `<div class="day">${dl}</div>`;
       }
-      if (d && i4 === n - d) h += `<div class="newdiv">${d} new</div>`;
+      if (d && i4 === n - d) {
+        if (tkRun.length) {
+          h += tkGroup(tkRun, c);
+          tkRun = [];
+        }
+        h += `<div class="newdiv">${d} new</div>`;
+      }
+      if (isTkLine(m)) {
+        tkRun.push(m);
+        if (!ms[i4 + 1] || !isTkLine(ms[i4 + 1])) {
+          h += tkGroup(tkRun, c);
+          tkRun = [];
+        }
+        return;
+      }
       h += line(m, c, ms[i4 - 1], lastOutId);
     });
     if (isGuide(c)) h += `<div class="chips">${QUICK.map((x) => `<button type="button" class="chip" data-act="gq" data-q="${esc3(x)}">${esc3(x)}</button>`).join("")}</div>`;
