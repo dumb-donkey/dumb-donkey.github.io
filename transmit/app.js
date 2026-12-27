@@ -19582,12 +19582,12 @@ zoo`.split("\n");
       this.onEnd = onEnd;
       this.parts = [];
       this.audio = new Audio();
-      this.audio.autoplay = true;
       this.audio.preload = "auto";
       this.mse = !!(window.MediaSource && MediaSource.isTypeSupported(this.mime));
       this.q = [];
       this.sb = null;
       this.started = false;
+      this.audio.autoplay = !this.mse;
       if (this.mse) {
         this.ms = new MediaSource();
         this.audio.src = URL.createObjectURL(this.ms);
@@ -19633,7 +19633,19 @@ zoo`.split("\n");
       this.q.push(u8);
       this.pump();
     }
+    // start playing once there is about 0.8 s of sound ready (or the transmission ended, or we waited long enough)
+    maybePlay(force) {
+      if (this.started || !this.mse) return;
+      const b = this.audio.buffered, have = b.length ? b.end(b.length - 1) - this.audio.currentTime : 0;
+      if (have >= 0.8 || this.ended || force && have > 0.1) {
+        this.started = true;
+        clearTimeout(this.timer);
+        this.audio.play().catch(() => {
+        });
+      }
+    }
     pump() {
+      this.maybePlay();
       if (!this.sb || this.sb.updating || !this.q.length) {
         if (this.sb && !this.sb.updating && !this.q.length && this.closing) {
           try {
@@ -19645,11 +19657,7 @@ zoo`.split("\n");
       }
       try {
         this.sb.appendBuffer(this.q.shift());
-        if (!this.started) {
-          this.started = true;
-          this.audio.play().catch(() => {
-          });
-        }
+        if (!this.timer && !this.started) this.timer = setTimeout(() => this.maybePlay(true), 2e3);
       } catch (e) {
       }
     }
@@ -30869,8 +30877,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   };
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my4z7g3n" : "dev";
-  var VERSION = true ? "0.18.83" : "";
+  var BUILD = true ? "my5gupbx" : "dev";
+  var VERSION = true ? "0.18.84" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
