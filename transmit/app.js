@@ -30906,8 +30906,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   };
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my5rj30t" : "dev";
-  var VERSION = true ? "0.18.87" : "";
+  var BUILD = true ? "my6krpce" : "dev";
+  var VERSION = true ? "0.18.88" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };
@@ -31037,8 +31037,15 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     for (const [pk, exp] of Object.entries(van)) if (C2.get(pk)) out.push({ k: "van", pk, exp, rank: 2 });
     return out.sort((a, b) => a.rank - b.rank || (b.at || 0) - (a.at || 0));
   }
+  var logPk = null;
+  var logNode = null;
+  var logLast = "";
   var homeSel = null;
   var stripX = 0;
+  var dirNode = null;
+  var dirLast = "";
+  var homeShownPk = null;
+  var homeShownAt = 0;
   document.addEventListener("scroll", (e) => {
     if (e.target && e.target.id === "hstrip") stripX = e.target.scrollLeft;
   }, true);
@@ -31056,6 +31063,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return out.slice(0, 12);
   }
   function stripHtml(set) {
+    if (!homeSel) homeShownPk = null;
     if (!set.length) return "";
     const cards = set.map(({ c, lv, at }) => {
       const u = unreadOf(c), col = isAI(c) ? "#b9a2ff" : pkColor(c.pk), g = lv && lv.k === "game";
@@ -31065,12 +31073,17 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     return `<div class="hstrip" id="hstrip">${cards}</div>${homeSel && C2.get(homeSel) ? userCard(homeSel) : ""}`;
   }
   function userCard(pk) {
+    if (homeShownPk !== pk) {
+      homeShownPk = pk;
+      homeShownAt = Date.now();
+    }
+    const enterCls = Date.now() - homeShownAt < 400 ? " enter" : "";
     const c0 = C2.get(pk);
     if (c0 && isLocal(c0)) {
       const files = isFiles(c0), col0 = files ? "#2de6c1" : "#b9a2ff";
       const n = files ? msgsOf(FILES_PK).filter((m) => vis(m) && m.dir === "out").length : 0, nf = FOLDERS.length;
       const line0 = files ? "YOUR PRIVATE NOTEBOOK" : "BUILT-IN HELP", quote0 = files ? `${n} item${n === 1 ? "" : "s"} in ${nf + 1} place${nf ? "s" : ""}: Inbox${nf ? " and " + nf + " folder" + (nf === 1 ? "" : "s") : ""}. Only you can see it.` : "Ask me anything about the app.";
-      return `<div class="ucard" style="--c:${col0}"><div class="ut"><div class="ua">${files ? "\u{1F4C1}" : "\u2726"}</div><div class="ui"><b>${esc3(dn(c0))}</b><small>${line0}</small></div><span class="ux st ${c0.pin ? "on" : ""}" data-act="pin" data-pk="${pk}" aria-label="${c0.pin ? "Unstar" : "Star"}">${c0.pin ? "\u2605" : "\u2606"}</span><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${esc3(quote0)}</div><div class="uact"><div class="p" data-act="open" data-pk="${pk}">${files ? "OPEN FILES" : "ASK THE GUIDE"}</div>${files ? '<div data-act="fsearchgo">SEARCH</div>' : ""}</div></div>`;
+      return `<div class="ucard${enterCls}" style="--c:${col0}"><div class="ut"><div class="ua">${files ? "\u{1F4C1}" : "\u2726"}</div><div class="ui"><b>${esc3(dn(c0))}</b><small>${line0}</small></div><span class="ux st ${c0.pin ? "on" : ""}" data-act="pin" data-pk="${pk}" aria-label="${c0.pin ? "Unstar" : "Star"}">${c0.pin ? "\u2605" : "\u2606"}</span><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${esc3(quote0)}</div><div class="uact"><div class="p" data-act="open" data-pk="${pk}">${files ? "OPEN FILES" : "ASK THE GUIDE"}</div>${files ? '<div data-act="fsearchgo">SEARCH</div>' : ""}</div></div>`;
     }
     const c = C2.get(pk), col = isAI(c) ? "#b9a2ff" : pkColor(pk), rs = gmFor(pk), r = rs.find((x) => ["your", "ask"].includes(gmState(x))) || rs[0], st = r && gmState(r), l = lastMsg(c), u = unreadOf(c);
     const line2 = r && (st === "your" || st === "ask") ? `\u25B6 ${esc3(gmShort(r.kind)).toUpperCase()} \xB7 ${st === "ask" ? "CHALLENGE" : "YOUR MOVE"}` : r && st === "their" ? `\u25B6 ${esc3(gmShort(r.kind)).toUpperCase()} \xB7 THEIR MOVE` : u ? u + " NEW MESSAGE" + (u > 1 ? "S" : "") : l ? "LAST MESSAGE " + rowTime(l.t).toUpperCase() : "NO MESSAGES YET";
@@ -31078,7 +31091,7 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     const quote = shown.length ? shown.map((m) => `<p><small>${esc3(rowTime(m.t))}</small>${esc3(full(m))}</p>`).join("") : "<p>Say hi to start the conversation</p>";
     const solo = !c.group && !isAI(c) && !isLocal(c);
     const gbtn = r && (st === "your" || st === "their" || st === "done") ? `<div class="p" data-act="gmopen" data-gid="${r.gid}">${st === "your" ? "PLAY" : st === "done" ? "RESULT" : "OPEN GAME"}</div>` : r && st === "ask" ? `<div class="p" data-act="open" data-pk="${pk}">ANSWER</div>` : solo ? `<div data-act="homegame" data-pk="${pk}">GAME</div>` : "";
-    return `<div class="ucard" style="--c:${col}"><div class="ut"><div class="ua">${isFiles(c) ? "\u{1F4C1}" : isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}</div><div class="ui"><b>${esc3(dn(c))}</b><small>${line2}</small></div><span class="ux st ${c.pin ? "on" : ""}" data-act="pin" data-pk="${pk}" aria-label="${c.pin ? "Unstar" : "Star"}">${c.pin ? "\u2605" : "\u2606"}</span><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${quote}</div><div class="uact">${gbtn}<div class="${r ? "" : "p"}" data-act="open" data-pk="${pk}">REPLY</div>${u ? `<div data-act="homeread" data-pk="${pk}">MARK READ</div>` : ""}${solo ? `<div data-act="hometalk" data-pk="${pk}">TALK</div>` : ""}</div></div>`;
+    return `<div class="ucard${enterCls}" style="--c:${col}"><div class="ut"><div class="ua">${isFiles(c) ? "\u{1F4C1}" : isGuide(c) || isAI(c) ? "\u2726" : c.group ? "\u{1F465}" : esc3((dn(c) || "?").slice(0, 1).toUpperCase())}</div><div class="ui"><b>${esc3(dn(c))}</b><small>${line2}</small></div><span class="ux st ${c.pin ? "on" : ""}" data-act="pin" data-pk="${pk}" aria-label="${c.pin ? "Unstar" : "Star"}">${c.pin ? "\u2605" : "\u2606"}</span><span class="ux" data-act="homesel" data-pk="${pk}" aria-label="Close">\xD7</span></div><div class="uq">${quote}</div><div class="uact">${gbtn}<div class="${r ? "" : "p"}" data-act="open" data-pk="${pk}">REPLY</div>${u ? `<div data-act="homeread" data-pk="${pk}">MARK READ</div>` : ""}${solo ? `<div data-act="hometalk" data-pk="${pk}">TALK</div>` : ""}</div></div>`;
   }
   function linkCard(raw) {
     const m = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/.exec(raw || "");
@@ -31169,7 +31182,13 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     else if (tab === "un") $("#dir").innerHTML = unr.length ? unr.map(card).join("") : `<div class="empty">All caught up.<br>Nothing unread.</div>`;
     else {
       const home = tab === "all" && !q && (!navigator.webdriver || window.__txHome), set = home ? stripSet() : [], inTop = new Set(set.map((x) => x.c.pk)), rest = home ? r.filter((c) => !inTop.has(c.pk)) : r;
-      $("#dir").innerHTML = (q.trim() && tab === "all" ? filesSection(q) : "") + (home ? stripHtml(set) : "") + (home && set.length && rest.length ? '<div class="elab">EVERYONE ELSE<span></span></div>' : "") + (rest.map(row).join("") || (set.length && !q ? "" : `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`));
+      const dirHtml = (q.trim() && tab === "all" ? filesSection(q) : "") + (home ? stripHtml(set) : "") + (home && set.length && rest.length ? '<div class="elab">EVERYONE ELSE<span></span></div>' : "") + (rest.map(row).join("") || (set.length && !q ? "" : `<div class="empty">${known().length ? "No chats match your search." : "No chats yet.<br>Press <b>New chat</b> to add someone."}</div>`));
+      const dirEl = $("#dir");
+      if (!(dirEl.firstElementChild && dirEl.firstElementChild === dirNode && dirHtml === dirLast)) {
+        dirEl.innerHTML = dirHtml;
+        dirNode = dirEl.firstElementChild;
+        dirLast = dirHtml;
+      }
       const hs2 = $("#hstrip");
       if (hs2) hs2.scrollLeft = stripX;
     }
@@ -32229,7 +32248,14 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       h += line(m, c, ms[i4 - 1], lastOutId);
     });
     if (isGuide(c)) h += `<div class="chips">${QUICK.map((x) => `<button type="button" class="chip" data-act="gq" data-q="${esc3(x)}">${esc3(x)}</button>`).join("")}</div>`;
-    log.innerHTML = h || (isFiles(c) ? '<div class="empty">Nothing here yet.<br>Type or paste below to save something.</div>' : '<div class="empty">No messages yet.<br>Type below and press <b>Send</b>.</div>');
+    const logHtml = h || (isFiles(c) ? '<div class="empty">Nothing here yet.<br>Type or paste below to save something.</div>' : '<div class="empty">No messages yet.<br>Type below and press <b>Send</b>.</div>');
+    const same2 = !isFiles(c) && logPk === c.pk && log.firstElementChild && log.firstElementChild === logNode && logHtml === logLast;
+    if (!same2) {
+      log.innerHTML = logHtml;
+      logPk = c.pk;
+      logNode = log.firstElementChild;
+      logLast = logHtml;
+    }
     heatNow();
     if (isFiles(c)) {
       for (const el2 of log.querySelectorAll("[data-mid]")) {
@@ -32238,11 +32264,11 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
       }
       renderFilesBar();
     }
-    if (stickBottom) {
+    if (stickBottom && !same2) {
       log.scrollTop = log.scrollHeight;
       stickBurst();
     }
-    const el = log.querySelector("[data-dec]");
+    const el = same2 ? null : log.querySelector("[data-dec]");
     if (el) decode3(el, el.dataset.dec);
     fresh2 = null;
     renderStrip();
