@@ -30906,8 +30906,8 @@ Share it with people you want to hear from. It is safe to share: it cannot be us
     }
   };
   var WEB = !(window.chrome && chrome.runtime && chrome.runtime.id);
-  var BUILD = true ? "my6krpce" : "dev";
-  var VERSION = true ? "0.18.88" : "";
+  var BUILD = true ? "myag0chm" : "dev";
+  var VERSION = true ? "0.18.89" : "";
   var C2 = /* @__PURE__ */ new Map();
   var M2 = /* @__PURE__ */ new Map();
   var S = { sweepMin: 10, sound: true, size: "m", skin: "midnight", font: "type" };

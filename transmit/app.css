@@ -566,12 +566,10 @@ body.talktab .bigt,body.talktab .tabs,body.talktab #markall2{display:none}
 @media (hover:none){.log .m .bt{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 @media (prefers-reduced-motion:reduce){.log,.log[data-heat],.m.fly::after,.m.fly .nd,.m.arr .nd,.m.fly .bt,.m.arr .bt,.rxc.pop{animation:none!important}}
 
-/* background streaks stay out of the words in a chat (phone): edges only by default */
-@media (max-width:760px){
+/* background streaks stay out of the words in a chat (every screen size; on a computer they showed through the thread as a white flickering line): edges only by default */
 body[data-chatbg="edges"] .app.open .wall{opacity:.9;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 22px,transparent 34px,transparent calc(100% - 34px),#000 calc(100% - 22px),#000 100%);mask-image:linear-gradient(90deg,#000 0,#000 22px,transparent 34px,transparent calc(100% - 34px),#000 calc(100% - 22px),#000 100%)}
 body[data-chatbg="soft"] .app.open .wall{opacity:.28}
 body[data-chatbg="off"] .app.open .wall{opacity:0}
-}
 
 /* link cards */
 .lcard{display:inline-flex;align-items:center;gap:11px;margin-top:6px;max-width:100%;box-sizing:border-box;padding:9px 12px;border-radius:14px;text-align:left;text-decoration:none!important;color:#eef4fa!important;border:1px solid rgba(95,212,255,.35);background:linear-gradient(200deg,rgba(95,212,255,.13),rgba(255,255,255,.03));box-shadow:inset 3px 0 0 var(--ac),0 0 14px rgba(95,212,255,.12)}
